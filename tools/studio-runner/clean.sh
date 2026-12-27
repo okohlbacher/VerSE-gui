@@ -9,6 +9,9 @@ set +eu +o pipefail # (the runner starts hooks with -e)
 R=$(cd "$(dirname "$0")/.." && pwd -P) # the runner's folder: this is <runner>/hooks/clean.sh
 [ -d "$R/_work" ] && [ -d "$R/home" ] || exit 0
 cd / || exit 0 # (below, a process with its working folder in the job's folders is one the job left)
+# security(1) keeps the jobs' keychain search list below HOME, and without a word nowhere when Library/Preferences is missing
+export HOME=$R/home
+mkdir -p "$R/tmp" "$HOME/Library"/{Preferences,Keychains}
 log() { echo "$(date -u +%FT%TZ) run ${GITHUB_RUN_ID:-?} job ${GITHUB_JOB:-?}: $*" >>"$R/_diag/hooks.log"; }
 workspace=$R/_work/VerSE-gui/VerSE-gui # (fixed: a step can change GITHUB_WORKSPACE)
 

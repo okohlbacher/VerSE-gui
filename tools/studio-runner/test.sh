@@ -156,7 +156,7 @@ keychain=$R/_work/_temp/signing.keychain-db
 in_home security create-keychain -p x "$keychain"
 in_home security list-keychains -d user -s "$keychain"
 touch "$keychain.search-list"
-in_home bash "$R/hooks/clean.sh" >/dev/null 2>&1
+bash "$R/hooks/clean.sh" >/dev/null 2>&1
 check 'clean: ends with 0' $? 0
 alive() { if kill -0 "$1" 2>/dev/null; then echo yes; else echo no; fi; }
 check 'clean: a process in the workspace is stopped' "$(alive $ends)" no
@@ -175,6 +175,9 @@ check 'clean: the temporary folder is empty' "$(ls -A "$R/tmp")" ''
 check 'clean: what stays of the home' "$(cd "$R/home" && find . -mindepth 1 ! -name '*.plist' | LC_ALL=C sort | tr '\n' ' ')" \
   './.cargo ./.cargo/bin ./.cargo/registry ./.npm ./.rustup ./Library ./Library/Keychains ./Library/Preferences ./build-tools '
 check 'clean: the tools stay' "$(ls "$R/_work/_tool")" node
+rm -rf "$R/home/Library" "$R/tmp"
+bash "$R/hooks/clean.sh" >/dev/null 2>&1
+check 'clean: folders a job has removed are back' "$(cd "$R" && ls -d tmp home/Library/* | tr '\n' ' ')" 'home/Library/Keychains home/Library/Preferences tmp '
 
 # --- install.sh, with stand-ins for GitHub's runner, launchctl and the archive's SHA-256
 home=$T/home
