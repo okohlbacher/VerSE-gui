@@ -9,6 +9,8 @@
 # - macos signs with the Developer ID and has Apple notarize the packages, with the repository's secrets MACOS_*
 #   (native/scripts/sign-macos.sh); a fork's pull request has none and gets ad-hoc signatures.
 # - shim: the shim's tests (cargo test) on macOS and Windows, which need no OpenMS, for quick answers.
+# - macos-runner: where the macOS jobs run, the owner's Mac Studio (a self-hosted runner) or GitHub's macos-15
+#   (tools/studio-runner, native/README.md "The Mac Studio").
 # A tag desktop-native-v* makes a draft release with the packages of the tested main run of the tagged
 # commit (a tag run builds nothing: it releases the packages that main's run built and tested).
 #
@@ -31,6 +33,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "The macOS jobs: the Mac Studio (the owner's runs only) or GitHub's macos-15; default: the variable MACOS_RUNNER, else the Studio"
+        type: choice
+        options: [default, studio, github]
+        default: default
 
 permissions:
   contents: read
@@ -414,15 +422,41 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The Studio takes only the owner's own runs of this repository, and checks that itself before a job's first step
+  # (tools/studio-runner/job-started.sh). A fork gets GitHub's macos-15.
+  macos-runner:
+    name: The macOS runner
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      runs-on: ${{ steps.choose.outputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          WANT: ${{ inputs.macos_runner }}
+          VARIABLE: ${{ vars.MACOS_RUNNER }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: tools/studio-runner/choose.sh
+
   # The shim's tests on macOS and Windows (cargo test: the fake tool, no OpenMS), minutes after a push.
   shim:
     name: Shim tests (${{ matrix.os }})
+    needs: macos-runner
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
+        os: [macos, windows-2025]
+    runs-on: ${{ matrix.os == 'macos' && fromJSON(needs.macos-runner.outputs.runs-on) || matrix.os }}
     timeout-minutes: 60
     concurrency:
       group: desktop-shim-${{ matrix.os }}-${{ github.ref }}
@@ -438,9 +472,14 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@stable
+      # (by commit, not by a name that can move, as in the job macos: on the Studio they run on a machine that stays)
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
 
-      - uses: Swatinem/rust-cache@v2
+      # (not on the Studio: its crates stay in the runner's folder, and this action deletes what it does not know there)
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment == 'github-hosted'
         with:
           workspaces: src-tauri
           # (its own: the debug test build; the long jobs' cache holds their release build)
@@ -458,9 +497,10 @@ jobs:
   # OpenMP runtime is Homebrew's libomp, which is arm64 on these runners; a universal build would need a
   # second build on an Intel runner, merged with lipo (native/README.md).
   macos:
-    name: macOS (arm64, macos-15)
+    name: macOS (arm64)
+    needs: macos-runner
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: macos-15
+    runs-on: ${{ fromJSON(needs.macos-runner.outputs.runs-on) }}
     timeout-minutes: 360
     concurrency:
       group: desktop-macos-${{ github.ref }}
@@ -518,6 +558,7 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
+      # (the Studio takes the same: a bundle built on GitHub's macos-15)
       - name: Restore the bundled VerSE
         id: bundle
         uses: actions/cache/restore@v6
@@ -529,6 +570,10 @@ jobs:
       - name: Build tools for OpenMS
         if: steps.bundle.outputs.cache-hit != 'true'
         run: |
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            echo "::error::OpenMS is not built on the Studio: start this workflow with macos_runner = github, which puts the bundled VerSE of this pin into the cache."
+            exit 1
+          fi
           brew install autoconf autoconf-archive automake libtool pkg-config ninja bison flex libomp ccache
           echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
           echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
@@ -693,10 +738,11 @@ jobs:
         run: rm -rf openms vcpkg-bincache .ccache
 
       # --- the app ----------------------------------------------------------------------------------------
+      # (what the Studio keeps from job to job, npm's and cargo's downloads, needs no cache at GitHub)
       - uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
 
       # (by commit, not by a name that can move: this job gets the signing secrets)
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
@@ -704,6 +750,7 @@ jobs:
           toolchain: stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment == 'github-hosted'
         with:
           workspaces: src-tauri
           shared-key: desktop-package
@@ -732,7 +779,9 @@ jobs:
           echo "$sum  $raw" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
           echo "VERSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
 
+      # (time limits from here on: a program that hangs would hold the Studio's one runner for six hours)
       - name: The shim with the bundled VerSE (real_verse)
+        timeout-minutes: 60
         working-directory: src-tauri
         env:
           VERSE_BIN: ${{ github.workspace }}/src-tauri/resources/verse/bin/VerSE
@@ -743,6 +792,7 @@ jobs:
       # package that means harm (it could leave something behind on this machine): against that, the lock files and the
       # commits above fix what runs here.
       - name: The app's program
+        timeout-minutes: 60
         run: native/scripts/package-macos.sh build
 
       # into a keychain of its own, with notarytool's credentials, deleted below
@@ -763,6 +813,7 @@ jobs:
 
       # (signs src-tauri/resources/verse in place; the bundle in the cache was saved before, with its ad-hoc signatures)
       - name: Packages (.app, .dmg)
+        timeout-minutes: 60
         env:
           MACOS_SIGN_IDENTITY: ${{ steps.certificate.outputs.identity }}
         run: native/scripts/package-macos.sh bundle
@@ -779,12 +830,14 @@ jobs:
         run: native/scripts/sign-macos.sh remove-keychain "$RUNNER_TEMP/signing.keychain-db"
 
       - name: Start test of the .dmg
+        timeout-minutes: 30
         run: native/scripts/start-test.sh src-tauri/target/release/bundle/dmg/*.dmg src-tauri/resources/example
 
       # the hardened runtime restricts .NET's compiler and which libraries load: the .raw file and the GPU search once
       # more, with the VerSE of the signed app
       - name: The signed VerSE (real_verse, .raw file and GPU)
         if: steps.sign.outputs.sign == 'true'
+        timeout-minutes: 30
         working-directory: src-tauri
         env:
           VERSE_BIN: ${{ github.workspace }}/src-tauri/target/release/bundle/macos/VerSE.app/Contents/Resources/resources/verse/bin/VerSE

@@ -258,10 +258,10 @@ counts as without ONNX, so `VERSE_BIN=src-tauri/resources/verse/bin/VerSE` is th
 
 ## macOS and Windows
 
-CI builds both (`.github/workflows/desktop.yml`, jobs `macos` and `windows`); there is no local machine for
-them. The same scripts run there:
+CI builds both (`.github/workflows/desktop.yml`, jobs `macos` and `windows`; the Mac is GitHub's or the owner's, "The Mac
+Studio" below). The same scripts run there:
 
-| Step | macOS (macos-15, arm64) | Windows (windows-2022, x64) |
+| Step | macOS (arm64) | Windows (windows-2022, x64) |
 | --- | --- | --- |
 | OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON"`, `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
 | bundle | `bundle-verse.sh`: `bin/VerSE`, `lib/*.dylib` | `bundle-verse.sh`: `bin/VerSE.exe`, `bin/*.dll` |
@@ -451,7 +451,7 @@ example) the script supplies the sysroot's `libGLESv2.so.2`, alone in a folder o
 Jobs: `linux` (x64 and arm64, below), `macos` and `windows` (see "macOS and Windows": each builds OpenMS when its bundle is not
 cached, with vcpkg's binary cache and ccache; the vcpkg dependencies are built by a configure step of their own
 and saved before OpenMS is built, so a first run that runs out of time keeps them), `shim` (`cargo test` on
-macOS and Windows, minutes after a push) and `release`. Concurrency is per job and platform: a push waits for
+macOS and Windows, minutes after a push), `macos-runner` (which Mac, next section) and `release`. Concurrency is per job and platform: a push waits for
 the running build of its platform instead of cancelling it. GitHub keeps at most 10 GB of Actions caches per
 repository and evicts the least recently used beyond that; ccache's objects are saved under a key per run
 (`…-<run id>-<attempt>`) and vcpkg's binary and asset caches under the hash of their content, so each failed or
@@ -507,6 +507,53 @@ tags `main`'s head (after checking that the version is `main`'s and that `main`'
 release job on the tag. With `publish` checked it waits for the release job and then publishes the draft: a whole
 release in one run. Before that, the version is set on `main` with `node scripts/bump-version.mjs <version>` (through a
 pull request). The steps for a Claude session are in `CLAUDE.md`, "Releasing".
+
+### The Mac Studio (`tools/studio-runner/`)
+
+The macOS jobs (`macos` and the macOS part of `shim`) run on the owner's Mac Studio, a self-hosted runner with the label
+`studio-verse`, or on GitHub's `macos-15`. The job `macos-runner` (`choose.sh`) decides, and its summary says why:
+
+- the input `macos_runner` of a manual run (`studio` or `github`), else the repository variable `MACOS_RUNNER`, else the
+  Studio. `gh variable set MACOS_RUNNER --body github` sends all later runs to GitHub, `gh variable delete MACOS_RUNNER`
+  back.
+- The Studio takes only runs of okohlbacher/VerSE-gui that okohlbacher started, and re-started: pushes to `main`, manual
+  runs, and own pull requests from a branch of the repository. Everything else goes to GitHub's runners, also every run
+  of a fork of the repository, which needs no change for that.
+
+**The gate.** The repository is public, and a pull request can change the workflow. So the runner checks each job itself,
+before the job's first step (`job-started.sh`): the repository, the workflow file, the event and its branch, the owner as
+actor, triggering actor, sender and author of the pull request. It kills the worker of any other job, so that not even its
+`always()` steps run. In the repository's settings, Actions › General, approval for workflows of fork pull requests should
+be "Require approval for all external contributors"; such a job then does not reach the runner.
+
+**What stays on the machine.** `clean.sh` runs after each job and before the next: it stops processes the job left,
+detaches its disk images, deletes its keychain, the workspace and the temporary files. The jobs have a home, a temporary
+folder and a `PATH` of their own in the runner's folder, without Homebrew's programs. Of the home only the toolchains and
+downloads stay (Rust, crates, npm's packages, node), 25 GB at most. The bundled VerSE comes from GitHub's cache under the
+key of `macos-15`, so both Macs package the same files. (The cache is packed with zstd, the one program the runner takes
+from Homebrew.) The signing key is never on the machine's disk but in the job's keychain ("Signing and notarization on
+macOS").
+
+**Installing.** `install.sh` on the Studio, in the account that is logged in at its desktop; its head says how the
+registration token gets there. `--dry-run` shows what it would do. Run it again after a change of the scripts: they are
+copied, so that no branch can change the gate. `--uninstall` removes it. `test.sh` tests all of the folder's scripts
+without a runner (on Linux, as in the workflow `ui`, the choice and the gate only).
+
+**Pausing it.** The jobs run at nice 10 with up to 12 compiler processes, and disturb time measurements on the Studio all
+the same: `install.sh --stop` before, `install.sh --start` after. (It refuses while a job runs.) Meanwhile, and when the
+Studio is down or nobody is logged in after a restart, jobs wait for it, up to a day: cancel the run and start it with
+`macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time.
+
+**The desktop.** The start test opens the app's window twice for a few seconds, each time a copy of its own in the job's
+temporary folder; it does not touch a VerSE that is running or installed, and its data go to the jobs' home (but for what
+WebKit keeps of a page, which is always in the account's Library). The `.dmg` is made without the Finder.
+
+**What remains as a risk.** The jobs run in the account of the desktop. The gate, the own home and the clean-up keep
+strangers out and accidents small, but code that runs in an accepted job (an npm package, a crate, an action) could read
+that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away. Against
+that stand the lock files and the third-party actions pinned to commits; an account of its own for the runner would be the next step. The app's
+own program is linked with the Studio's SDK, which is newer than that of `macos-15`: macOS can treat such an app
+differently (its look, for example), and its minimum macOS stays 15.0.
 
 ### GCC 13 (`toolchain/`, `scripts/gcc13.sh`)
 
