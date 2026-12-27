@@ -1,13 +1,13 @@
 // Makes a fixture of the results reader (src/lib/results/fixtures/<case>/): a search of
-// scripts/results-example.mjs by the pinned ProSE tool, in a search folder as the shim makes it
+// scripts/results-example.mjs by the pinned VerSE tool, in a search folder as the shim makes it
 // (src-tauri/src/args.rs `build_args`, args/inputs.rs `input_records`; contaminants.rs `with_contaminants`; run/folder.rs `prepare_folder`).
 //
-//   node scripts/results-fixture-native.mjs <case> <ProSE>        (case: example, mods, open, empty)
+//   node scripts/results-fixture-native.mjs <case> <VerSE>        (case: example, mods, open, empty)
 //
 // The fixture keeps what the app reads: inputs.json (with the paths of the inputs replaced by
 // /data/<name>), database.fasta (with the contaminants, as the shim writes it, but only the entries of the proteins
 // the result names and the targets of its decoys: the reader needs no other; FULL_DATABASE=1 keeps all; without
-// contaminants the search reads the user's FASTA, kept as user/<name>), qpx/ and mods/. Not kept: the links to the inputs, prose.log,
+// contaminants the search reads the user's FASTA, kept as user/<name>), qpx/ and mods/. Not kept: the links to the inputs, verse.log,
 // database.json and the idXML.
 // OUT=<dir> writes it elsewhere, KEEP=1 keeps the search folder.
 
@@ -19,9 +19,9 @@ import { zstdDecompressSync } from 'node:zlib'
 import { parquetReadObjects } from 'hyparquet'
 import { CRAP, getCase, PEAK_TOP, PEAK_WINDOW } from './results-example.mjs'
 
-const [caseName, prose] = process.argv.slice(2)
-if (!caseName || !prose) {
-  console.error('usage: node scripts/results-fixture-native.mjs <case> <ProSE>')
+const [caseName, verse] = process.argv.slice(2)
+if (!caseName || !verse) {
+  console.error('usage: node scripts/results-fixture-native.mjs <case> <VerSE>')
   process.exit(2)
 }
 const search = getCase(caseName)
@@ -64,7 +64,7 @@ const p = parameters
 const window = Math.max(p['precursor:mass_tolerance_lower'] ?? 10, p['precursor:mass_tolerance_upper'] ?? 10)
 const openSearch = window > ((p['precursor:mass_tolerance_unit'] ?? 'ppm') === 'ppm' ? 1000 : 1)
 
-const work = mkdtempSync(join(tmpdir(), 'prose-fixture-'))
+const work = mkdtempSync(join(tmpdir(), 'verse-fixture-'))
 try {
   // the user's files: the mzML under each name
   const data = join(work, 'data')
@@ -107,12 +107,12 @@ try {
   for (const [name, value] of Object.entries(parameters)) {
     args.push(`-Search:${name}`, ...(Array.isArray(value) ? value : [String(value)]))
   }
-  console.log(['$', prose, ...args].join(' '))
-  const run = spawnSync(prose, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, OPENBLAS_NUM_THREADS: '1' } })
-  writeFileSync(join(dir, 'prose.log'), Buffer.concat([run.stdout ?? Buffer.alloc(0), run.stderr ?? Buffer.alloc(0)]))
+  console.log(['$', verse, ...args].join(' '))
+  const run = spawnSync(verse, args, { stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, OPENBLAS_NUM_THREADS: '1' } })
+  writeFileSync(join(dir, 'verse.log'), Buffer.concat([run.stdout ?? Buffer.alloc(0), run.stderr ?? Buffer.alloc(0)]))
   if (run.status !== 0) {
-    console.error(readFileSync(join(dir, 'prose.log'), 'utf8').slice(-4000))
-    throw new Error(`ProSE ended with ${run.status ?? run.signal}`)
+    console.error(readFileSync(join(dir, 'verse.log'), 'utf8').slice(-4000))
+    throw new Error(`VerSE ended with ${run.status ?? run.signal}`)
   }
 
   rmSync(fixture, { recursive: true, force: true })

@@ -1,9 +1,9 @@
 #!/bin/bash
-# Builds the app's macOS packages, ProSE.app and the .dmg (arm64), with the bundled ProSE in them.
+# Builds the app's macOS packages, VerSE.app and the .dmg (arm64), with the bundled VerSE in them.
 #
-#   package-macos.sh        (src-tauri/resources/prose has to be filled first: bundle-prose.sh)
+#   package-macos.sh        (src-tauri/resources/verse has to be filled first: bundle-verse.sh)
 #
-# Tauri copies resources/prose into ProSE.app/Contents/Resources/resources/prose as it is (bundle-prose.sh
+# Tauri copies resources/verse into VerSE.app/Contents/Resources/resources/verse as it is (bundle-verse.sh
 # has made the dylibs relocatable and ad-hoc signed them). The app is signed ad hoc too
 # (tauri.macos.conf.json: signingIdentity "-", no hardened runtime): no Developer ID, no notarization;
 # arm64 Macs run no unsigned code, and an ad-hoc signed bundle can be opened after the user's consent
@@ -19,13 +19,13 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
-PROSE=$ROOT/src-tauri/resources/prose
+VERSE=$ROOT/src-tauri/resources/verse
 BUNDLE_DIR=$ROOT/src-tauri/target/release/bundle
 die() { echo "error: $*" >&2; exit 1; }
-[ -x "$PROSE/bin/ProSE" ] && [ -f "$PROSE/build.json" ] \
-  || die "src-tauri/resources/prose holds no bundled ProSE: run native/scripts/bundle-prose.sh <openms-build> src-tauri/resources/prose"
+[ -x "$VERSE/bin/VerSE" ] && [ -f "$VERSE/build.json" ] \
+  || die "src-tauri/resources/verse holds no bundled VerSE: run native/scripts/bundle-verse.sh <openms-build> src-tauri/resources/verse"
 
-python3 -I - "$PROSE/build.json" "$ROOT/src-tauri/tauri.macos.conf.json" <<'PY'
+python3 -I - "$VERSE/build.json" "$ROOT/src-tauri/tauri.macos.conf.json" <<'PY'
 import json, sys
 need = json.load(open(sys.argv[1])).get("minimumMacos")
 have = json.load(open(sys.argv[2]))["bundle"]["macOS"]["minimumSystemVersion"]
@@ -33,7 +33,7 @@ if not need:
     sys.exit("the bundle's build.json names no minimumMacos")
 key = lambda v: tuple(int(x) for x in v.split("."))
 if key(need) > key(have):
-    sys.exit(f"the bundled ProSE needs macOS {need}, the app says {have} (tauri.macos.conf.json)")
+    sys.exit(f"the bundled VerSE needs macOS {need}, the app says {have} (tauri.macos.conf.json)")
 print(f"minimum macOS: bundle {need}, app {have}")
 PY
 
@@ -47,10 +47,10 @@ done
 
 app=$(find "$BUNDLE_DIR/macos" -maxdepth 1 -name '*.app' | head -n 1)
 [ -n "$app" ] || die "no .app in $BUNDLE_DIR/macos"
-inside=$app/Contents/Resources/resources/prose
-[ -x "$inside/bin/ProSE" ] || die "$inside/bin/ProSE is missing"
-diff <(cd "$PROSE" && find . -type f | sort) <(cd "$inside" && find . -type f | sort) \
-  || die "the app's resources/prose is not the bundle"
+inside=$app/Contents/Resources/resources/verse
+[ -x "$inside/bin/VerSE" ] || die "$inside/bin/VerSE is missing"
+diff <(cd "$VERSE" && find . -type f | sort) <(cd "$inside" && find . -type f | sort) \
+  || die "the app's resources/verse is not the bundle"
 python3 -I "$ROOT/native/scripts/bundle_closure.py" macho-verify "$inside"
 [ -s "$app/Contents/Resources/resources/notices/THIRD-PARTY-NOTICES.txt" ] || die "the app has no third-party notices"
 codesign --verify --verbose=1 "$app"

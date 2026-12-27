@@ -1,6 +1,6 @@
-// The ranges among ProSE's parameters: a lowest and a highest value (charges, peptide length, ...). ProSE refuses
+// The ranges among VerSE's parameters: a lowest and a highest value (charges, peptide length, ...). VerSE refuses
 // a range whose lowest value is above its highest, so New search does not start with one; nor with a value outside
-// the bounds ProSE gives a parameter (charges 1–20, ...), which ProSE refuses too (a preset may hold one).
+// the bounds VerSE gives a parameter (charges 1–20, ...), which VerSE refuses too (a preset may hold one).
 
 import type { ParamEntry } from './parameters'
 
@@ -45,7 +45,7 @@ export function rangeMessage(range: ParameterRange, values: Record<string, unkno
   return `${range.label}: the lowest (${values[range.min]}) is above the highest (${values[range.max]}).`
 }
 
-/** The parameters of `values` that are numbers outside the bounds of their ProSE entry (`min`, `max`). */
+/** The parameters of `values` that are numbers outside the bounds of their VerSE entry (`min`, `max`). */
 export function outOfBounds(values: Record<string, unknown>, entries: ParamEntry[]): ParamEntry[] {
   return entries.filter((e) => {
     const v = values[e.name]
@@ -54,7 +54,7 @@ export function outOfBounds(values: Record<string, unknown>, entries: ParamEntry
   })
 }
 
-/** "precursor:max_charge is 30; ProSE takes 1 to 20." */
+/** "precursor:max_charge is 30; VerSE takes 1 to 20." */
 export function boundsMessage(entry: ParamEntry, values: Record<string, unknown>): string {
   const bounds =
     entry.min !== undefined && entry.max !== undefined
@@ -62,5 +62,5 @@ export function boundsMessage(entry: ParamEntry, values: Record<string, unknown>
       : entry.min !== undefined
         ? `at least ${entry.min}`
         : `at most ${entry.max}`
-  return `${entry.name} is ${values[entry.name]}; ProSE takes ${bounds}.`
+  return `${entry.name} is ${values[entry.name]}; VerSE takes ${bounds}.`
 }

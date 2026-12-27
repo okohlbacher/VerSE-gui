@@ -1,5 +1,5 @@
 <script lang="ts">
-  // One of ProSE's parameters in the "All parameters" dialog, its control chosen by its type: a switch,
+  // One of VerSE's parameters in the "All parameters" dialog, its control chosen by its type: a switch,
   // a select of the allowed values, a number, text, a list (one per line, or checkboxes of the allowed
   // values, or the modification picker), or the FDR field for the FDR cutoffs.
   import FdrInput from '$lib/components/FdrInput.svelte'

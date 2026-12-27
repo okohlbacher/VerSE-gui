@@ -21,7 +21,7 @@ import { MAX_ARCHIVE_FILES, type HistoryBackend, type HistoryEntry, type Searche
 import type { ByteRange, SearchFiles } from './results/read'
 import { errorText } from './format/error'
 
-/** The ProSE tool the app runs: its version, where it is, and whether it has ONNX Runtime (PeptDeep). */
+/** The VerSE tool the app runs: its version, where it is, and whether it has ONNX Runtime (PeptDeep). */
 export type ToolInfo = { version: string; path: string; onnx: boolean; gpu?: 'cuda' | 'metal' | null }
 
 /** What the first MS2 spectra of an mzML say, by their flags (src-tauri/src/spectra.rs): not verified against the peaks. */
@@ -61,11 +61,11 @@ export type FileFacts = InputFile & {
   /** The last modification (ms since 1970; null: not known): with the size, what an accepted red flag holds for. */
   modified?: number | null
   /**
-   * Why ProSE cannot search the file, which is there (src-tauri/src/content.rs): an mzML that is not one, is cut off
+   * Why VerSE cannot search the file, which is there (src-tauri/src/content.rs): an mzML that is not one, is cut off
    * or has no spectra; a FASTA without entries, with an accession twice, a protein too long. Sentences, the file named.
    */
   problem: string | null
-  /** What ProSE treats specially (a FASTA's entries listed twice, which it searches once): sentences, not blocking. */
+  /** What VerSE treats specially (a FASTA's entries listed twice, which it searches once): sentences, not blocking. */
   warnings: string[]
   /** An mzML's instrument model from its header (PSI-MS). */
   instrument?: { name: string; accession: string } | null
@@ -92,7 +92,7 @@ export type SearchRequest = {
   database: string
   contaminants: boolean
   settings: {
-    /** ProSE's `Search:` parameters by name without the prefix (args.rs `PARAMETERS`). */
+    /** VerSE's `Search:` parameters by name without the prefix (args.rs `PARAMETERS`). */
     parameters: Record<string, unknown>
     rescore: boolean
     peptdeep: boolean
@@ -106,7 +106,7 @@ export type SearchProgress = {
   label: string
   file: number
   fraction: number
-  /** Where ProSE searches the spectra, once it has said it (a ProSE with GPU support). */
+  /** Where VerSE searches the spectra, once it has said it (a VerSE with GPU support). */
   device?: Device
 }
 
@@ -114,15 +114,15 @@ export type Device = 'gpu' | 'cpu'
 
 /** What `search://failed` says beyond the message (src-tauri/src/run.rs `FailedEvent`). */
 export type FailureDetails = {
-  /** How ProSE ended: "ProSE crashed (signal 11, SIGSEGV)", "ProSE ended with exit code 3". */
+  /** How VerSE ended: "VerSE crashed (signal 11, SIGSEGV)", "VerSE ended with exit code 3". */
   ended?: string
-  /** ProSE's last lines on stderr. */
+  /** VerSE's last lines on stderr. */
   detail?: string
   /** Where the search's whole log was kept (`logs/last-failure.log` of the app's data). */
   log?: string
 }
 
-/** How a search ended badly (`search://failed`): ProSE's message, the step and the file, and how it ended. */
+/** How a search ended badly (`search://failed`): VerSE's message, the step and the file, and how it ended. */
 export class SearchFailed extends Error {
   constructor(
     message: string,
@@ -368,7 +368,7 @@ export function saveSearchFile(searchId: string, name: string, suggested: string
   return oneDialog(null, () => invoke<string | null>('save_search_file', { searchId, name, suggested }))
 }
 
-/** A QPX results folder the user chose (ProSE run by hand): its runs' stems and its run and provenance views; null if cancelled. */
+/** A QPX results folder the user chose (VerSE run by hand): its runs' stems and its run and provenance views; null if cancelled. */
 export function openQpxFolder(): Promise<{ folder: string; stems: string[]; run: Uint8Array; provenance: Uint8Array } | null> {
   return oneDialog(null, async () => {
     const r = await invoke<{ folder: string; stems: string[]; run: number[]; provenance: number[] } | null>('open_qpx_folder')

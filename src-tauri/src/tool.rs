@@ -1,4 +1,4 @@
-//! Finding the ProSE tool, asking it for its version, and building the command that runs it.
+//! Finding the VerSE tool, asking it for its version, and building the command that runs it.
 
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -20,11 +20,11 @@ pub struct ToolInfo {
     pub gpu: Option<String>,
 }
 
-pub const EXE: &str = if cfg!(windows) { "ProSE.exe" } else { "ProSE" };
+pub const EXE: &str = if cfg!(windows) { "VerSE.exe" } else { "VerSE" };
 
 /// Where the bundled tool is, below the app's resource directory.
 pub fn bundled_tool(resource_dir: &Path) -> PathBuf {
-    resource_dir.join("resources/prose/bin").join(EXE)
+    resource_dir.join("resources/verse/bin").join(EXE)
 }
 
 /// The Resources folder of the macOS app bundle that `exe` (`<App>.app/Contents/MacOS/<exe>`) really is
@@ -49,20 +49,20 @@ fn is_file(path: &Path) -> bool {
     path.is_file()
 }
 
-/// The tool, by the first of: `prose_bin` (the `PROSE_BIN` variable; if set it has to exist),
-/// the bundled tool in `resource_dir`, a `ProSE` on `path_var`.
+/// The tool, by the first of: `verse_bin` (the `VERSE_BIN` variable; if set it has to exist),
+/// the bundled tool in `resource_dir`, a `VerSE` on `path_var`.
 pub fn resolve_with(
-    prose_bin: Option<&OsStr>,
+    verse_bin: Option<&OsStr>,
     resource_dir: Option<&Path>,
     path_var: Option<&OsStr>,
 ) -> Result<PathBuf, String> {
-    if let Some(bin) = prose_bin.filter(|b| !b.is_empty()) {
+    if let Some(bin) = verse_bin.filter(|b| !b.is_empty()) {
         let path = PathBuf::from(bin);
         return if is_file(&path) {
             Ok(path)
         } else {
             Err(format!(
-                "PROSE_BIN is set to {}, which is not a file.",
+                "VERSE_BIN is set to {}, which is not a file.",
                 path.display()
             ))
         };
@@ -78,12 +78,12 @@ pub fn resolve_with(
     {
         return Ok(found);
     }
-    Err("The ProSE tool was not found: it is not bundled with this app, PROSE_BIN is not set and there is no ProSE on the PATH.".to_string())
+    Err("The VerSE tool was not found: it is not bundled with this app, VERSE_BIN is not set and there is no VerSE on the PATH.".to_string())
 }
 
 pub fn resolve(resource_dir: Option<&Path>) -> Result<PathBuf, String> {
     resolve_with(
-        std::env::var_os("PROSE_BIN").as_deref(),
+        std::env::var_os("VERSE_BIN").as_deref(),
         resource_dir,
         std::env::var_os("PATH").as_deref(),
     )
@@ -102,24 +102,24 @@ pub const LOADER_VARIABLES: &[&str] = &[
 /// the check (CMake's `ENABLE_UPDATE_CHECK`, on by default) otherwise contacts openms-update.cs.uni-tuebingen.de
 /// once a day, waits up to 5 s for it when offline, and writes `<tool>.ver` beside the user's OpenMS
 /// settings. The bundled tool is built without the check (`native/scripts/build-openms.sh`); the variable
-/// covers a tool from `PROSE_BIN` or the PATH. Any value but `OFF` turns the check off.
+/// covers a tool from `VERSE_BIN` or the PATH. Any value but `OFF` turns the check off.
 pub const NO_UPDATE_CHECK: (&str, &str) = ("OPENMS_DISABLE_UPDATE_CHECK", "ON");
 
 /// (Windows) The variable that lets idle OpenMP threads sleep, and its value: MSVC's runtime otherwise lets them spin,
 /// which costs a GPU search of several files about 4 % of its time and keeps all cores busy. It is read when the
-/// tool starts, so ProSE cannot set it for itself. A value the user has set stays.
+/// tool starts, so VerSE cannot set it for itself. A value the user has set stays.
 pub const IDLE_THREADS: (&str, &str) = ("OMP_WAIT_POLICY", "PASSIVE");
 
-/// The .NET runtime bundled beside the tool (`<tool>/../../dotnet`, `native/scripts/bundle-prose.sh`), if it is
+/// The .NET runtime bundled beside the tool (`<tool>/../../dotnet`, `native/scripts/bundle-verse.sh`), if it is
 /// there: a folder with `host/fxr` (where the Thermo bridge of OpenMS looks for hostfxr under `DOTNET_ROOT`).
-/// ProSE's Thermo .raw reader runs its managed half (`bin/managed`) on it.
+/// VerSE's Thermo .raw reader runs its managed half (`bin/managed`) on it.
 pub fn bundled_dotnet(tool: &Path) -> Option<PathBuf> {
     let root = tool.parent()?.parent()?.join("dotnet");
     root.join("host").join("fxr").is_dir().then_some(root)
 }
 
 /// The command that runs the tool: `OPENBLAS_NUM_THREADS=1` unless the user has set it (Percolator's
-/// linear algebra would otherwise start a thread per core inside ProSE's own threads), as the
+/// linear algebra would otherwise start a thread per core inside VerSE's own threads), as the
 /// FASTag shim does. `openblas` is the variable's current value. Always with [`NO_UPDATE_CHECK`] (a
 /// user's `OFF` included: the app makes no network contact). `DOTNET_ROOT` is the [`bundled_dotnet`]
 /// when the tool has one (it wins over a user's `DOTNET_ROOT`); without one the environment is left as it
@@ -164,7 +164,7 @@ pub fn parse_version(help: &str) -> Option<String> {
         .map(str::to_string)
 }
 
-/// The build manifest that `native/scripts/bundle-prose.sh` writes into the bundle, beside `bin/`.
+/// The build manifest that `native/scripts/bundle-verse.sh` writes into the bundle, beside `bin/`.
 pub const MANIFEST: &str = "build.json";
 
 /// The part of the manifest the app reads.
@@ -173,7 +173,7 @@ pub const MANIFEST: &str = "build.json";
 struct Manifest {
     /// `WITH_ONNX` of the OpenMS build (its CMakeCache), read at packaging time.
     with_onnx: bool,
-    /// The PeptDeep models ProSE uses, relative to the manifest's folder.
+    /// The PeptDeep models VerSE uses, relative to the manifest's folder.
     #[serde(default)]
     models: Vec<String>,
     /// The GPU backend of the build ("cuda", "metal"); absent without one.
@@ -197,7 +197,7 @@ pub fn gpu_backend(path: &Path) -> Option<String> {
 }
 
 /// Whether the tool can run PeptDeep: its bundle's manifest (`<tool>/../../build.json`) says the build
-/// has ONNX Runtime, and the models it names are there (inside the bundle). ProSE reports neither, so a
+/// has ONNX Runtime, and the models it names are there (inside the bundle). VerSE reports neither, so a
 /// tool without a manifest (a build tree's, one on the PATH) counts as without ONNX.
 pub fn has_onnx(path: &Path) -> bool {
     let Some((manifest, root)) = manifest_of(path) else {
@@ -217,7 +217,7 @@ pub fn has_onnx(path: &Path) -> bool {
 }
 
 /// The option of a one-input search's idXML: `-out` (OpenMS 3.7 and later), or `-out_idxml` for a tool whose help
-/// lists that and no `-out` (an older ProSE, given by PROSE_BIN or found on the PATH).
+/// lists that and no `-out` (a ProSE before OpenMS 3.7, given by VERSE_BIN).
 pub fn idxml_option(help: &str) -> &'static str {
     let lists = |option: &str| {
         help.lines()
@@ -261,7 +261,7 @@ pub fn probe(path: &Path) -> Result<ToolInfo, String> {
         .arg("--help")
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("The ProSE tool {} cannot be run ({e}).", path.display()))?;
+        .map_err(|e| format!("The VerSE tool {} cannot be run ({e}).", path.display()))?;
     // OpenMS tools print their help to stderr
     let help = format!(
         "{}\n{}",
@@ -270,7 +270,7 @@ pub fn probe(path: &Path) -> Result<ToolInfo, String> {
     );
     let version = parse_version(&help).ok_or_else(|| {
         format!(
-            "{} did not report a version; is it the ProSE tool?",
+            "{} did not report a version; is it the VerSE tool?",
             path.display()
         )
     })?;

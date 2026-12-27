@@ -78,7 +78,7 @@ describe('the search request', () => {
     form.rescore = true
     form.peptdeep = false
     form.threads = null
-    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/ProSE', onnx: true }, error: null })
+    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/VerSE', onnx: true }, error: null })
   })
 
   test('the form builds the arguments of the example preset', async () => {
@@ -89,8 +89,8 @@ describe('the search request', () => {
     expect(form.value('FDR:protein')).toBe(0)
     expect(searchPlan.problem).toBeNull()
     const r = await request()
-    // the Orbitrap HCD preset, on ProSE's defaults: what differs is sent, by the shim's names (the protein FDR off is
-    // ProSE's default, 0, and the variable modifications Oxidation (M) and Acetyl (Protein N-term) are the tool's
+    // the Orbitrap HCD preset, on VerSE's defaults: what differs is sent, by the shim's names (the protein FDR off is
+    // VerSE's default, 0, and the variable modifications Oxidation (M) and Acetyl (Protein N-term) are the tool's
     // defaults since OpenMS #10740, so they are not sent)
     expect(r.settings.parameters).toEqual({
       enzyme: 'Trypsin/P',
@@ -160,7 +160,7 @@ describe('the search request', () => {
     expect('threads' in r.settings.parameters).toBe(false)
   })
 
-  test('co-isolated precursors: sent when on, not with database chunks (ProSE would ignore them)', async () => {
+  test('co-isolated precursors: sent when on, not with database chunks (VerSE would ignore them)', async () => {
     await form.addFiles(['/r/run.mzML', '/db/db.fasta'])
     await settle()
     expect('chimeric:enabled' in searchRequest()!.settings.parameters).toBe(false)
@@ -211,7 +211,7 @@ describe('the search request', () => {
     form.choosePreset('nodecoys')
     expect(searchPlan.fdrBlocked).toBe(true)
     expect(form.notices).toEqual([
-      'The preset “No decoys” searches without decoys, so its PSM FDR of 1 % and protein FDR of 5 % are off: ProSE cannot ' +
+      'The preset “No decoys” searches without decoys, so its PSM FDR of 1 % and protein FDR of 5 % are off: VerSE cannot ' +
         'estimate an FDR without decoys. Choose other decoys under Protein database to control the FDR.',
     ])
     await form.addFiles(['/r/run.mzML', '/db/db.fasta'])
@@ -225,7 +225,7 @@ describe('the search request', () => {
     form.presets = form.presets.filter((p) => !p.id.startsWith('nodecoys'))
   })
 
-  test('PeptDeep needs Percolator and a ProSE with ONNX Runtime', async () => {
+  test('PeptDeep needs Percolator and a VerSE with ONNX Runtime', async () => {
     await form.addFiles(['/r/run.mzML', '/db/db.fasta'])
     await settle()
     form.peptdeep = true
@@ -233,7 +233,7 @@ describe('the search request', () => {
     form.rescore = false
     expect(searchRequest()!.settings).toMatchObject({ peptdeep: false, rescore: false })
     form.rescore = true
-    Object.assign(toolState, { info: { version: '3.7.0', path: '/x/ProSE', onnx: false } })
+    Object.assign(toolState, { info: { version: '3.7.0', path: '/x/VerSE', onnx: false } })
     expect(searchRequest()!.settings.peptdeep).toBe(false)
   })
 })
@@ -244,7 +244,7 @@ describe('the footer', () => {
     form.database = null
     form.notices = []
     form.choosePreset('orbitrap-hcd-tryptic')
-    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/ProSE', onnx: true }, error: null })
+    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/VerSE', onnx: true }, error: null })
   })
 
   test('says what is missing, and why the search cannot start', async () => {
@@ -258,7 +258,7 @@ describe('the footer', () => {
     expect(searchPlan.line).toBe('1 file · 4,136 proteins + 116 cRAP + decoys')
     expect(searchPlan.canStart).toBe(true)
     form.setParam('modifications:variable', ['Oxidation (M)', 'Nonsense (Q)'])
-    expect(searchPlan.problem).toMatch(/^Unknown modification: Nonsense \(Q\)\. ProSE does not know this name/)
+    expect(searchPlan.problem).toMatch(/^Unknown modification: Nonsense \(Q\)\. VerSE does not know this name/)
     form.setParam('modifications:variable', ['Phospho (S)'])
     expect(searchPlan.problem).toBeNull()
     // the protein FDR off (0) is a setting, not a problem; the PSM FDR cannot be off
@@ -267,13 +267,13 @@ describe('the footer', () => {
     form.setParam('FDR:PSM', 0)
     expect(searchPlan.problem).toBe('Set a PSM FDR above 0 %.')
     form.setParam('FDR:PSM', 0.01)
-    // a value ProSE refuses (a preset may hold one)
+    // a value VerSE refuses (a preset may hold one)
     form.setParam('precursor:max_charge', 30)
-    expect(searchPlan.problem).toBe('precursor:max_charge is 30; ProSE takes 1 to 20.')
+    expect(searchPlan.problem).toBe('precursor:max_charge is 30; VerSE takes 1 to 20.')
     form.setParam('precursor:max_charge', 5)
     expect(searchPlan.problem).toBeNull()
-    Object.assign(toolState, { status: 'failed', info: null, error: 'PROSE_BIN is set to /x, which is not a file.' })
-    expect(searchPlan.problem).toBe('ProSE cannot be run: PROSE_BIN is set to /x, which is not a file.')
+    Object.assign(toolState, { status: 'failed', info: null, error: 'VERSE_BIN is set to /x, which is not a file.' })
+    expect(searchPlan.problem).toBe('VerSE cannot be run: VERSE_BIN is set to /x, which is not a file.')
   })
 
   test('Remove all and Start over: no files (Start over: no database either), the settings as they were', async () => {
@@ -372,8 +372,8 @@ describe('the footer', () => {
     expect(own()).toEqual([20, 'ppm', 0.01])
   })
 
-  test("leaving the example gives back the preset's protein FDR, or ProSE's default when the preset has none", async () => {
-    // a preset without a protein FDR (a user preset saved from the defaults): ProSE's 0, off
+  test("leaving the example gives back the preset's protein FDR, or VerSE's default when the preset has none", async () => {
+    // a preset without a protein FDR (a user preset saved from the defaults): VerSE's 0, off
     form.presets = [...form.presets, { id: 'mine', name: 'Mine', builtin: false, parameters: { 'FDR:PSM': 0.01 } }]
     form.choosePreset('mine')
     await form.loadExample()
@@ -454,7 +454,7 @@ describe('the footer', () => {
   test('files that are neither mzML nor FASTA are reported, not added', async () => {
     await form.addFiles(['/r/run.wiff', '/r/run.mzML'])
     expect(form.files.map((r) => r.file.name)).toEqual(['run.mzML'])
-    expect(form.notices[0]).toMatch(/^Not a spectrum file ProSE reads \(mzML, mzPeak, Thermo \.raw, Bruker \.d\): run\.wiff\./)
+    expect(form.notices[0]).toMatch(/^Not a spectrum file VerSE reads \(mzML, mzPeak, Thermo \.raw, Bruker \.d\): run\.wiff\./)
   })
 
   test('a red flag of the spectra blocks Start until "Search anyway", which the search records', async () => {

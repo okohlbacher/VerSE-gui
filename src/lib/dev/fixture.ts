@@ -47,7 +47,7 @@ export async function openFixture(backend: MemoryBackend, name: string, id = '10
     psmFdr,
     proteinFdr: 0.01,
     settings: {
-      // what ProSE recorded, so that the checks of the search find no setting it did not use
+      // what VerSE recorded, so that the checks of the search find no setting it did not use
       parameters: read.provenance ? qpxParameters(new Map(Object.entries(read.provenance))) : {},
       fixedMods: ['Carbamidomethyl (C)'],
       database: 'ecoli.fasta',

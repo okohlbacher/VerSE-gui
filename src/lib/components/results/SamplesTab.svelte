@@ -18,7 +18,7 @@
 
   const psmFdr = $derived(`${formatPercent(m.psmFdr)}, ${formatQ(m.psmFdr)}`)
   const proteinFdr = $derived(`${formatPercent(m.proteinFdr)}, ${formatQ(m.proteinFdr)}`)
-  // a search without a protein FDR (off, or one ProSE did not apply) has no protein cutoff to name
+  // a search without a protein FDR (off, or one VerSE did not apply) has no protein cutoff to name
   const proteinFdrApplied = $derived(view.result.outcome.summary.proteinFdrApplied)
   const titles = $derived({
     psms: `Target PSMs at the search's PSM FDR (${psmFdr}). Contaminants are included, decoys are not.`,

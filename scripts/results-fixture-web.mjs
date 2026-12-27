@@ -44,15 +44,15 @@ OpenMS.FS.writeFile(databasePath, fasta)
 const mzML = readFileSync(search.mzML)
 
 // core.ts searchSettings
-const prose = new OpenMS.ProSEAlgorithm()
+const verse = new OpenMS.ProSEAlgorithm()
 const parameters = { ...search.parameters, 'peptdeep:enable': peptdeep }
 if (peptdeep) {
   parameters['peptdeep:ms2_model'] = MS2_MODEL
   parameters['peptdeep:rt_model'] = '/models/peptdeep_rt_dynamic.onnx'
 }
-prose.setParameterValues(parameters)
+verse.setParameterValues(parameters)
 const paths = search.names.map((name, i) => `/input/${i}/${name}`)
-const results = prose.searchFiles(paths, databasePath, {
+const results = verse.searchFiles(paths, databasePath, {
   rescore: search.rescore,
   keepSpectra: true,
   provideFile: (_i, path) => {
@@ -96,5 +96,5 @@ const meta = { version: OpenMS.getVersion(), names: search.names, parameters, re
 writeFileSync(out, JSON.stringify({ ...meta, summary, tables, spectra, predicted }, plain) + '\n')
 console.log(`${tables.psms.count} PSMs, ${tables.peptides.count} peptides, ${tables.proteins.count} proteins: ${out}`)
 results.delete()
-prose.delete()
+verse.delete()
 process.exit(0)

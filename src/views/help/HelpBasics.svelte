@@ -20,7 +20,7 @@
   </p>
 
   <p>
-    A <em>database search</em> turns this around. ProSE digests every protein of the FASTA file in the computer, the same way the
+    A <em>database search</em> turns this around. VerSE digests every protein of the FASTA file in the computer, the same way the
     enzyme did, and computes the fragment masses of every peptide. For each measured spectrum it takes the peptides whose
     mass fits the precursor (within the <em>precursor tolerance</em>), counts how many of their predicted fragments are
     found among the measured peaks (within the <em>fragment tolerance</em>), and scores the agreement. The best-scoring
@@ -39,7 +39,7 @@
       <path d="M160 47 h46" class="arrow" /><path d="M360 47 C385 47 385 75 406 80" class="arrow" />
       <path d="M160 127 C300 127 380 105 406 96" class="arrow" /><path d="M540 87 h36" class="arrow" />
     </svg>
-    <figcaption>ProSE compares each measured spectrum with the predicted fragments of the peptides whose mass fits. The spectra can be mzML, mzPeak, Thermo .raw or Bruker timsTOF .d files.</figcaption>
+    <figcaption>VerSE compares each measured spectrum with the predicted fragments of the peptides whose mass fits. The spectra can be mzML, mzPeak, Thermo .raw or Bruker timsTOF .d files.</figcaption>
   </figure>
 
   <p>
@@ -47,10 +47,10 @@
     measured peaks above, the predicted ions of its peptide below.
   </p>
   <p>
-    With rescoring on (the Percolator switch under Rescoring, step 4 of New search), ProSE then rescores the matches with <em>Percolator</em>: a learned
+    With rescoring on (the Percolator switch under Rescoring, step 4 of New search), VerSE then rescores the matches with <em>Percolator</em>: a learned
     combination of many features (score, mass error, charge, number of matched ions and, with PeptDeep, how well predicted
-    fragment intensities and retention times agree). Percolator is part of ProSE. When a file has too few confident matches to
-    learn from, Percolator falls back to a single score; Overview › Files › Percolator says so, and why. From the peptides ProSE
+    fragment intensities and retention times agree). Percolator is part of VerSE. When a file has too few confident matches to
+    learn from, Percolator falls back to a single score; Overview › Files › Percolator says so, and why. From the peptides VerSE
     infers the proteins, and finally it estimates how many of the results are wrong.
   </p>
   <h3 id="basics-menus">The app's menus</h3>
@@ -59,10 +59,16 @@
     Ctrl in place of ⌘; About is under Help, Exit under File there).
   </p>
   <ul>
-    <li><b>File</b>: New Search (⌘N: an empty setup, not part of the setup file you had open; Undo under the file list brings the files back, and unsaved changes to that file are asked about first); Open Setup (⌘O), Open Recent, Save Setup (⌘S), Save Setup As (⇧⌘S); Open QPX Folder; Import Results Archive (.prose); Export (CSV, Excel, idXML, Results archive) with a result open; Close Window (⌘W).</li>
+    <li><b>File</b>: New Search (⌘N: an empty setup, not part of the setup file you had open; Undo under the file list brings the files back, and unsaved changes to that file are asked about first); Open Setup (⌘O), Open Recent, Save Setup (⌘S), Save Setup As (⇧⌘S); Open QPX Folder; Import Results Archive (.verse); Export (CSV, Excel, idXML, Results archive) with a result open; Close Window (⌘W).</li>
     <li><b>Edit</b>: Undo, Redo, Cut, Copy, Paste and Select All, for the text fields (on Linux without Undo and Redo, which Ctrl+Z and Ctrl+⇧Z do in the field).</li>
     <li><b>View</b>: New Search, Results, History and Help (⇧⌘1 to ⇧⌘4); Theme (System, Light, Dark); full screen.</li>
     <li><b>Window</b>: Minimize and Zoom (Maximize on Windows and Linux). <b>Help</b>: this Help, Troubleshooting, Keyboard Shortcuts (⌘/), and Report an Issue (GitHub, in your browser).</li>
   </ul>
   <p>Closing the window while a search runs, or with changes to the opened setup that are not saved, asks first, from the menu as from the window's close button.</p>
+  <h3 id="basics-origin">Where VerSE comes from</h3>
+  <p>
+    VerSE (VERy fast peptide Search Engine) continues ProSE, the search engine of OpenMS; the app is based on ProSE desktop
+    (https://github.com/timosachsenberg/prose-gui).
+    Results archives (.prose) and setup files (.prose-setup.json) of ProSE desktop open here as well.
+  </p>
 </section>

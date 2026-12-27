@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- ProSE: the OpenMS mirrored spectrum (its gradient, orange to blue) seen through a search lens, on white (light theme) -->
+  <!-- VerSE: the OpenMS mirrored spectrum (its gradient, orange to blue) seen through a search lens, on white (light theme) -->
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="40" x2="394" y1="0" y2="0">
       <stop offset="0" stop-color="#ffb401"/>

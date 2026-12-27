@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /// <reference types="node" />
-// The tables of a search in which no PSM passes the FDR, rendered from ProSE's real output (fixtures/empty: two inputs,
-// protein FDR asked for but not applied, as ProSE reports for an empty result). Every table says why it is empty and
+// The tables of a search in which no PSM passes the FDR, rendered from VerSE's real output (fixtures/empty: two inputs,
+// protein FDR asked for but not applied, as VerSE reports for an empty result). Every table says why it is empty and
 // names no protein FDR.
 import { readFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
@@ -38,7 +38,7 @@ async function openEmpty(): Promise<OpenResult> {
     design: resolveDesign(read.tables.files.map((f, i) => input(basename(f), { condition: 'control', replicate: i + 1 }))),
     psmFdr: 0.01,
     proteinFdr: 0.01,
-    settings: { parameters: {}, fixedMods: [], database: 'ProSE_empty.fasta', rescore: true, peptdeep: false, contaminants: false },
+    settings: { parameters: {}, fixedMods: [], database: 'VerSE_empty.fasta', rescore: true, peptdeep: false, contaminants: false },
     outcome: { ...read, seconds: 1 },
   }
 }

@@ -31,7 +31,7 @@ for (const name of ['example', 'suitability', 'no-decoys', 'mods']) {
     )
     expect(cut, 'key figure notes cut off').toEqual([])
     expect(tiles.error.value, 'median |precursor error|').toBe(k.medianAbsPpm === null ? '–' : `${k.medianAbsPpm.toFixed(1)} ppm`)
-    // (and ProSE's reported error is the one its m/z columns give: within float32 precision)
+    // (and VerSE's reported error is the one its m/z columns give: within float32 precision)
     for (const p of k.psms) if (!Number.isNaN(p.ppm)) expect(Math.abs(p.ppm - p.ppmFromMasses), `${p.sequence} precursor error`).toBeLessThan(0.2)
 
     const tabs = tabCounts(f)
@@ -68,7 +68,7 @@ test.describe('example', () => {
     expect(all.slice(0, 4)).toEqual(['All files', count(keyFigures(f).ms2), count(keyFigures(f).psms.length), count(f.psms.filter((p) => p.decoy && p.q <= FIXTURE_PSM_FDR).length)])
   })
 
-  test('the Mass accuracy table: what ProSE measured per file', async ({ page }) => {
+  test('the Mass accuracy table: what VerSE measured per file', async ({ page }) => {
     const f = await loadFixture('example')
     await openTab(page, 'Overview')
     const table = page.locator('table').filter({ has: page.getByRole('columnheader', { name: 'Recommended precursor tol.' }) })
@@ -92,7 +92,7 @@ test.describe('example', () => {
     const S = (key: string) => f.search.get(key)!
     const words = ['No', 'One', 'Two', 'Three', 'Four', 'Five']
     expect(text).toContain(`${words[f.runs.length]} LC-MS/MS ${f.runs.length === 1 ? 'run' : 'runs'} (mzML`)
-    expect(text).toContain(`searched with ProSE (OpenMS ${f.toolVersion}) [1]`)
+    expect(text).toContain(`searched with ${f.tool} (OpenMS ${f.toolVersion}) [1]`)
     expect(text).toContain(`${count(Number(S('db_target_proteins')))} target sequences`)
     expect(text).toContain(`${S('enzyme')} was set as the enzyme with full specificity and up to ${S('missed_cleavages')} missed cleavages`)
     expect(text).toContain(`peptides of ${S('peptide_min_length')} to ${S('peptide_max_length')} residues`)
@@ -112,7 +112,7 @@ test.describe('example', () => {
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Methods section (.txt)' })).toBeVisible()
     await page.keyboard.press('Escape')
     // the Engine fact names the same version
-    await expect(page.getByText(`ProSE ${/^\d+\.\d+/.exec(f.toolVersion)![0]}`, { exact: true })).toBeVisible()
+    await expect(page.getByText(`${f.tool} ${/^\d+\.\d+/.exec(f.toolVersion)![0]}`, { exact: true })).toBeVisible()
   })
 
   test('protein coverage: the panel against the sequence and the peptides', async ({ page }) => {

@@ -1,9 +1,9 @@
-//! The shim against a fake ProSE (tests/fake-prose.sh; on Windows examples/fake_prose.rs) and fixtures of
-//! real ProSE output. One test binary (`cargo test --test shim`), a module per part of the shim:
+//! The shim against a fake VerSE (tests/fake-verse.sh; on Windows examples/fake_verse.rs) and fixtures of
+//! real VerSE output. One test binary (`cargo test --test shim`), a module per part of the shim:
 //!
-//! - `arguments`: the search request as ProSE's command line (`args`);
+//! - `arguments`: the search request as VerSE's command line (`args`);
 //! - `contaminants`: the cRAP appended to the database (`contaminants`);
-//! - `progress`: ProSE's log lines as progress events (`progress`);
+//! - `progress`: VerSE's log lines as progress events (`progress`);
 //! - `tool_resolution`: finding and probing the tool (`tool`);
 //! - `running`: searches against the fake tool (`run`).
 //!
@@ -19,10 +19,10 @@ mod running;
 mod tool_resolution;
 
 use common::*;
-use prose_desktop_lib::args::{build_args_with, InputLinks, SearchRequest};
 use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
+use verse_desktop_lib::args::{build_args_with, InputLinks, SearchRequest};
 
 /// A request as the front end sends it (camelCase JSON).
 fn request(

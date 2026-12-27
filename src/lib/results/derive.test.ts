@@ -14,7 +14,7 @@ import {
 } from './derive'
 
 describe('the .pin features (PercolatorInfile)', () => {
-  test('names the enzyme as ProSE does for Percolator', () => {
+  test('names the enzyme as VerSE does for Percolator', () => {
     expect(pinEnzymeName('Trypsin/P')).toBe('trypsinp')
     expect(pinEnzymeName('Trypsin')).toBe('trypsin')
     expect(pinEnzymeName('Lys-C')).toBe('lys-c')
@@ -83,7 +83,7 @@ describe('peptide strings', () => {
   })
 })
 
-describe('generated decoys (ProSEAlgorithm, DecoyGenerator)', () => {
+describe('generated decoys (VerSEAlgorithm, DecoyGenerator)', () => {
   test('reverse the peptides of the enzyme, keeping the cleavage sites', () => {
     // Trypsin/P: after every K and R
     expect(reversePeptides('ABCKDEFRGHI', 'Trypsin/P')).toBe('CBAKFEDRIHG')
@@ -92,7 +92,7 @@ describe('generated decoys (ProSEAlgorithm, DecoyGenerator)', () => {
     expect(reversePeptides('ABC', 'Trypsin')).toBe('CBA')
   })
 
-  test('keep the initial M when ProSE clips it, reverse the whole protein when unspecific', () => {
+  test('keep the initial M when VerSE clips it, reverse the whole protein when unspecific', () => {
     const decoys = (keepInitialMet: boolean, unspecific: boolean) => ({ enzyme: 'Trypsin/P', keepInitialMet, unspecific })
     expect(generatedDecoy('MABKCD', decoys(true, false))).toBe('MBAKDC')
     expect(generatedDecoy('MABKCD', decoys(false, false))).toBe('BAMKDC')

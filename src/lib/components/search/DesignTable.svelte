@@ -121,7 +121,7 @@
   const inspecting = $derived(form.files.some((r) => r.spectraFacts === undefined && inspectable(r.file.name)))
   const unchecked = $derived(form.files.filter((r) => r.spectraFacts === null).length)
 
-  /** The files ProSE cannot search (`FileRow.problem`), as the Spectra card lists them. */
+  /** The files VerSE cannot search (`FileRow.problem`), as the Spectra card lists them. */
   const problems = $derived(form.files.filter((r) => r.problem).map((r) => `${r.problem} Remove it to start the search.`))
 
   const headerButton = 'h-7 px-2.5 text-xs'
@@ -309,7 +309,7 @@
 
     <p class="text-xs text-muted-foreground"><span data-testid="fdr-scope">{scopeLine(form.files.length, form.values, searchPlan.fdrBlocked, form.rescore)}</span><FaqLink faq="fdr-scope" label="Help ›" /></p>
     {#if problems.length > 0}
-      <!-- what ProSE cannot search: the search does not start until these files are removed -->
+      <!-- what VerSE cannot search: the search does not start until these files are removed -->
       <ul class="flex flex-col gap-1 text-[12.5px] text-destructive" data-testid="file-problems">
         {#each problems as problem, k (k)}<li>{problem}</li>{/each}
       </ul>

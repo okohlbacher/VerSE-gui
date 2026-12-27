@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The shared-library closure of the ProSE tool on macOS and Windows, for bundle-prose.sh.
+"""The shared-library closure of the VerSE tool on macOS and Windows, for bundle-verse.sh.
 
     bundle_closure.py macho <exe> <out> [--search DIR]... [--install-path PATH]
     bundle_closure.py macho-verify <out>
     bundle_closure.py pe <exe> <out> [--search DIR]... [--redist DIR]... [--install-path PATH]
     bundle_closure.py pe-verify <out> [--system DIR]
 
-macho (macOS): copies <exe> to <out>/bin/ProSE and every dylib it loads, directly or not, to
+macho (macOS): copies <exe> to <out>/bin/VerSE and every dylib it loads, directly or not, to
 <out>/lib/<name> (the system's, /usr/lib and /System, are left out), then rewrites them: every
 reference to a bundled dylib becomes @rpath/<name>, each dylib's id @rpath/<name>, the old LC_RPATHs
 are dropped and one is added, @loader_path/../lib for the tool and @loader_path for the dylibs. Then
@@ -25,7 +25,7 @@ place it looks.
 
 --install-path: OpenMS looks for share/OpenMS at its compiled-in install prefix before it looks next to
 the tool; that string is overwritten in the bundled OpenMS library, at the same length, with a path that
-cannot exist (see bundle-prose.sh).
+cannot exist (see bundle-verse.sh).
 
 The verify commands check a bundle (also one inside a package): macho-verify that every reference is
 the system's or @rpath/<a bundled dylib>, the LC_RPATHs are the two above, the signatures are valid,
@@ -163,7 +163,7 @@ def macho_bundle(args):
     if omp != ["libomp.dylib"]:
         die(f"expected exactly one OpenMP runtime, libomp.dylib; the closure has: {omp or 'none'}")
 
-    targets = {exe: out / "bin" / "ProSE"}
+    targets = {exe: out / "bin" / "VerSE"}
     for real, name in names.items():
         targets[real] = out / "lib" / name
     for source, target in targets.items():
@@ -205,7 +205,7 @@ def macho_check(out):
     out = Path(out)
     lib = out / "lib"
     bundled = {p.name for p in lib.iterdir() if p.is_file()}
-    files = [out / "bin" / "ProSE"] + sorted(lib.iterdir())
+    files = [out / "bin" / "VerSE"] + sorted(lib.iterdir())
     newest = (0,)
     for f in files:
         for dep in macho_deps(f):

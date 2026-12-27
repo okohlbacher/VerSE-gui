@@ -6,7 +6,7 @@ import { saveBytes, saveSearchFile, saveText } from '../desktop'
 import { APP_VERSION } from '../history/history'
 import type { OpenResult } from '../search/session.svelte'
 import { defaultsOf } from '../settings/parameters'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import { CRAP_PROTEINS } from '../search/form.svelte'
 import { toolState } from '../search/tool.svelte'
 import { toTsv } from './csv'
@@ -21,7 +21,7 @@ export function exportName(result: OpenResult): string {
 }
 
 /**
- * The version of ProSE that searched: as the result's provenance records it, else that of the stored search or of
+ * The version of VerSE that searched: as the result's provenance records it, else that of the stored search or of
  * this session's tool; '' if none is known.
  */
 export function searchVersion(result: OpenResult): string {
@@ -33,8 +33,9 @@ export function resultMethods(result: OpenResult): MethodsSection {
   return methodsSection({
     summary: result.outcome.summary,
     settings: result.settings,
-    defaults: defaultsOf(PROSE_PARAMETERS),
+    defaults: defaultsOf(VERSE_PARAMETERS),
     provenance: result.outcome.provenance,
+    tool: result.outcome.toolName,
     version: searchVersion(result),
     appVersion: result.stored?.appVersion ?? APP_VERSION,
     files: result.design.rows.map((r) => r.fileName),

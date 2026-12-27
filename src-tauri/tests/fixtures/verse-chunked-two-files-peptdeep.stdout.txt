@@ -1,8 +1,8 @@
-[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
-[ProSE] Loading /work/shimrun/c/1__DatabaseSuitability_1.mzML
-[ProSE] Loading /work/shimrun/c/2__DatabaseSuitability_2.mzML
-[ProSE] Chunk-major multi-file: 330 proteins, 17 chunks, 2 files.
-[ProSE] Chunk 1/17 (20 proteins)
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Loading /work/shimrun/c/1__DatabaseSuitability_1.mzML
+[VerSE] Loading /work/shimrun/c/2__DatabaseSuitability_2.mzML
+[VerSE] Chunk-major multi-file: 330 proteins, 17 chunks, 2 files.
+[VerSE] Chunk 1/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -11,7 +11,7 @@ Collapsed 7 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 2/17 (20 proteins)
+[VerSE] Chunk 2/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -20,7 +20,7 @@ Collapsed 47 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 3/17 (20 proteins)
+[VerSE] Chunk 3/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -29,7 +29,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 4/17 (20 proteins)
+[VerSE] Chunk 4/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -38,7 +38,7 @@ Collapsed 16 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 5/17 (20 proteins)
+[VerSE] Chunk 5/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -47,7 +47,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 6/17 (20 proteins)
+[VerSE] Chunk 6/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -56,7 +56,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 7/17 (20 proteins)
+[VerSE] Chunk 7/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -65,7 +65,7 @@ Collapsed 1 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 8/17 (20 proteins)
+[VerSE] Chunk 8/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -74,7 +74,7 @@ Collapsed 1 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 9/17 (20 proteins)
+[VerSE] Chunk 9/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -83,7 +83,7 @@ Collapsed 24 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 10/17 (20 proteins)
+[VerSE] Chunk 10/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -92,7 +92,7 @@ Collapsed 34 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 11/17 (20 proteins)
+[VerSE] Chunk 11/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -101,7 +101,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 12/17 (20 proteins)
+[VerSE] Chunk 12/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -110,7 +110,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 13/17 (20 proteins)
+[VerSE] Chunk 13/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -119,7 +119,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 14/17 (20 proteins)
+[VerSE] Chunk 14/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -128,7 +128,7 @@ Collapsed 20 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 15/17 (20 proteins)
+[VerSE] Chunk 15/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -137,7 +137,7 @@ Collapsed 0 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 16/17 (20 proteins)
+[VerSE] Chunk 16/17 (20 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -146,7 +146,7 @@ Collapsed 3 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 17/17 (10 proteins)
+[VerSE] Chunk 17/17 (10 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -158,10 +158,10 @@ Fragment index built!
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
 
-[PeptDeepRescoring] run 'ProSE_2026-10-20 23:51:37': NCE 36 selected from a grid centred on 30 (median cosine 0.555675)
-[PeptDeepRescoring] run 'ProSE_2026-10-20 23:51:37': retention-time calibration (b_spline) on 448 PSMs, median residual 0 s
+[PeptDeepRescoring] run 'VerSE_2026-10-20 23:51:37': NCE 36 selected from a grid centred on 30 (median cosine 0.555675)
+[PeptDeepRescoring] run 'VerSE_2026-10-20 23:51:37': retention-time calibration (b_spline) on 448 PSMs, median residual 0 s
 [PeptDeepRescoring] Predicted features added: 896 / 896 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=36
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -196,17 +196,17 @@ Protein statistics
   matched decoy proteins : 2 (4 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 444 + 451 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.004217 s; 896 hits annotated in 0.001549 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 444 + 451 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.004217 s; 896 hits annotated in 0.001549 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 896 PSMs in-process with 32 features.
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
 
-[PeptDeepRescoring] run 'ProSE_2026-10-20 23:51:50': NCE 36 selected from a grid centred on 30 (median cosine 0.555675)
-[PeptDeepRescoring] run 'ProSE_2026-10-20 23:51:50': retention-time calibration (b_spline) on 448 PSMs, median residual 0 s
+[PeptDeepRescoring] run 'VerSE_2026-10-20 23:51:50': NCE 36 selected from a grid centred on 30 (median cosine 0.555675)
+[PeptDeepRescoring] run 'VerSE_2026-10-20 23:51:50': retention-time calibration (b_spline) on 448 PSMs, median residual 0 s
 [PeptDeepRescoring] Predicted features added: 896 / 896 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=36
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -241,8 +241,8 @@ Protein statistics
   matched decoy proteins : 2 (4 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 444 + 451 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.004048 s; 896 hits annotated in 0.00147 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 444 + 451 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.004048 s; 896 hits annotated in 0.00147 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 896 PSMs in-process with 32 features.
 No protein groups inferred for /work/shimrun/c/1__DatabaseSuitability_1.mzML — not writing two/qpx/1__DatabaseSuitability_1.pg.parquet. Protein inference requires 'FDR:protein' > 0 with decoys, or '-out_merged' with several inputs.
@@ -255,23 +255,23 @@ Progress of 'Annotating indistinguishable proteins...':
 -- done [took 0.01 s (CPU), 0.00 s (Wall)] -- 
 <Found score type q-value to be of type 5> occurred 2 times
 Found 48 connected components.
-[ProSE] Merged protein inference + FDR: 48 proteins at 5% FDR
+[VerSE] Merged protein inference + FDR: 48 proteins at 5% FDR
 
-[ProSE] ===================== Search Report =====================
-[ProSE] Database     : /work/shimrun/c/db.fasta  (165 target + 165 decoy proteins, decoys: generated)
-[ProSE] Config       : Trypsin, 1 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5 | mode: closed | chunked
-[ProSE] Fragment idx : 22820 peptides / 518611 fragments (build 0.0 s)
-[ProSE] -------------------------------------------------------------
-[ProSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
-[ProSE] ...seSuitability_1.mzML     2789      896   32.1%      896      50       1
-[ProSE] ...seSuitability_2.mzML     2789      896   32.1%      896      50       1
-[ProSE] TOTAL                       5578     1792   32.1%        -       -       2
-[ProSE] Total time   : 25.4 s
-[ProSE] Percolator   : rescored 2 / 2 file(s)
-[ProSE] ------------------------- Outputs ----------------------------
-[ProSE]   merged idXML    -> two/m.idXML
-[ProSE]   QPX parquet     -> two/qpx
-[ProSE] ==============================================================
+[VerSE] ===================== Search Report =====================
+[VerSE] Database     : /work/shimrun/c/db.fasta  (165 target + 165 decoy proteins, decoys: generated)
+[VerSE] Config       : Trypsin, 1 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5 | mode: closed | chunked
+[VerSE] Fragment idx : 22820 peptides / 518611 fragments (build 0.0 s)
+[VerSE] -------------------------------------------------------------
+[VerSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[VerSE] ...seSuitability_1.mzML     2789      896   32.1%      896      50       1
+[VerSE] ...seSuitability_2.mzML     2789      896   32.1%      896      50       1
+[VerSE] TOTAL                       5578     1792   32.1%        -       -       2
+[VerSE] Total time   : 25.4 s
+[VerSE] Percolator   : rescored 2 / 2 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   merged idXML    -> two/m.idXML
+[VerSE]   QPX parquet     -> two/qpx
+[VerSE] ==============================================================
 
-[ProSE] Wrote summary YAML -> two/s.yaml
-ProSE took 25.41 s (wall), 46.60 s (CPU), 0.14 s (system), 46.46 s (user); Peak Memory Usage: 177 MB.
+[VerSE] Wrote summary YAML -> two/s.yaml
+VerSE took 25.41 s (wall), 46.60 s (CPU), 0.14 s (system), 46.46 s (user); Peak Memory Usage: 177 MB.

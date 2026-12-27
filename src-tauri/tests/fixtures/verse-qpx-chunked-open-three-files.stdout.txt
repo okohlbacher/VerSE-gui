@@ -1,10 +1,10 @@
-[ProSE] Fragment tolerance 0.5 Da exceeds the deisotoping limit (100 ppm / 0.1 Da); skipping MS2 deisotoping (expected for low-resolution data).
-[ProSE] open_search=true (precursor tolerance [-500, +500] Da)
-[ProSE] Loading /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/1__a.mzML
-[ProSE] Loading /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/2__a.mzML
-[ProSE] Loading /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz
-[ProSE] Chunk-major multi-file: 8272 proteins, 9 chunks, 3 files.
-[ProSE] Chunk 1/9 (1000 proteins)
+[VerSE] Fragment tolerance 0.5 Da exceeds the deisotoping limit (100 ppm / 0.1 Da); skipping MS2 deisotoping (expected for low-resolution data).
+[VerSE] open_search=true (precursor tolerance [-500, +500] Da)
+[VerSE] Loading /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/1__a.mzML
+[VerSE] Loading /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/2__a.mzML
+[VerSE] Loading /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz
+[VerSE] Chunk-major multi-file: 8272 proteins, 9 chunks, 3 files.
+[VerSE] Chunk 1/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -49,7 +49,7 @@ Collapsed 1678 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 2/9 (1000 proteins)
+[VerSE] Chunk 2/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -94,7 +94,7 @@ Collapsed 1080 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 3/9 (1000 proteins)
+[VerSE] Chunk 3/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -139,7 +139,7 @@ Collapsed 190 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 4/9 (1000 proteins)
+[VerSE] Chunk 4/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -184,7 +184,7 @@ Collapsed 85 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 5/9 (1000 proteins)
+[VerSE] Chunk 5/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -229,7 +229,7 @@ Collapsed 186 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 6/9 (1000 proteins)
+[VerSE] Chunk 6/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -274,7 +274,7 @@ Collapsed 683 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 7/9 (1000 proteins)
+[VerSE] Chunk 7/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -319,7 +319,7 @@ Collapsed 460 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 8/9 (1000 proteins)
+[VerSE] Chunk 8/9 (1000 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -364,7 +364,7 @@ Collapsed 183 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 9/9 (272 proteins)
+[VerSE] Chunk 9/9 (272 proteins)
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -411,9 +411,9 @@ Creating DB with bucket_size 4096
 Fragment index built!
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
-[ProSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.
+[VerSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -448,8 +448,8 @@ Protein statistics
   matched decoy proteins : 36 (30 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000479 s; 139 hits annotated in 3.1e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000479 s; 139 hits annotated in 3.1e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 139 PSMs in-process with 29 features.
 Features:
@@ -512,12 +512,12 @@ Resetting score vector, using default vector. Use --override flag to prevent thi
 Split 1:	Selected feature 11 as initial direction. Could separate 46 training set positives with q<0.01 in that direction.
 Split 2:	Selected feature 11 as initial direction. Could separate 41 training set positives with q<0.01 in that direction.
 Split 3:	Selected feature 11 as initial direction. Could separate 45 training set positives with q<0.01 in that direction.
-Delta mass statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/1__a_ModificationAnalysis_DeltaMassStats.tsv
-PTM statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/1__a_ModificationAnalysis_PTMStats.tsv
+Delta mass statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/1__a_ModificationAnalysis_DeltaMassStats.tsv
+PTM statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/1__a_ModificationAnalysis_PTMStats.tsv
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -552,8 +552,8 @@ Protein statistics
   matched decoy proteins : 36 (30 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.0005 s; 139 hits annotated in 3.9e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.0005 s; 139 hits annotated in 3.9e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 139 PSMs in-process with 29 features.
 Features:
@@ -616,12 +616,12 @@ Resetting score vector, using default vector. Use --override flag to prevent thi
 Split 1:	Selected feature 11 as initial direction. Could separate 46 training set positives with q<0.01 in that direction.
 Split 2:	Selected feature 11 as initial direction. Could separate 41 training set positives with q<0.01 in that direction.
 Split 3:	Selected feature 11 as initial direction. Could separate 45 training set positives with q<0.01 in that direction.
-Delta mass statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/2__a_ModificationAnalysis_DeltaMassStats.tsv
-PTM statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/2__a_ModificationAnalysis_PTMStats.tsv
+Delta mass statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/2__a_ModificationAnalysis_DeltaMassStats.tsv
+PTM statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/2__a_ModificationAnalysis_PTMStats.tsv
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -656,8 +656,8 @@ Protein statistics
   matched decoy proteins : 36 (30 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.00043 s; 139 hits annotated in 3.3e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.00043 s; 139 hits annotated in 3.3e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Features:
 CalcMass mass peplen charge2 charge3 charge4 enzN enzC enzInt dm absdm score fragment_mz_error_median_ppm matched_prefix_ions_fraction matched_suffix_ions_fraction longest_peptide_ion_sequence matched_prefix_ions matched_suffix_ions matched_ion_current matched_ion_current_fraction complementary_ions_fraction hyperscore_zscore ln_num_candidates chance_match_surprise mass_competition_evidence delta_score isotope_error ion_prior_llr ion_prior_explained 
@@ -720,15 +720,15 @@ Resetting score vector, using default vector. Use --override flag to prevent thi
 Split 1:	Selected feature 11 as initial direction. Could separate 46 training set positives with q<0.01 in that direction.
 Split 2:	Selected feature 11 as initial direction. Could separate 41 training set positives with q<0.01 in that direction.
 Split 3:	Selected feature 11 as initial direction. Could separate 45 training set positives with q<0.01 in that direction.
-Delta mass statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/3__valid_ModificationAnalysis_DeltaMassStats.tsv
-PTM statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/3__valid_ModificationAnalysis_PTMStats.tsv
-[ProSE] Running aggregate modification analysis on 417 pooled PSM(s) from 3 input file(s).
-Delta mass statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/_aggregate_across_files_ModificationAnalysis_DeltaMassStats.tsv
-PTM statistics written to: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods/_aggregate_across_files_ModificationAnalysis_PTMStats.tsv
-Percolator rescoring of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/1__a.mzML: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
-<[ProSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.> occurred 3 times
-Percolator rescoring of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/2__a.mzML: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
-Percolator rescoring of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
+Delta mass statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/3__valid_ModificationAnalysis_DeltaMassStats.tsv
+PTM statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/3__valid_ModificationAnalysis_PTMStats.tsv
+[VerSE] Running aggregate modification analysis on 417 pooled PSM(s) from 3 input file(s).
+Delta mass statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/_aggregate_across_files_ModificationAnalysis_DeltaMassStats.tsv
+PTM statistics written to: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods/_aggregate_across_files_ModificationAnalysis_PTMStats.tsv
+Percolator rescoring of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/1__a.mzML: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
+<[VerSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.> occurred 3 times
+Percolator rescoring of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/2__a.mzML: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
+Percolator rescoring of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone.
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
   -- done [took 0.01 s (CPU), 0.01 s (Wall)] -- 
@@ -741,7 +741,7 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 0.02 s (CPU), 0.01 s (Wall) @ 88.76 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/1__a.mzML with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/1__a.mzML with PeptDeep rescoring on a copy of its PSMs
 
 
 
@@ -1357,11 +1357,11 @@ Progress of 'Selecting collision energy...':
 -- done [took 0.73 s (CPU), 0.17 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
 -- done [took 0.26 s (CPU), 0.06 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:03': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:03': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:03': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:03': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
 [PeptDeepRescoring] Predicted features added: 69 / 69 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=29
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/1__a.mzML: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/1__a.mzML: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/1__a.mzML: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/1__a.mzML: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
   -- done [took 0.00 s (CPU), 0.01 s (Wall)] -- 
@@ -1374,16 +1374,16 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 0.03 s (CPU), 0.01 s (Wall) @ 90.66 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/2__a.mzML with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/2__a.mzML with PeptDeep rescoring on a copy of its PSMs
 Progress of 'Selecting collision energy...':
 -- done [took 0.72 s (CPU), 0.16 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
 -- done [took 0.25 s (CPU), 0.06 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:04': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:04': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:04': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:04': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
 [PeptDeepRescoring] Predicted features added: 69 / 69 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=29
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/2__a.mzML: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/2__a.mzML: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/2__a.mzML: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/2__a.mzML: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
   -- done [took 0.01 s (CPU), 0.01 s (Wall)] -- 
@@ -1396,16 +1396,16 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 0.02 s (CPU), 0.01 s (Wall) @ 27.63 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz with PeptDeep rescoring on a copy of its PSMs
 Progress of 'Selecting collision energy...':
   100.00 %               -- done [took 0.72 s (CPU), 0.17 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
 -- done [took 0.26 s (CPU), 0.06 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:04': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:04': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:04': NCE 29 selected from a grid centred on 35 (median cosine 0.820547)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:04': retention-time calibration (b_spline) on 33 PSMs, median residual 5.07462 s
 [PeptDeepRescoring] Predicted features added: 69 / 69 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=29
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/3__valid.mzML.gz: 69 spectra of its PSMs, 19796 of 19796 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Found score type q-value to be of type 5
 Found score type MS:1001493 to be of type 3
 Building graph on 207 spectra and 53 proteins.
@@ -1417,27 +1417,27 @@ Omitted writing of 210 peptide identifications due to empty hits.
 <Found score type MS:1001493 to be of type 3> occurred 2 times
 Found 51 connected components.
 
-[ProSE] ===================== Search Report =====================
-[ProSE] Database     : /work/prose-desktop/src-tauri/resources/example/Ecoli_K12_proteome.fasta  (4136 target + 4136 decoy proteins, decoys: generated)
-[ProSE] Config       : Trypsin/P, 2 MC | prec [-500, +500] Da | frag 0.5 Da | z 2-5 | mode: open | chunked
-[ProSE] Fragment idx : 936941 peptides / 23913129 fragments (build 0.9 s)
-[ProSE] -------------------------------------------------------------
-[ProSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
-[ProSE] 1__a.mzML                    139       69   49.6%       54      53       3
-[ProSE] 2__a.mzML                    139       69   49.6%       54      53       3
-[ProSE] 3__valid.mzML.gz             139       69   49.6%       54      53       3
-[ProSE] TOTAL                        417      207   49.6%        -       -       9
-[ProSE] ---------------- Modification discovery ---------------
-[ProSE] Delta mass : 15 modified / 207 PSMs (7.2%), median Δ=-0.2180 Da, 4 bins
-[ProSE] PTMs      : 0 PSMs with known PTMs, 15 unknown, 0 unique PTMs
-[ProSE]   Top unknown delta masses (potential novel PTMs):
-[ProSE]    1 | Δ=    -0.2180 Da |      6 PSMs | 54 peptides
-[ProSE] Total time   : 6.8 s
-[ProSE] Percolator   : rescored 3 / 3 file(s)
-[ProSE] ------------------------- Outputs ----------------------------
-[ProSE]   merged idXML    -> /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/merged.idXML
-[ProSE]   QPX parquet     -> /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/qpx
-[ProSE]   mod-analysis tables-> /home/user/.local/share/org.openms.prose.desktop/searches/1792832460322-0.partial/mods
-[ProSE] ==============================================================
+[VerSE] ===================== Search Report =====================
+[VerSE] Database     : /work/verse-desktop/src-tauri/resources/example/Ecoli_K12_proteome.fasta  (4136 target + 4136 decoy proteins, decoys: generated)
+[VerSE] Config       : Trypsin/P, 2 MC | prec [-500, +500] Da | frag 0.5 Da | z 2-5 | mode: open | chunked
+[VerSE] Fragment idx : 936941 peptides / 23913129 fragments (build 0.9 s)
+[VerSE] -------------------------------------------------------------
+[VerSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[VerSE] 1__a.mzML                    139       69   49.6%       54      53       3
+[VerSE] 2__a.mzML                    139       69   49.6%       54      53       3
+[VerSE] 3__valid.mzML.gz             139       69   49.6%       54      53       3
+[VerSE] TOTAL                        417      207   49.6%        -       -       9
+[VerSE] ---------------- Modification discovery ---------------
+[VerSE] Delta mass : 15 modified / 207 PSMs (7.2%), median Δ=-0.2180 Da, 4 bins
+[VerSE] PTMs      : 0 PSMs with known PTMs, 15 unknown, 0 unique PTMs
+[VerSE]   Top unknown delta masses (potential novel PTMs):
+[VerSE]    1 | Δ=    -0.2180 Da |      6 PSMs | 54 peptides
+[VerSE] Total time   : 6.8 s
+[VerSE] Percolator   : rescored 3 / 3 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   merged idXML    -> /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/merged.idXML
+[VerSE]   QPX parquet     -> /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/qpx
+[VerSE]   mod-analysis tables-> /home/user/.local/share/org.openms.verse.desktop/searches/1792832460322-0.partial/mods
+[VerSE] ==============================================================
 
-ProSE took 6.77 s (wall), 18.21 s (CPU), 0.15 s (system), 18.06 s (user); Peak Memory Usage: 156 MB.
+VerSE took 6.77 s (wall), 18.21 s (CPU), 0.15 s (system), 18.06 s (user); Peak Memory Usage: 156 MB.

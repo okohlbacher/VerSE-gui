@@ -1,13 +1,13 @@
 //! Helpers of the shim's integration tests: temporary directories, the fake tool, event collection.
 #![allow(dead_code)]
 
-use prose_desktop_lib::run::{SearchEvent, Sink};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+use verse_desktop_lib::run::{SearchEvent, Sink};
 
 pub struct TempDir(pub PathBuf);
 
@@ -16,7 +16,7 @@ impl TempDir {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
         let n = COUNTER.fetch_add(1, Ordering::Relaxed);
         let path =
-            std::env::temp_dir().join(format!("prose-shim-{}-{label}-{n}", std::process::id()));
+            std::env::temp_dir().join(format!("verse-shim-{}-{label}-{n}", std::process::id()));
         let _ = fs::remove_dir_all(&path);
         fs::create_dir_all(&path).unwrap();
         TempDir(path)
@@ -41,23 +41,23 @@ impl Drop for TempDir {
     }
 }
 
-/// The fake tool: `tests/fake-prose.sh`, or on Windows (and with `PROSE_FAKE_EXE` set) the same as an
-/// executable, `examples/fake_prose.rs`.
-pub fn fake_prose() -> PathBuf {
-    if cfg!(windows) || std::env::var_os("PROSE_FAKE_EXE").is_some() {
-        fake_prose_exe()
+/// The fake tool: `tests/fake-verse.sh`, or on Windows (and with `VERSE_FAKE_EXE` set) the same as an
+/// executable, `examples/fake_verse.rs`.
+pub fn fake_verse() -> PathBuf {
+    if cfg!(windows) || std::env::var_os("VERSE_FAKE_EXE").is_some() {
+        fake_verse_exe()
     } else {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-prose.sh")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fake-verse.sh")
     }
 }
 
-/// The example `fake_prose`, which `cargo test` builds with the tests (into `<target>/<profile>/examples`).
+/// The example `fake_verse`, which `cargo test` builds with the tests (into `<target>/<profile>/examples`).
 /// The test executables are further down in `<profile>`, how far depends on Cargo: `<profile>/deps/` up to
-/// Rust 1.99, `<profile>/build/<package>/<hash>/out/` from 1.100 on; the first `examples/fake_prose` above the
+/// Rust 1.99, `<profile>/build/<package>/<hash>/out/` from 1.100 on; the first `examples/fake_verse` above the
 /// test is the one.
-pub fn fake_prose_exe() -> PathBuf {
+pub fn fake_verse_exe() -> PathBuf {
     let test = std::env::current_exe().unwrap();
-    let name = format!("fake_prose{}", std::env::consts::EXE_SUFFIX);
+    let name = format!("fake_verse{}", std::env::consts::EXE_SUFFIX);
     let exe = test
         .ancestors()
         .skip(1)
@@ -65,7 +65,7 @@ pub fn fake_prose_exe() -> PathBuf {
         .find(|exe| exe.is_file());
     exe.unwrap_or_else(|| {
         panic!(
-            "examples/{name} is not in a folder above {}: run all of `cargo test` (or `cargo build --example fake_prose`)",
+            "examples/{name} is not in a folder above {}: run all of `cargo test` (or `cargo build --example fake_verse`)",
             test.display()
         )
     })

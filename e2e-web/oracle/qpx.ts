@@ -39,7 +39,7 @@ export interface OraclePsm {
   q: number
   /** Percolator's score if rescored, else ln(hyperscore) */
   score: number
-  /** the precursor error ProSE reports (ppm); NaN: none */
+  /** the precursor error VerSE reports (ppm); NaN: none */
   ppm: number
   /** the precursor error recomputed from the m/z columns and the isotope error (ppm) */
   ppmFromMasses: number
@@ -74,9 +74,10 @@ export interface Fixture {
   psms: OraclePsm[]
   runs: OracleRun[]
   groups: OracleGroup[]
-  /** the provenance's peptide_search parameters, and its tool version */
+  /** the provenance's peptide_search parameters, and its tool and the tool's version */
   search: Map<string, string>
   fdr: Map<string, string>
+  tool: string
   toolVersion: string
   /** the FASTA (database.fasta of the folder), by identifier; sequences without trailing stop codons */
   fasta: Map<string, string>
@@ -185,6 +186,7 @@ async function read(name: string): Promise<Fixture> {
     groups,
     search: params(stepOf('peptide_search')),
     fdr: params(stepOf('target_decoy_fdr')),
+    tool: String(stepOf('peptide_search')?.tool_name ?? ''),
     toolVersion: String(stepOf('peptide_search')?.tool_version ?? ''),
     fasta: fastaOf(`${dir}database.fasta`),
     inputs: inputs.map((i) => ({ name: i.name, stem: i.stem })),

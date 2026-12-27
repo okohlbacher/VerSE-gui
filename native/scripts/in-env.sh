@@ -1,5 +1,5 @@
 #!/bin/bash
-# Run a command in the ProSE Tauri build and test environment of a host without root: Rust and
+# Run a command in the VerSE Tauri build and test environment of a host without root: Rust and
 # tauri-driver from the folder of the user-space tools, Node, and WebKitGTK 4.1 and friends from the
 # sysroot that native/scripts/make-sysroot.sh builds.
 #
@@ -14,16 +14,16 @@
 #                              Use it for tests of the app on such a host only, never for
 #                              anything that loads untrusted content.
 #
-# Environment: PROSE_TOOLS is the folder of the user-space tools (in it: rust/rustup, rust/cargo and
+# Environment: VERSE_TOOLS is the folder of the user-space tools (in it: rust/rustup, rust/cargo and
 # tauri-sysroot; native/README.md, "Tauri toolchain without root"). TAURI_SYSROOT, RUSTUP_HOME and
 # CARGO_HOME name one of its parts elsewhere. NODE_BIN is the folder of the Node to use (default: the
 # node on the PATH).
 set -euo pipefail
 
-TOOLS=${PROSE_TOOLS:-}
+TOOLS=${VERSE_TOOLS:-}
 SYSROOT=${TAURI_SYSROOT:-${TOOLS:+$TOOLS/tauri-sysroot}}
 if [ -z "$SYSROOT" ]; then
-  echo "error: set PROSE_TOOLS to the folder of the user-space tools (or TAURI_SYSROOT to the sysroot); see native/README.md, \"Tauri toolchain without root\"" >&2
+  echo "error: set VERSE_TOOLS to the folder of the user-space tools (or TAURI_SYSROOT to the sysroot); see native/README.md, \"Tauri toolchain without root\"" >&2
   exit 1
 fi
 if [ -n "$TOOLS" ]; then

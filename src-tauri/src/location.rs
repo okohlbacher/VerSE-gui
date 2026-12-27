@@ -29,7 +29,7 @@ pub const DEFAULT_FOLDER: &str = "searches";
 /// The most folders chosen before that History keeps listing.
 const MAX_PREVIOUS: usize = 16;
 /// The file [`check_folder`] writes (and removes again) to see that the folder takes files.
-const PROBE: &str = ".prose-write-test";
+const PROBE: &str = ".verse-write-test";
 
 /// The choice as the file keeps it.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -260,13 +260,13 @@ pub fn check_folder(folder: &Path, locations: &Locations) -> Result<(), String> 
             String::new()
         };
         return Err(format!(
-            "{shown} holds other files or folders ({}{more}). ProSE keeps its searches in a folder of their own: choose \
-             an empty folder (the dialog can make a new one), or one that holds ProSE's searches only.",
+            "{shown} holds other files or folders ({}{more}). VerSE keeps its searches in a folder of their own: choose \
+             an empty folder (the dialog can make a new one), or one that holds VerSE's searches only.",
             named.join(", ")
         ));
     }
     let probe = folder.join(PROBE);
-    fs::write(&probe, b"").map_err(|e| format!("ProSE cannot write in {shown} ({e})."))?;
+    fs::write(&probe, b"").map_err(|e| format!("VerSE cannot write in {shown} ({e})."))?;
     let _ = fs::remove_file(&probe);
     Ok(())
 }

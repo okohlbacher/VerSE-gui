@@ -6,7 +6,7 @@
 //
 //   node scripts/check-paths.mjs
 //
-// In text, write a placeholder (<openms>/build, /path/to/folder) or an environment variable (PROSE_TOOLS);
+// In text, write a placeholder (<openms>/build, /path/to/folder) or an environment variable (VERSE_TOOLS);
 // in a recorded fixture, replace the folder by a neutral one (/data/..., /work/...).
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'

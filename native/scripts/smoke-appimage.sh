@@ -1,6 +1,6 @@
 #!/bin/bash
 # Smoke test of the AppImage: it runs with --appimage-extract-and-run from an empty environment (no sysroot,
-# no PROSE_BIN) under xvfb-run and searches the example with PeptDeep through WebDriver (e2e/appimage.smoke.ts).
+# no VERSE_BIN) under xvfb-run and searches the example with PeptDeep through WebDriver (e2e/appimage.smoke.ts).
 #
 #   smoke-appimage.sh <AppImage> [--hide-openms <openms-build>]
 #
@@ -10,8 +10,8 @@
 # in CI from the runner (cargo install tauri-driver, webkit2gtk-driver). The AppImage itself does not inherit
 # their environment: tauri-driver starts e2e/appimage-app.sh, which clears it.
 #
-# --hide-openms: the bundled ProSE would find share/OpenMS and the PeptDeep models in the OpenMS source and
-# build tree first, by paths compiled into it (see bundle-prose.sh), and on the build machine those exist.
+# --hide-openms: the bundled VerSE would find share/OpenMS and the PeptDeep models in the OpenMS source and
+# build tree first, by paths compiled into it (see bundle-verse.sh), and on the build machine those exist.
 # The option renames them for the duration of the test (and back on exit), so the test sees what a user's
 # machine sees. The renamed paths, the build and source tree and the sysroot are passed to the test as
 # SMOKE_FORBIDDEN: no process of the AppImage may map a file below them.
@@ -19,9 +19,9 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # (the sysroot of a host without root, native/scripts/in-env.sh; none on a normal system or in CI)
-SYSROOT=${TAURI_SYSROOT:-${PROSE_TOOLS:-/nonexistent}/tauri-sysroot}
-if [ -d "$SYSROOT/usr/lib/x86_64-linux-gnu" ] && [ -z "${PROSE_IN_ENV:-}" ]; then
-  export PROSE_IN_ENV=1
+SYSROOT=${TAURI_SYSROOT:-${VERSE_TOOLS:-/nonexistent}/tauri-sysroot}
+if [ -d "$SYSROOT/usr/lib/x86_64-linux-gnu" ] && [ -z "${VERSE_IN_ENV:-}" ]; then
+  export VERSE_IN_ENV=1
   exec "$ROOT/native/scripts/in-env.sh" "$ROOT/native/scripts/smoke-appimage.sh" "$@"
 fi
 die() { echo "error: $*" >&2; exit 1; }
@@ -100,11 +100,11 @@ cd "$ROOT"
 # tauri-driver, which leaves no time to remove it: a TMPDIR of the test's own, removed on exit
 mkdir "$work/tmp"
 export TMPDIR=$work/tmp
-export PROSE_APPIMAGE=$APPIMAGE
+export VERSE_APPIMAGE=$APPIMAGE
 export E2E_APPLICATION=$ROOT/e2e/appimage-app.sh
 export SMOKE_FORBIDDEN
 SMOKE_FORBIDDEN=$(IFS=:; echo "${forbidden[*]}")
-unset PROSE_BIN
+unset VERSE_BIN
 echo "smoke test of $APPIMAGE (forbidden: ${SMOKE_FORBIDDEN:-none})"
 # (no exec: the trap restores what was hidden)
 xvfb-run -a -s "-screen 0 1920x1080x24" npx wdio run e2e/wdio.conf.ts --spec "$ROOT/e2e/appimage.smoke.ts"

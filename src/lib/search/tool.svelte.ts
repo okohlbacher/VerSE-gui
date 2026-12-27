@@ -1,4 +1,4 @@
-// The ProSE tool the app runs (`tool_info`): asked once at start, for the rescoring card (whether it has
+// The VerSE tool the app runs (`tool_info`): asked once at start, for the rescoring card (whether it has
 // ONNX Runtime for PeptDeep) and the search's problem line (a tool that cannot be found).
 
 import { cpuCount, errorText, toolInfo, type ToolInfo } from '../desktop'

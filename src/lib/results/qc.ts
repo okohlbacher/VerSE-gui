@@ -140,7 +140,7 @@ export type PrecursorErrors = {
 
 /**
  * The precursor mass errors (ppm) of the target PSMs at the search's PSM FDR. In an open search a
- * PSM's error includes its mass shift, so only the unmodified PSMs (|Δ| ≤ 0.05 Da, as ProSE counts
+ * PSM's error includes its mass shift, so only the unmodified PSMs (|Δ| ≤ 0.05 Da, as VerSE counts
  * them) are used. `null` without an error to plot.
  */
 export function precursorErrors(m: ResultModel, openSearch: boolean, cover = 0): PrecursorErrors | null {

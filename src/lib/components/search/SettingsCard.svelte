@@ -1,7 +1,7 @@
 <script lang="ts">
   // Search settings: the preset (PresetPicker), the ten common parameters (in the mockup's order), "Advanced": the
   // threads (all cores by default), the GPU, the database chunks and co-isolated precursors, and the web app's "All N parameters" dialog
-  // (AllParametersDialog), made from the pinned ProSE's parameter list.
+  // (AllParametersDialog), made from the pinned VerSE's parameter list.
   import StepNumber from './StepNumber.svelte'
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
   import FdrInput from '$lib/components/FdrInput.svelte'
@@ -30,7 +30,7 @@
   onMount(loadCores)
   const cores = $derived(machine.cores)
 
-  // the GPU of ProSE's candidate search (`Search:gpu`; ProSE's own words for the choices are in its parameter's text)
+  // the GPU of VerSE's candidate search (`Search:gpu`; VerSE's own words for the choices are in its parameter's text)
   const GPU_LABELS: Record<string, string> = { auto: 'Automatic', always: 'Always', off: 'Off' }
   const gpuOptions = $derived((form.entry('gpu')?.validStrings ?? []).map((v) => ({ value: v, label: GPU_LABELS[v] ?? v })))
   const gpuHint = $derived(
@@ -38,7 +38,7 @@
       ? 'Large searches run on the GPU of this Mac.'
       : toolState.info?.gpu === 'cuda'
         ? 'Large searches run on an NVIDIA GPU, if there is one.'
-        : 'Large searches run on a GPU, if this ProSE supports it and there is one.',
+        : 'Large searches run on a GPU, if this VerSE supports it and there is one.',
   )
 
   // the usual enzymes first, then the others alphabetically
@@ -146,7 +146,7 @@
       </div>
       <div class="grid min-w-0 content-start gap-1">
         <Label for="protein-fdr" class="text-xs">Protein FDR <Help topic="proteinFdr" /></Label>
-        <!-- off (0): ProSE applies no protein FDR (the example's setting) -->
+        <!-- off (0): VerSE applies no protein FDR (the example's setting) -->
         <FdrInput
           id="protein-fdr"
           off
@@ -291,7 +291,7 @@
             min={0}
             value={form.value<number>('database:chunk_size')}
             onChange={(v) => form.setParam('database:chunk_size', v)} />
-          <p class="text-xs text-muted-foreground">How many proteins go into each part of the fragment index. 0: ProSE indexes the whole database, or splits it if the memory requires it.</p>
+          <p class="text-xs text-muted-foreground">How many proteins go into each part of the fragment index. 0: VerSE indexes the whole database, or splits it if the memory requires it.</p>
         </div>
         <div class="col-span-2 flex items-start gap-3">
           <Switch

@@ -1,6 +1,6 @@
-// Results archives through the app, without a search (no ProSE needed): a saved search (the reader's example
-// fixture, a search of the pinned ProSE, with a record) is opened from History, written as a results archive
-// (Export; the save dialog answered by PROSE_TEST_DIALOG_PATH, e2e/app.sh), deleted, and the archive opened again
+// Results archives through the app, without a search (no VerSE needed): a saved search (the reader's example
+// fixture, a search of the pinned VerSE, with a record) is opened from History, written as a results archive
+// (Export; the save dialog answered by VERSE_TEST_DIALOG_PATH, e2e/app.sh), deleted, and the archive opened again
 // (History › Import results archive: the Rust side unpacks the file entry by entry, `import_archive_file`). The
 // search comes back as one of its own with the same PSMs; a PSM's spectrum, prediction and features (read from its
 // input's files when it is opened) are there. A file that is no archive is refused and leaves no folder.
@@ -14,7 +14,7 @@ const FIXTURE = resolve(fileURLToPath(new URL('../src/lib/results/fixtures/examp
 const ID = '8000-0'
 
 describe('a results archive, written and opened by the app', () => {
-  const file = () => join(dataHome(), 'chosen.prose')
+  const file = () => join(dataHome(), 'chosen.verse')
   let count = ''
 
   before(async () => {
@@ -58,7 +58,7 @@ describe('a results archive, written and opened by the app', () => {
     expect(count).toMatch(/[1-9]/)
 
     await $('header').$('button*=Export').click()
-    await $('[role="menuitem"]*=Results archive (.prose)').click()
+    await $('[role="menuitem"]*=Results archive (.verse)').click()
     await browser.waitUntil(() => existsSync(file()) && readFileSync(file()).length > 0, { timeoutMsg: 'no results archive was written' })
     // a zip: a plain one (a search this small), which every version of the app opens
     const bytes = readFileSync(file())

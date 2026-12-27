@@ -37,14 +37,14 @@ pub(super) fn prepare_folder(
             // folder cannot get one there (the reasons as below; nothing is ever copied)
             Placement::HardLink if original.is_dir() => {
                 let why = if reserved_stem(&record.name) {
-                    "ProSE's own result files are called quantms"
+                    "VerSE's own result files are called quantms"
                 } else if !record.link.ends_with(&record.name) {
-                    "its name is too long for ProSE's result files in the search folder"
+                    "its name is too long for VerSE's result files in the search folder"
                 } else {
-                    "another input has the same name, and ProSE names its results after the inputs"
+                    "another input has the same name, and VerSE names its results after the inputs"
                 };
                 return Err(format!(
-                    "ProSE needs the Bruker folder {} under another name in the search folder, because {why}. On \
+                    "VerSE needs the Bruker folder {} under another name in the search folder, because {why}. On \
                      Windows the app can give a file another name there (a hard link), but not a folder. Rename \
                      the folder and start the search again.",
                     file.path
@@ -52,10 +52,10 @@ pub(super) fn prepare_folder(
             }
             // (Windows) a hard link works on the folder's own volume only; nothing is ever copied
             Placement::HardLink => fs::hard_link(&original, &link).map_err(|e| {
-                // (a name too long for ProSE's outputs in the search folder: its link's name is shortened)
+                // (a name too long for VerSE's outputs in the search folder: its link's name is shortened)
                 if !record.link.ends_with(&record.name) && !reserved_stem(&record.name) {
                     return format!(
-                        "The name of {} is too long for ProSE's result files in the app's data folder ({}), whose \
+                        "The name of {} is too long for VerSE's result files in the app's data folder ({}), whose \
                          names and paths it makes from the file's name. The app links such a file into the search \
                          folder under a shorter name, but Windows can make that link only on the drive of the app's \
                          data and on NTFS. {} cannot be linked there ({e}). Rename the file to a shorter name and \
@@ -67,7 +67,7 @@ pub(super) fn prepare_folder(
                 }
                 if reserved_stem(&record.name) {
                     return format!(
-                        "ProSE cannot search a file named {} under that name, because its own result files are \
+                        "VerSE cannot search a file named {} under that name, because its own result files are \
                          called quantms. The app links such a file into the search folder under another name, but \
                          Windows can make that link only on the drive of the app's data ({}) and on NTFS. {} cannot \
                          be linked there ({e}). Rename the file and start the search again.",
@@ -77,7 +77,7 @@ pub(super) fn prepare_folder(
                     );
                 }
                 format!(
-                    "Two inputs are named {}. ProSE names its results after the files, so files of one \
+                    "Two inputs are named {}. VerSE names its results after the files, so files of one \
                      name are searched together only through links in the search folder, which Windows \
                      can make only on the drive of the app's data ({}) and on NTFS; {} cannot be linked \
                      there ({e}). Rename one of the files and start the search again.",
@@ -144,19 +144,19 @@ pub(super) fn write_ini_and_command(
     };
     let inputs = after("-in");
     let database = after("-database").into_iter().next().unwrap_or_default();
-    let line = command_line("ProSE", &tool_args, &inputs, &database, folder);
+    let line = command_line("VerSE", &tool_args, &inputs, &database, folder);
     fs::write(folder.join(COMMAND_FILE), format!("{line}\n"))
         .map_err(|e| format!("{COMMAND_FILE} cannot be written ({e})."))?;
     Ok(tool_args)
 }
 
-/// Keeps the log of a failed search (`prose.log` of its partial folder) as `<app data>/logs/`
+/// Keeps the log of a failed search (`verse.log` of its partial folder) as `<app data>/logs/`
 /// [`LAST_FAILURE_LOG`], replacing the one before; the path, or None if there is none.
 pub(super) fn keep_failure_log(partial: &Path) -> Option<PathBuf> {
     let logs = partial.parent()?.parent()?.join("logs");
     fs::create_dir_all(&logs).ok()?;
     let kept = logs.join(LAST_FAILURE_LOG);
-    fs::copy(partial.join("prose.log"), &kept).ok()?;
+    fs::copy(partial.join("verse.log"), &kept).ok()?;
     Some(kept)
 }
 
@@ -185,13 +185,13 @@ mod tests {
     #[test]
     fn a_folder_that_cannot_be_removed_is_noted_in_the_failure_log() {
         use std::os::unix::fs::PermissionsExt;
-        let base = std::env::temp_dir().join(format!("prose-discard-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("verse-discard-{}", std::process::id()));
         let searches = base.join("searches");
         let partial = searches.join("1-0.partial");
         std::fs::create_dir_all(partial.join("qpx")).unwrap();
         std::fs::write(partial.join("qpx/a.parquet"), "x").unwrap();
         let kept = base.join("last-failure.log");
-        std::fs::write(&kept, "$ ProSE ...\n").unwrap();
+        std::fs::write(&kept, "$ VerSE ...\n").unwrap();
         // a folder whose parent may not be written cannot be removed
         std::fs::set_permissions(&searches, std::fs::Permissions::from_mode(0o555)).unwrap();
         super::discard_partial(None, &partial, Some(&kept));

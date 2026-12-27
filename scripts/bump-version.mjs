@@ -2,7 +2,7 @@
 // Sets the app's version everywhere it is written: `node scripts/bump-version.mjs 0.2.0`.
 //
 // The version of a release is src-tauri/tauri.conf.json's (the packages' names and the tag desktop-native-v<version>
-// follow it; desktop.yml's release job and tag-release.yml check it); Cargo.toml, Cargo.lock (the prose-desktop
+// follow it; desktop.yml's release job and tag-release.yml check it); Cargo.toml, Cargo.lock (the verse-desktop
 // entry), package.json and package-lock.json (its own two entries) carry the same, so that nothing reads an old one.
 // Each file is changed in place, only at that one spot, and the script checks that it found it.
 
@@ -50,6 +50,6 @@ function setJson(file, paths) {
 
 setIn('src-tauri/tauri.conf.json', /("version":\s*")(\d+\.\d+\.\d+)(?=")/)
 setIn('src-tauri/Cargo.toml', /(\[package\][^[]*?\nversion = ")(\d+\.\d+\.\d+)(?=")/s)
-setIn('src-tauri/Cargo.lock', /(\[\[package\]\]\nname = "prose-desktop"\nversion = ")(\d+\.\d+\.\d+)(?=")/)
+setIn('src-tauri/Cargo.lock', /(\[\[package\]\]\nname = "verse-desktop"\nversion = ")(\d+\.\d+\.\d+)(?=")/)
 setJson('package.json', [[]])
 setJson('package-lock.json', [[], ['packages', '']])

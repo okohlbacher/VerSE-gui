@@ -1,8 +1,8 @@
-[ProSE] open_search=true (precursor tolerance [-500, +500] Da)
-[ProSE] Loading /work/shimrun/c/1__DatabaseSuitability_1.mzML
-[ProSE] Loading /work/shimrun/c/2__DatabaseSuitability_2.mzML
-[ProSE] Chunk-major multi-file: 330 proteins, 4 chunks, 2 files.
-[ProSE] Chunk 1/4 (100 proteins)
+[VerSE] open_search=true (precursor tolerance [-500, +500] Da)
+[VerSE] Loading /work/shimrun/c/1__DatabaseSuitability_1.mzML
+[VerSE] Loading /work/shimrun/c/2__DatabaseSuitability_2.mzML
+[VerSE] Chunk-major multi-file: 330 proteins, 4 chunks, 2 files.
+[VerSE] Chunk 1/4 (100 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -11,7 +11,7 @@ Collapsed 119 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 2/4 (100 proteins)
+[VerSE] Chunk 2/4 (100 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -20,7 +20,7 @@ Collapsed 324 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 3/4 (100 proteins)
+[VerSE] Chunk 3/4 (100 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -29,7 +29,7 @@ Collapsed 140 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] Chunk 4/4 (30 proteins)
+[VerSE] Chunk 4/4 (30 proteins)
 Generating peptides...
 Sorting peptides...
 done.
@@ -41,7 +41,7 @@ Fragment index built!
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 1 MB (working set delta), 1 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -76,8 +76,8 @@ Protein statistics
   matched decoy proteins : 2 (3 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 556 + 553 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.010833 s; 1110 hits annotated in 0.005528 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 556 + 553 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.010833 s; 1110 hits annotated in 0.005528 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 1110 PSMs in-process with 27 features.
 Delta mass statistics written to: oc/mods/1__DatabaseSuitability_1_ModificationAnalysis_DeltaMassStats.tsv
@@ -85,7 +85,7 @@ PTM statistics written to: oc/mods/1__DatabaseSuitability_1_ModificationAnalysis
 Merge took: 0.00 s (wall), 0.00 s (CPU), 0.00 s (system), 0.00 s (user)
 Memory usage (Aho-Corasick): 0 MB (working set delta), 0 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -120,13 +120,13 @@ Protein statistics
   matched decoy proteins : 2 (3 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 556 + 553 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.010353 s; 1110 hits annotated in 0.005481 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 556 + 553 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.010353 s; 1110 hits annotated in 0.005481 s; peak lists 40033 peaks of 2789 spectra, 0.318563 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 1110 PSMs in-process with 27 features.
 Delta mass statistics written to: oc/mods/2__DatabaseSuitability_2_ModificationAnalysis_DeltaMassStats.tsv
 PTM statistics written to: oc/mods/2__DatabaseSuitability_2_ModificationAnalysis_PTMStats.tsv
-[ProSE] Running aggregate modification analysis on 2220 pooled PSM(s) from 2 input file(s).
+[VerSE] Running aggregate modification analysis on 2220 pooled PSM(s) from 2 input file(s).
 Delta mass statistics written to: oc/mods/_aggregate_across_files_ModificationAnalysis_DeltaMassStats.tsv
 PTM statistics written to: oc/mods/_aggregate_across_files_ModificationAnalysis_PTMStats.tsv
 No protein groups inferred for /work/shimrun/c/1__DatabaseSuitability_1.mzML — not writing oc/qpx/1__DatabaseSuitability_1.pg.parquet. Protein inference requires 'FDR:protein' > 0 with decoys, or '-out_merged' with several inputs.
@@ -139,30 +139,30 @@ Progress of 'Annotating indistinguishable proteins...':
 -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
 <Found score type q-value to be of type 5> occurred 2 times
 Found 51 connected components.
-[ProSE] Merged protein inference + FDR: 51 proteins at 5% FDR
+[VerSE] Merged protein inference + FDR: 51 proteins at 5% FDR
 
-[ProSE] ===================== Search Report =====================
-[ProSE] Database     : /work/shimrun/c/db.fasta  (165 target + 165 decoy proteins, decoys: generated)
-[ProSE] Config       : Trypsin, 1 MC | prec [-500, +500] Da | frag 20 ppm | z 2-5 | mode: open | chunked
-[ProSE] Fragment idx : 16507 peptides / 360075 fragments (build 0.0 s)
-[ProSE] -------------------------------------------------------------
-[ProSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
-[ProSE] ...seSuitability_1.mzML     2789     1110   39.8%     1109      53       1
-[ProSE] ...seSuitability_2.mzML     2789     1110   39.8%     1109      53       1
-[ProSE] TOTAL                       5578     2220   39.8%        -       -       2
-[ProSE] ---------------- Modification discovery ---------------
-[ProSE] Delta mass : 428 modified / 2220 PSMs (19.3%), median Δ=-57.0215 Da, 8 bins
-[ProSE] PTMs      : 0 PSMs with known PTMs, 428 unknown, 0 unique PTMs
-[ProSE]   Top unknown delta masses (potential novel PTMs):
-[ProSE]    1 | Δ=   -57.0215 Da |    322 PSMs | 1109 peptides
-[ProSE]    2 | Δ=  -114.0430 Da |     74 PSMs | 1109 peptides
-[ProSE]    3 | Δ=  -171.0645 Da |     18 PSMs | 1109 peptides
-[ProSE] Total time   : 4.7 s
-[ProSE] Percolator   : rescored 2 / 2 file(s)
-[ProSE] ------------------------- Outputs ----------------------------
-[ProSE]   merged idXML    -> oc/m.idXML
-[ProSE]   QPX parquet     -> oc/qpx
-[ProSE]   mod-analysis tables-> oc/mods
-[ProSE] ==============================================================
+[VerSE] ===================== Search Report =====================
+[VerSE] Database     : /work/shimrun/c/db.fasta  (165 target + 165 decoy proteins, decoys: generated)
+[VerSE] Config       : Trypsin, 1 MC | prec [-500, +500] Da | frag 20 ppm | z 2-5 | mode: open | chunked
+[VerSE] Fragment idx : 16507 peptides / 360075 fragments (build 0.0 s)
+[VerSE] -------------------------------------------------------------
+[VerSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[VerSE] ...seSuitability_1.mzML     2789     1110   39.8%     1109      53       1
+[VerSE] ...seSuitability_2.mzML     2789     1110   39.8%     1109      53       1
+[VerSE] TOTAL                       5578     2220   39.8%        -       -       2
+[VerSE] ---------------- Modification discovery ---------------
+[VerSE] Delta mass : 428 modified / 2220 PSMs (19.3%), median Δ=-57.0215 Da, 8 bins
+[VerSE] PTMs      : 0 PSMs with known PTMs, 428 unknown, 0 unique PTMs
+[VerSE]   Top unknown delta masses (potential novel PTMs):
+[VerSE]    1 | Δ=   -57.0215 Da |    322 PSMs | 1109 peptides
+[VerSE]    2 | Δ=  -114.0430 Da |     74 PSMs | 1109 peptides
+[VerSE]    3 | Δ=  -171.0645 Da |     18 PSMs | 1109 peptides
+[VerSE] Total time   : 4.7 s
+[VerSE] Percolator   : rescored 2 / 2 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   merged idXML    -> oc/m.idXML
+[VerSE]   QPX parquet     -> oc/qpx
+[VerSE]   mod-analysis tables-> oc/mods
+[VerSE] ==============================================================
 
-ProSE took 4.70 s (wall), 4.70 s (CPU), 0.05 s (system), 4.65 s (user); Peak Memory Usage: 123 MB.
+VerSE took 4.70 s (wall), 4.70 s (CPU), 0.05 s (system), 4.65 s (user); Peak Memory Usage: 123 MB.

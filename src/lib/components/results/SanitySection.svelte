@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Checks of the finished search (guidance G11): what may have gone wrong silently, and what ProSE recorded of
+  // Checks of the finished search (guidance G11): what may have gone wrong silently, and what VerSE recorded of
   // the settings beside what was set (the parameter echo, folded), and the advice New search gave before it.
   import FaqLink from '$lib/components/help/FaqLink.svelte'
   import Notice from '$lib/components/search/Notice.svelte'
@@ -32,10 +32,10 @@
         {#if findings.length > 0}<p class="mt-1 text-xs text-muted-foreground">After the search:</p>{/if}
       {/if}
       {#each findings as f, k (k)}<Notice>{f.message}<FaqLink check={f.id} /></Notice>{/each}
-      {#if findings.length === 0}<p class="text-xs text-muted-foreground">Every input gave a run, the decoys were recognised, and ProSE used the settings as set.</p>{/if}
+      {#if findings.length === 0}<p class="text-xs text-muted-foreground">Every input gave a run, the decoys were recognised, and VerSE used the settings as set.</p>{/if}
       {#if echo.length > 0}
         <details class="text-xs" data-testid="parameter-echo">
-          <summary class="cursor-pointer text-muted-foreground hover:text-foreground">What ProSE used</summary>
+          <summary class="cursor-pointer text-muted-foreground hover:text-foreground">What VerSE used</summary>
           <dl class="mt-1 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5">
             {#each echo as e (e.name)}
               <dt class="text-muted-foreground">{e.name}</dt>

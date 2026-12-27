@@ -2,7 +2,7 @@
 
 export type ModMode = 'marked' | 'proforma'
 
-const storageKey = 'prose.modMode'
+const storageKey = 'verse.modMode'
 
 function read(): ModMode {
   try {
@@ -14,7 +14,7 @@ function read(): ModMode {
 
 let modMode = $state<ModMode>(read())
 
-const massErrorsKey = 'prose.massErrors'
+const massErrorsKey = 'verse.massErrors'
 
 function readMassErrors(): boolean {
   try {
@@ -49,7 +49,7 @@ function sizeSetting(key: string) {
   }
 }
 
-const psmSideKey = 'prose.psmSide'
+const psmSideKey = 'verse.psmSide'
 
 function readPsmSide(): boolean | null {
   try {
@@ -62,8 +62,8 @@ function readPsmSide(): boolean | null {
 
 let psmSide = $state<boolean | null>(readPsmSide())
 
-const detailWidth = sizeSetting('prose.detailWidth')
-const psmTableHeight = sizeSetting('prose.psmTableHeight')
+const detailWidth = sizeSetting('verse.detailWidth')
+const psmTableHeight = sizeSetting('verse.psmTableHeight')
 
 export const displaySettings = {
   /**

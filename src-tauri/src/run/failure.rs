@@ -1,5 +1,5 @@
 //! What a failed search says: the tool's stderr, digested as it comes ([`StderrDigest`]: the lines a
-//! message is made of, without OpenMS' source locations, ProSE's command-line hints in the app's words),
+//! message is made of, without OpenMS' source locations, VerSE's command-line hints in the app's words),
 //! and how the tool ended ([`how_it_ended`]).
 
 use super::sys;
@@ -17,9 +17,9 @@ fn is_noise(line: &str) -> bool {
     line.trim().is_empty() || line.starts_with("Schema error") || line.starts_with("Warning:")
 }
 
-/// ProSE's own summary of failed files: the last resort of a message.
+/// VerSE's own summary of failed files: the last resort of a message.
 fn is_summary(line: &str) -> bool {
-    line.starts_with("ProSE finished with") || line.starts_with("ProSE failed to write")
+    line.starts_with("VerSE finished with") || line.starts_with("VerSE failed to write")
 }
 
 /// Where a file could not be parsed (OpenMS' XML handlers: "While loading '<file>': ... (in line 4303 column 2)").
@@ -27,7 +27,7 @@ fn is_location(line: &str) -> bool {
     line.starts_with("While loading '")
 }
 
-/// A line that tells of an error: OpenMS' "Error: ..." of a tool that stops, and ProSE's and OpenMS' error
+/// A line that tells of an error: OpenMS' "Error: ..." of a tool that stops, and VerSE's and OpenMS' error
 /// lines of a step that failed (a file that cannot be written or read, a value that is not valid).
 fn is_error(line: &str) -> bool {
     const STARTS: &[&str] = &[
@@ -39,7 +39,7 @@ fn is_error(line: &str) -> bool {
         "refusing ",
         "terminate called",
         "Percolator could rescore only some",
-        // (an older ProSE, which does not have a parameter of the form)
+        // (a ProSE, or an older VerSE, which does not have a parameter of the form)
         "Unknown (or deprecated) Parameter '",
     ];
     const HAS: &[&str] = &[
@@ -56,7 +56,7 @@ fn is_error(line: &str) -> bool {
         && (STARTS.iter().any(|s| line.starts_with(s)) || HAS.iter().any(|s| line.contains(s)))
 }
 
-/// ProSE's hints in command-line words, in the app's (the app has no command line).
+/// VerSE's hints in command-line words, in the app's (the app has no command line).
 const HINTS: &[(&str, &str)] = &[
     (
         "Use '-Search:rescore false', or",
@@ -72,7 +72,7 @@ const HINTS: &[(&str, &str)] = &[
 ];
 
 /// A line of the tool's stderr as a failure shows it: without OpenMS' source locations (paths of the
-/// machine that built ProSE) and exception boilerplate, ProSE's command-line hints in the app's words, and
+/// machine that built VerSE) and exception boilerplate, VerSE's command-line hints in the app's words, and
 /// at most [`MAX_SHOWN`] characters.
 fn clean_line(line: &str) -> String {
     let mut text = line.trim().to_string();
@@ -121,7 +121,7 @@ fn clean_line(line: &str) -> String {
     if let Some(rest) = text.strip_prefix("ArrowIOHelpers: ") {
         text = rest.to_string();
     }
-    // the merged idXML of a search that Percolator could rescore only in part (ProSE.cpp): in plain words
+    // the merged idXML of a search that Percolator could rescore only in part (VerSE.cpp): in plain words
     if text.contains("Percolator rescored only some of the input files")
         && text.starts_with("Cannot write the merged output")
     {
@@ -156,7 +156,7 @@ pub(super) struct StderrDigest {
     /// The last "Error..." line, with the parse location ([`is_location`]) that came last before it.
     fatal: Option<(String, Option<String>)>,
     location: Option<String>,
-    /// ProSE's last summary of failed files.
+    /// VerSE's last summary of failed files.
     summary: Option<String>,
 }
 
@@ -188,8 +188,8 @@ impl StderrDigest {
     }
 
     /// The message of a failure: OpenMS' last "Error..." line (one of reading a file with the place in the
-    /// file before it), else the first error line ProSE wrote (the cause; the next ones are its consequences),
-    /// else ProSE's summary ("ProSE finished with 1 file(s) failing out of 1."), else, for a tool that ended
+    /// file before it), else the first error line VerSE wrote (the cause; the next ones are its consequences),
+    /// else VerSE's summary ("VerSE finished with 1 file(s) failing out of 1."), else, for a tool that ended
     /// with an exit code, its last line. Empty for a tool killed by a signal without an error: its last line
     /// (Percolator's "Split 3:") would only mislead.
     pub(super) fn message(&self, signalled: bool) -> String {
@@ -230,9 +230,9 @@ fn signal_name(signal: i32) -> Option<&'static str> {
     })
 }
 
-/// How a tool that did not succeed ended, the lead of its failure: "ProSE crashed (signal 11, SIGSEGV)"
-/// (SIGKILL: the system may have ended it for lack of memory), on Windows "ProSE crashed (exception
-/// 0xC0000005)" for an exception's status, else "ProSE ended with exit code 3"; None for success.
+/// How a tool that did not succeed ended, the lead of its failure: "VerSE crashed (signal 11, SIGSEGV)"
+/// (SIGKILL: the system may have ended it for lack of memory), on Windows "VerSE crashed (exception
+/// 0xC0000005)" for an exception's status, else "VerSE ended with exit code 3"; None for success.
 pub fn how_it_ended(status: &ExitStatus) -> Option<String> {
     if status.success() {
         return None;
@@ -247,15 +247,15 @@ pub fn how_it_ended(status: &ExitStatus) -> Option<String> {
             25 => "; a file grew larger than the system allows, or the disk is full",
             _ => "",
         };
-        return Some(format!("ProSE crashed (signal {signal}{name}{oom})"));
+        return Some(format!("VerSE crashed (signal {signal}{name}{oom})"));
     }
     Some(match status.code() {
         // an NTSTATUS error (0xC…): an access violation, a stack overflow, ...
         Some(code) if cfg!(windows) && (code as u32) >= 0xC000_0000 => {
-            format!("ProSE crashed (exception 0x{:08X})", code as u32)
+            format!("VerSE crashed (exception 0x{:08X})", code as u32)
         }
-        Some(code) => format!("ProSE ended with exit code {code}"),
-        None => "ProSE ended unexpectedly".to_string(),
+        Some(code) => format!("VerSE ended with exit code {code}"),
+        None => "VerSE ended unexpectedly".to_string(),
     })
 }
 
@@ -271,32 +271,32 @@ mod tests {
         assert_eq!(how_it_ended(&ExitStatus::from_raw(0)), None);
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(3 << 8)).as_deref(),
-            Some("ProSE ended with exit code 3")
+            Some("VerSE ended with exit code 3")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(11)).as_deref(),
-            Some("ProSE crashed (signal 11, SIGSEGV)")
+            Some("VerSE crashed (signal 11, SIGSEGV)")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(6)).as_deref(),
-            Some("ProSE crashed (signal 6, SIGABRT)")
+            Some("VerSE crashed (signal 6, SIGABRT)")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(9)).as_deref(),
-            Some("ProSE crashed (signal 9, SIGKILL; the system may have ended it for lack of memory)")
+            Some("VerSE crashed (signal 9, SIGKILL; the system may have ended it for lack of memory)")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(31)).as_deref(),
-            Some("ProSE crashed (signal 31)")
+            Some("VerSE crashed (signal 31)")
         );
         // the system's limits (ulimit -f, -t): a run with ulimit -f 50 ended with "signal 25" alone
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(25)).as_deref(),
-            Some("ProSE crashed (signal 25, SIGXFSZ; a file grew larger than the system allows, or the disk is full)")
+            Some("VerSE crashed (signal 25, SIGXFSZ; a file grew larger than the system allows, or the disk is full)")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(24)).as_deref(),
-            Some("ProSE crashed (signal 24, SIGXCPU; it used more CPU time than the system allows it)")
+            Some("VerSE crashed (signal 24, SIGXCPU; it used more CPU time than the system allows it)")
         );
     }
 }
@@ -314,17 +314,17 @@ mod digest_tests {
         d
     }
 
-    const CI: &str = "/home/runner/work/prose-gui/prose-gui/openms/src/openms/source/FORMAT/HANDLERS/XMLHandler.cpp";
+    const CI: &str = "/home/runner/work/verse-gui/verse-gui/openms/src/openms/source/FORMAT/HANDLERS/XMLHandler.cpp";
 
     /// A corrupt mzML (in_truncated_mzML, multi_one_corrupt): the place in the file comes before OpenMS'
-    /// error, and neither path of the machine that built ProSE is shown.
+    /// error, and neither path of the machine that built VerSE is shown.
     #[test]
     fn a_file_that_cannot_be_read_says_where() {
         let location = format!("{CI}(67): While loading '/data/truncated.mzML': input ended before all started tags were ended; last tag started is 'spectrum'( in line 4303 column 2)");
         let error = format!("Error: Unable to read file (- due to that error of type Parse Error in: {CI}@68-void OpenMS::Internal::XMLHandler::fatalError(ActionMode, const std::string&, OpenMS::UInt, OpenMS::UInt) const)");
         let d = digest(&[
             &location,
-            "[ProSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.",
+            "[VerSE] Ion priors: 0 and 0 confident training PSMs in the two halves of the spectra, fewer than 100; the ion_prior_* features are 0 for this file.",
             &error,
         ]);
         assert_eq!(
@@ -348,7 +348,7 @@ mod digest_tests {
         );
     }
 
-    /// A full disk (devfull): the first line that says so, not ProSE's closing summary.
+    /// A full disk (devfull): the first line that says so, not VerSE's closing summary.
     #[test]
     fn a_full_disk_is_named() {
         let d = digest(&[
@@ -359,7 +359,7 @@ mod digest_tests {
             "Failed to write the QPX psm view -> /s/1-0.partial/qpx/runs/1__a.psm.parquet",
             "ArrowIOHelpers: Failed to write /s/1-0.partial/qpx/quantms.psm.parquet: IOError: Error writing bytes to file. Detail: [errno 28] No space left on device",
             "Failed to write the QPX psm view -> /s/1-0.partial/qpx/quantms.psm.parquet",
-            "ProSE finished with 1 file(s) failing out of 1.",
+            "VerSE finished with 1 file(s) failing out of 1.",
         ]);
         assert_eq!(
             d.message(false),
@@ -369,7 +369,7 @@ mod digest_tests {
             "Skipping Percolator rescoring for /data/a.mzML: Only 6 PSMs, Percolator rescoring needs at least 100. Keeping the search engine scores.",
             "Percolator rescoring is on (Search:rescore) but no input file could be rescored; all outputs carry the search engine scores.",
             "Failed to write idXML output for /data/a.mzML -> /s/search.idXML: the file '/s/search.idXML' could not be created. writing the file failed (e.g. disk full or I/O error) (writing '/s/search.idXML' did not complete: a partial file may remain)",
-            "ProSE finished with 1 file(s) failing out of 1.",
+            "VerSE finished with 1 file(s) failing out of 1.",
         ]);
         assert!(
             idxml
@@ -378,14 +378,14 @@ mod digest_tests {
             "{}",
             idxml.message(false)
         );
-        // without a line that says more, ProSE's summary
+        // without a line that says more, VerSE's summary
         let summary = digest(&[
             "Omitted writing of 31 peptide identifications due to empty hits.",
-            "ProSE finished with 1 file(s) failing out of 1.",
+            "VerSE finished with 1 file(s) failing out of 1.",
         ]);
         assert_eq!(
             summary.message(false),
-            "ProSE finished with 1 file(s) failing out of 1."
+            "VerSE finished with 1 file(s) failing out of 1."
         );
     }
 
@@ -395,7 +395,7 @@ mod digest_tests {
         let d = digest(&[
             "-qpx_extended: no NCE selected for /s/1-4.partial/2__small.mzML; the predicted_* columns are null.",
             "Cannot write the merged output -> /s/1-4.partial/merged.idXML: Percolator rescored only some of the input files (see the warnings above), and their PSMs cannot be pooled with the search engine scores of the others. Per-file outputs were written. Use '-Search:rescore false', or leave out the files that could not be rescored. (the value '1 of 2 files rescored' was used but is not valid; Percolator rescored only some of the input files, and their PSMs cannot be pooled with the search engine scores of the others.)",
-            "ProSE failed to write the merged idXML output -> /s/1-4.partial/merged.idXML.",
+            "VerSE failed to write the merged idXML output -> /s/1-4.partial/merged.idXML.",
         ]);
         let message = d.message(false);
         assert!(
@@ -411,12 +411,12 @@ mod digest_tests {
             "{message}"
         );
         assert_eq!(
-            clean_line("[ProSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Set 'rescore' to 'false' to pool them with ProSE's scores."),
-            "[ProSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Turn off Percolator rescoring to pool them with ProSE's scores."
+            clean_line("[VerSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Set 'rescore' to 'false' to pool them with VerSE's scores."),
+            "[VerSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Turn off Percolator rescoring to pool them with VerSE's scores."
         );
     }
 
-    /// A value ProSE refuses: its line, not the last line of the help it prints after it.
+    /// A value VerSE refuses: its line, not the last line of the help it prints after it.
     #[test]
     fn a_refused_value_is_named_and_not_the_help() {
         let mut lines = vec![
@@ -438,13 +438,13 @@ mod digest_tests {
         assert_eq!(d.tail.len(), super::STDERR_TAIL);
     }
 
-    /// A parameter an older ProSE does not have: its name, whichever of the two lines comes first (they are written to
+    /// A parameter an older VerSE does not have: its name, whichever of the two lines comes first (they are written to
     /// two log streams).
     #[test]
     fn an_unknown_parameter_is_named() {
         let unknown =
             "Unknown (or deprecated) Parameter 'Search:gpu' given in outdated parameter file!";
-        let invalid = "Parameters passed to 'ProSE' are invalid. To prevent usage of wrong defaults, please update/fix the parameters!";
+        let invalid = "Parameters passed to 'VerSE' are invalid. To prevent usage of wrong defaults, please update/fix the parameters!";
         assert_eq!(digest(&[unknown, invalid]).message(false), unknown);
         assert_eq!(digest(&[invalid, unknown]).message(false), unknown);
     }
@@ -504,11 +504,11 @@ mod tests_windows {
         assert_eq!(how_it_ended(&ExitStatus::from_raw(0)), None);
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(3)).as_deref(),
-            Some("ProSE ended with exit code 3")
+            Some("VerSE ended with exit code 3")
         );
         assert_eq!(
             how_it_ended(&ExitStatus::from_raw(0xC000_0005)).as_deref(),
-            Some("ProSE crashed (exception 0xC0000005)")
+            Some("VerSE crashed (exception 0xC0000005)")
         );
     }
 }

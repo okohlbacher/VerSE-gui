@@ -1,11 +1,11 @@
 //! The decoys of the contaminants the app appends to a database that has decoys of its own.
 //!
 //! With `Search:decoys auto` (the tool's default is `generate`, which removes a database's decoys and generates them
-//! all), ProSE reuses the decoys of a database that has them and generates none, so the cRAP entries the app appends ([`crate::contaminants::with_contaminants`]) would be targets without decoys. The app adds
-//! their decoys itself, as ProSE would make them: the marker and its position as ProSE detects them in the
-//! database (`ProSEAlgorithm::resolveDecoyStrategy_`: OpenMS' `DecoyHelper::findDecoyString`, then the literal
-//! `Search:decoy_prefix` as prefix or suffix), the sequence as ProSE generates a decoy
-//! (`ProSEAlgorithm::buildDecoyAugmentedDB_`: `DecoyGenerator::reversePeptides` with the search's enzyme, the
+//! all), VerSE reuses the decoys of a database that has them and generates none, so the cRAP entries the app appends ([`crate::contaminants::with_contaminants`]) would be targets without decoys. The app adds
+//! their decoys itself, as VerSE would make them: the marker and its position as VerSE detects them in the
+//! database (`VerSEAlgorithm::resolveDecoyStrategy_`: OpenMS' `DecoyHelper::findDecoyString`, then the literal
+//! `Search:decoy_prefix` as prefix or suffix), the sequence as VerSE generates a decoy
+//! (`VerSEAlgorithm::buildDecoyAugmentedDB_`: `DecoyGenerator::reversePeptides` with the search's enzyme, the
 //! whole protein reversed for `peptide:enzyme_specificity none`, an initial Met kept in place with
 //! `peptide:clip_nterm_methionine`). The database's own decoys may have been made otherwise (e.g. reversed
 //! whole); for the FDR what counts is that each target has one decoy of its length and composition.
@@ -28,12 +28,12 @@ const AFFIXES: &[&str] = &[
     "random",
 ];
 
-/// What decides the decoys of the appended entries: the request's parameters, with ProSE's defaults.
+/// What decides the decoys of the appended entries: the request's parameters, with VerSE's defaults.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DecoyRules {
     /// `Search:decoys`: only `auto` reuses the database's decoys (`generate` and `ignore` remove them).
     pub mode: String,
-    /// `Search:decoy_prefix`: the marker ProSE also recognises literally, as prefix or suffix.
+    /// `Search:decoy_prefix`: the marker VerSE also recognises literally, as prefix or suffix.
     pub decoy_prefix: String,
     pub enzyme: String,
     /// `peptide:enzyme_specificity none`: the whole protein reversed.
@@ -43,7 +43,7 @@ pub struct DecoyRules {
 }
 
 impl Default for DecoyRules {
-    /// The ProSE tool's defaults (`decoys generate` since OpenMS #10740).
+    /// The VerSE tool's defaults (`decoys generate` since OpenMS #10740).
     fn default() -> DecoyRules {
         DecoyRules {
             mode: "generate".to_string(),
@@ -128,7 +128,7 @@ fn suffix_match(lower: &str) -> Option<&str> {
     None
 }
 
-/// The counts of `DecoyHelper::countDecoys` and of ProSE's literal check, over a database's accessions.
+/// The counts of `DecoyHelper::countDecoys` and of VerSE's literal check, over a database's accessions.
 #[derive(Debug, Default)]
 pub struct DecoyStatistics {
     proteins: usize,
@@ -170,7 +170,7 @@ impl DecoyStatistics {
         self.prefixes.max(self.suffixes)
     }
 
-    /// The marker of the database's decoys as ProSE detects it; None: the database has no decoys.
+    /// The marker of the database's decoys as VerSE detects it; None: the database has no decoys.
     pub fn marker(&self, decoy_prefix: &str) -> Option<Marker> {
         let proteins = self.proteins as f64;
         let (prefixes, suffixes) = (self.prefixes as f64, self.suffixes as f64);
@@ -189,7 +189,7 @@ impl DecoyStatistics {
                 }
             }
         }
-        // ProSE's own check: any accession with Search:decoy_prefix (prefix preferred)
+        // VerSE's own check: any accession with Search:decoy_prefix (prefix preferred)
         if self.literal_prefix {
             Some(Marker::Prefix(decoy_prefix.to_string()))
         } else if self.literal_suffix {
@@ -316,7 +316,7 @@ fn reverse_peptides(protein: &[u8], enzyme: &str) -> Vec<u8> {
     out
 }
 
-/// The decoy ProSE generates of the target sequence `target` (without the stop codons at its end).
+/// The decoy VerSE generates of the target sequence `target` (without the stop codons at its end).
 pub fn decoy_sequence(target: &str, rules: &DecoyRules) -> String {
     let target = target.trim_end_matches('*').as_bytes();
     let keep_met = rules.keep_initial_met && target.len() > 1 && target[0] == b'M';
@@ -368,7 +368,7 @@ mod tests {
     }
 
     #[test]
-    fn the_marker_is_detected_as_prose_detects_it() {
+    fn the_marker_is_detected_as_verse_detects_it() {
         // half decoys with a common marker: that marker, as spelled in the database
         assert_eq!(
             marker_of(&["P1", "P2", "DECOY_P1", "DECOY_P2"], "DECOY_"),
@@ -413,7 +413,7 @@ mod tests {
     }
 
     #[test]
-    fn decoys_are_generated_as_prose_generates_them() {
+    fn decoys_are_generated_as_verse_generates_them() {
         let rules = DecoyRules::default();
         // Trypsin: the peptides reversed but their cleavage site, the last one whole; no site before P
         assert_eq!(decoy_sequence("ABCKDEFRPGHK", &rules), "CBAKKHGPRFED");

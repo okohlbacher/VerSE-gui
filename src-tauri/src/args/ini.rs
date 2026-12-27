@@ -1,4 +1,4 @@
-//! The search's parameters as the INI ProSE reads with `-ini` ([`ini_of`]), and the command line of the
+//! The search's parameters as the INI VerSE reads with `-ini` ([`ini_of`]), and the command line of the
 //! search with its paths as placeholders ([`command_line`]).
 
 use super::Kind::*;
@@ -6,10 +6,10 @@ use super::PARAMETERS;
 use std::ffi::OsString;
 use std::path::Path;
 
-/// The INI file of a search in its folder: ProSE's `Search:` parameters of the request, passed with `-ini` instead
-/// of on the command line (guidance G8), so that the file ProSE read is the record of its parameters. It holds
-/// only what the app sets; ProSE takes its defaults for the rest (they come with its version, which the record has).
-pub const INI_FILE: &str = "prose.ini";
+/// The INI file of a search in its folder: VerSE's `Search:` parameters of the request, passed with `-ini` instead
+/// of on the command line (guidance G8), so that the file VerSE read is the record of its parameters. It holds
+/// only what the app sets; VerSE takes its defaults for the rest (they come with its version, which the record has).
+pub const INI_FILE: &str = "verse.ini";
 /// The command line of a search in its folder, the paths as placeholders (`<input 1>`, `<database>`,
 /// `<search folder>`), for "Copy command line".
 pub const COMMAND_FILE: &str = "command.txt";
@@ -70,8 +70,8 @@ impl IniNode {
     }
 }
 
-/// The INI of the `-Search:` arguments of [`build_args`](super::build_args) (each with the type ProSE gives it): ProSE's TOPP INI
-/// format, its parameters under `ProSE:1:Search:`.
+/// The INI of the `-Search:` arguments of [`build_args`](super::build_args) (each with the type VerSE gives it): VerSE's TOPP INI
+/// format, its parameters under `VerSE:1:Search:`.
 pub fn ini_of(search_args: &[OsString]) -> Result<String, String> {
     let kind_of = |name: &str| match name {
         "rescore" => Some(Choice),
@@ -134,7 +134,7 @@ pub fn ini_of(search_args: &[OsString]) -> Result<String, String> {
         root.at(path).items.push(item);
     }
     let mut out = String::from(
-        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PARAMETERS version=\"1.8.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <NODE name=\"ProSE\" description=\"\">\n    <NODE name=\"1\" description=\"\">\n",
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<PARAMETERS version=\"1.8.0\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\">\n  <NODE name=\"VerSE\" description=\"\">\n    <NODE name=\"1\" description=\"\">\n",
     );
     let mut body = String::new();
     root.write("Search", 3, &mut body);
@@ -143,7 +143,7 @@ pub fn ini_of(search_args: &[OsString]) -> Result<String, String> {
     Ok(out)
 }
 
-/// The command line of `args` with the paths as placeholders: each input (`inputs`, the paths ProSE was given)
+/// The command line of `args` with the paths as placeholders: each input (`inputs`, the paths VerSE was given)
 /// `<input n>`, the database `<database>`, the search folder `<search folder>`; quoted where it has a blank.
 pub fn command_line(
     tool: &str,
@@ -216,7 +216,7 @@ mod ini_tests {
         );
         let ini = ini_of(&search).unwrap();
         for part in [
-            "<NODE name=\"ProSE\"",
+            "<NODE name=\"VerSE\"",
             "<NODE name=\"1\"",
             "<NODE name=\"Search\"",
             "<ITEM name=\"rescore\" value=\"true\" type=\"string\"",
@@ -247,9 +247,9 @@ mod ini_tests {
             "-out_qpx",
             "/data/searches/1-0.partial/qpx",
             "-ini",
-            "/data/searches/1-0.partial/prose.ini",
+            "/data/searches/1-0.partial/verse.ini",
         ]);
-        let line = command_line("ProSE", &args, &args[1..2], &args[3], folder);
-        assert_eq!(line, "ProSE -in <input 1> -database <database> -out_qpx <search folder>/qpx -ini <search folder>/prose.ini");
+        let line = command_line("VerSE", &args, &args[1..2], &args[3], folder);
+        assert_eq!(line, "VerSE -in <input 1> -database <database> -out_qpx <search folder>/qpx -ini <search folder>/verse.ini");
     }
 }

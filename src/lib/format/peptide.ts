@@ -100,7 +100,7 @@ export function peptideView(t: ResultTables['peptides'], k: number, fixedMods: s
   return view
 }
 
-/** ProSE counts an open-search PSM as unmodified when its mass shift is at most this (Da). */
+/** VerSE counts an open-search PSM as unmodified when its mass shift is at most this (Da). */
 export const UNMODIFIED_SHIFT_DA = 0.05
 
 /**

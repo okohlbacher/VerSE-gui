@@ -17,7 +17,7 @@ import { shortcuts } from './shortcuts.svelte'
 import { theme } from './theme/theme.svelte'
 import type { ThemePreference } from './theme/theme'
 
-export const ISSUES_URL = 'https://github.com/timosachsenberg/prose-gui/issues'
+export const ISSUES_URL = 'https://github.com/okohlbacher/VerSE/issues'
 
 /** The result open in Results, if Results shows one. */
 function shownResult() {

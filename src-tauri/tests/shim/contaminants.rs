@@ -2,9 +2,9 @@
 
 use super::running::Run;
 use super::*;
-use prose_desktop_lib::contaminants::with_contaminants;
-use prose_desktop_lib::decoys::DecoyRules;
 use std::fs;
+use verse_desktop_lib::contaminants::with_contaminants;
+use verse_desktop_lib::decoys::DecoyRules;
 
 #[test]
 fn contaminants_are_appended_with_con_accessions() {
@@ -99,7 +99,7 @@ fn a_database_with_decoys_gets_decoys_of_the_contaminants_too() {
         "decoys.fasta",
         ">P1 one\nMKWV\n>P2\nAAAK\n>rev_P1 one\nMVWK\n>rev_P2\nAAAK\n",
     );
-    // (decoys auto: ProSE reuses the database's decoys; the tool's default, generate, makes them all itself)
+    // (decoys auto: VerSE reuses the database's decoys; the tool's default, generate, makes them all itself)
     let auto = DecoyRules {
         mode: "auto".into(),
         ..DecoyRules::default()
@@ -131,7 +131,7 @@ fn a_database_with_decoys_gets_decoys_of_the_contaminants_too() {
         text.ends_with(">CON__sp|TRY|trypsin_REVERSED\nCBAMKED\n>CON__kept_REVERSED\nAKRP\n"),
         "{text}"
     );
-    // ProSE removes the database's decoys and generates all of them (generate, the default; ignore), or the database
+    // VerSE removes the database's decoys and generates all of them (generate, the default; ignore), or the database
     // has none: no decoys from the app
     for (db, params) in [
         (&user, json!({})),

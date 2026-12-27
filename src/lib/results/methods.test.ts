@@ -3,13 +3,13 @@ import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, test } from 'vitest'
 import { defaultsOf } from '../settings/parameters'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import { methodsPlainText, methodsSection, type MethodsInput } from './methods'
 import { bytesOfRange, FileNotFound, readSearch, type ByteRange } from './read'
-import type { ProSEMultiSummary } from './types'
+import type { VerSEMultiSummary } from './types'
 
-// The methods section against searches of the pinned ProSE (the reader's fixtures) and against summaries made up to
-// reach every case: what ProSE recorded, what it skipped, and the references in the order the text cites them.
+// The methods section against searches of the pinned VerSE (the reader's fixtures) and against summaries made up to
+// reach every case: what VerSE recorded, what it skipped, and the references in the order the text cites them.
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
 
@@ -28,9 +28,9 @@ async function fixture(name: string) {
 }
 
 const base = (over: Partial<MethodsInput>): MethodsInput => ({
-  summary: {} as ProSEMultiSummary,
+  summary: {} as VerSEMultiSummary,
   settings: { database: 'db.fasta', contaminants: false, fixedMods: [], parameters: {}, rescore: true, peptdeep: false },
-  defaults: defaultsOf(PROSE_PARAMETERS),
+  defaults: defaultsOf(VERSE_PARAMETERS),
   version: '3.7.0',
   appVersion: '0.2.1',
   files: ['a.mzML', 'b.mzML'],
@@ -39,7 +39,7 @@ const base = (over: Partial<MethodsInput>): MethodsInput => ({
 })
 
 /** A summary of two files, made up: `files` and the rest overridden. */
-const summary = (over: Partial<Omit<ProSEMultiSummary, 'files'>> & { files?: unknown[] } = {}) =>
+const summary = (over: Partial<Omit<VerSEMultiSummary, 'files'>> & { files?: unknown[] } = {}) =>
   ({
     files: [
       { ms2Spectra: 100, percolator: { applied: true, skipped: null, warning: null }, peptdeepNce: null, psmFdrApplied: true },
@@ -52,7 +52,7 @@ const summary = (over: Partial<Omit<ProSEMultiSummary, 'files'>> & { files?: unk
     proteinFdrApplied: false,
     decoyString: 'DECOY_',
     ...over,
-  }) as unknown as ProSEMultiSummary
+  }) as unknown as VerSEMultiSummary
 
 test('the fragments are corrected by a curve only with a ppm tolerance and the peaks as measured, otherwise by a line', () => {
   const fitted = (tolerance: number, unit: string, query?: string) => {
@@ -75,12 +75,13 @@ test('the fragments are corrected by a curve only with a ppm tolerance and the p
   expect(fitted(0.02, 'Da', 'raw')).toBe('line')
 })
 
-describe('the example search of the pinned ProSE', async () => {
+describe('the example search of the pinned VerSE', async () => {
   const read = await fixture('example')
   const methods = methodsSection(
     base({
       summary: read.summary,
       provenance: read.provenance,
+      tool: read.toolName,
       version: read.toolVersion ?? '',
       settings: { database: 'Ecoli_K12_proteome.fasta', contaminants: true, fixedMods: ['Carbamidomethyl (C)'], parameters: {}, rescore: true, peptdeep: true },
       files: ['Ecoli_1.mzML', 'Ecoli_2.mzML'],
@@ -90,12 +91,13 @@ describe('the example search of the pinned ProSE', async () => {
   const [search, filtering] = methods.paragraphs
 
   test('says what was searched, with what and against what', () => {
+    // (the fixture is a search of ProSE, and its provenance says so)
     expect(search).toContain(`Two LC-MS/MS runs (mzML files; LTQ Orbitrap XL, as recorded in the files) were searched with ProSE (OpenMS ${read.toolVersion}) [1]`)
     expect(search).toContain('against the protein database Ecoli_K12_proteome.fasta.')
     expect(search).toContain('The 116 common contaminant sequences of cRAP (thegpm.org/crap) were appended, giving 4,252 target sequences.')
   })
 
-  test('gives the settings ProSE recorded', () => {
+  test('gives the settings VerSE recorded', () => {
     expect(search).toContain('Trypsin/P was set as the enzyme with full specificity and up to 2 missed cleavages; peptides of 7 to 40 residues were considered.')
     expect(search).toContain('Protein N-terminal peptides were also searched without their initial methionine.')
     // (the tool's defaults since OpenMS #10804 and #10805: isotope errors from −2, the calibration pass, the m/z correction)
@@ -120,7 +122,7 @@ describe('the example search of the pinned ProSE', async () => {
     expect(filtering).toContain('PSMs were filtered at 2% PSM-level FDR (Percolator q-values, estimated for each run separately).')
     expect(filtering).toContain('No peptide-level FDR was applied')
     expect(filtering).toContain('No protein-level FDR was applied; the reported proteins and protein groups are not FDR-controlled.')
-    expect(filtering).toContain('The results were inspected with the ProSE desktop app 0.2.1')
+    expect(filtering).toContain('The results were inspected with the VerSE desktop app 0.2.1')
   })
 
   test('numbers the references in the order the text cites them, and leaks no local path', () => {
@@ -142,7 +144,7 @@ test('an open search names its window and the unlocalized mass shifts', async ()
   expect(filtering).toContain('q-values from target-decoy competition [2]')
 })
 
-describe('what ProSE applied, and only that', () => {
+describe('what VerSE applied, and only that', () => {
   test('a protein FDR applied: the picked-protein approach on the pooled PSMs', () => {
     const [, filtering] = methodsSection(base({ summary: summary({ proteinFdrApplied: true }) })).paragraphs
     expect(filtering).toContain('Proteins were inferred from the pooled PSMs of all runs with q ≤ 0.1, indistinguishable proteins grouped, and protein groups filtered at 1% protein-level FDR with the picked-protein approach')
@@ -191,11 +193,11 @@ describe('what the author has to add', () => {
     expect(m.notes[0]).toContain('Fill in the UniProt release')
   })
 
-  test('another FASTA: its source and version; an unknown ProSE version: a placeholder', () => {
+  test('another FASTA: its source and version; an unknown VerSE version: a placeholder', () => {
     const m = methodsSection(base({ summary: summary(), version: '' }))
     expect(m.notes.some((n) => n.startsWith('Name the source and version of db.fasta'))).toBe(true)
-    expect(m.paragraphs[0]).toContain('ProSE (OpenMS [version]) [1]')
-    expect(m.notes.some((n) => n.includes('version of ProSE that searched is not recorded'))).toBe(true)
+    expect(m.paragraphs[0]).toContain('VerSE (OpenMS [version]) [1]')
+    expect(m.notes.some((n) => n.includes('version of VerSE that searched is not recorded'))).toBe(true)
   })
 
   test('the settings the search was started with fill what the provenance lacks: semi-specific, no mods', () => {

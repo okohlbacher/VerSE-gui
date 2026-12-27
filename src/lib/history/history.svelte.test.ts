@@ -93,7 +93,7 @@ describe('History', () => {
     await refreshHistory()
     expect(history.entries.map((e) => e.id).sort()).toEqual(['1-0', '2-0', '3-0', '4-0'])
     expect(history.entries.find((e) => e.id === '2-0')?.error).toMatch(/search\.json/)
-    expect(history.entries.find((e) => e.id === '3-0')?.error).toMatch(/newer version of ProSE/)
+    expect(history.entries.find((e) => e.id === '3-0')?.error).toMatch(/newer version of VerSE/)
     expect(history.entries.find((e) => e.id === '4-0')?.error).toMatch(/This search was not saved/)
     expect(history.entries.find((e) => e.id === '1-0')?.error).toBeNull()
     // opening a broken one says why; opening the good one works
@@ -203,11 +203,11 @@ describe('History', () => {
   test('an archive saves from a search and opens again as a new search of History', async () => {
     await finished('1-0', 'first', '2026-10-20T09:00:00.000Z')
     const open = { ...result, id: '1-0', stored: { name: 'first', appVersion: '0.1.0', moduleVersion: '3.6.0' } }
-    expect(await saveArchiveFile(open)).toBe('/saved/first.prose')
+    expect(await saveArchiveFile(open)).toBe('/saved/first.verse')
     const bytes = disk.saved[0].bytes
     // open it (the same disk: a second copy of the search)
-    disk.archives.set('/p/first.prose', bytes)
-    disk.chosen = '/p/first.prose'
+    disk.archives.set('/p/first.verse', bytes)
+    disk.chosen = '/p/first.verse'
     expect(await openArchiveFile()).toBe(true)
     expect(history.entries).toHaveLength(2)
     const copy = history.entries.find((e) => e.id !== '1-0')!
@@ -227,7 +227,7 @@ describe('History', () => {
 
   test('the archive of a search that failed to save is saved to History first; if that fails, it says so', async () => {
     disk.addFolder('5-0', fixture)
-    expect(await saveArchiveFile({ ...result, id: '5-0' })).toBe('/saved/Ecoli.prose')
+    expect(await saveArchiveFile({ ...result, id: '5-0' })).toBe('/saved/Ecoli.verse')
     expect(history.entries.map((e) => e.id)).toContain('5-0')
     disk.addFolder('6-0', fixture)
     disk.failures.save = 'read-only'
@@ -236,14 +236,14 @@ describe('History', () => {
 
   test('an archive of a newer version is refused with its message', async () => {
     const { strToU8, zipSync } = await import('fflate')
-    disk.archives.set('/p/new.prose', zipSync({ 'search.json': strToU8(JSON.stringify({ schema: 3 })) }))
-    disk.chosen = '/p/new.prose'
-    await expect(openArchiveFile()).rejects.toThrow(/saved by a newer version of ProSE \(schema 3\)/)
+    disk.archives.set('/p/new.verse', zipSync({ 'search.json': strToU8(JSON.stringify({ schema: 3 })) }))
+    disk.chosen = '/p/new.verse'
+    await expect(openArchiveFile()).rejects.toThrow(/saved by a newer version of VerSE \(schema 3\)/)
     expect(history.entries).toEqual([])
   })
 
   test('a disk error while opening an archive is an ArchiveError with its text', async () => {
-    disk.chosen = '/p/absent.prose'
+    disk.chosen = '/p/absent.verse'
     await expect(openArchiveFile()).rejects.toBeInstanceOf(ArchiveError)
     await expect(openArchiveFile()).rejects.toThrow(/cannot be read/)
   })
@@ -254,15 +254,15 @@ describe('the command line of a search', () => {
     const { commandLineOf } = await import('./history.svelte')
     disk.addFolder('9-0', {
       'search.json': '{}',
-      'command.txt': 'ProSE -in <input 1> <input 2> -database <database> -ini <search folder>/prose.ini\n',
+      'command.txt': 'VerSE -in <input 1> <input 2> -database <database> -ini <search folder>/verse.ini\n',
       'inputs.json': JSON.stringify([
         { path: '/runs/a b.mzML', index: 0 },
         { path: '/runs/c.mzML', index: 1 },
       ]),
       'database.json': JSON.stringify({ path: '/db/human.fasta' }),
     })
-    expect(await commandLineOf('9-0', false)).toBe('ProSE -in <input 1> <input 2> -database <database> -ini <search folder>/prose.ini')
-    expect(await commandLineOf('9-0', true)).toBe('ProSE -in "/runs/a b.mzML" /runs/c.mzML -database /db/human.fasta -ini <search folder>/prose.ini')
+    expect(await commandLineOf('9-0', false)).toBe('VerSE -in <input 1> <input 2> -database <database> -ini <search folder>/verse.ini')
+    expect(await commandLineOf('9-0', true)).toBe('VerSE -in "/runs/a b.mzML" /runs/c.mzML -database /db/human.fasta -ini <search folder>/verse.ini')
     disk.addFolder('9-1', { 'search.json': '{}' })
     expect(await commandLineOf('9-1', true)).toBeNull()
   })
@@ -271,17 +271,17 @@ describe('the command line of a search', () => {
     const { commandLineOf } = await import('./history.svelte')
     disk.addFolder('9-2', {
       'search.json': '{}',
-      'command.txt': 'ProSE -in <input 1> -database <database>\n',
+      'command.txt': 'VerSE -in <input 1> -database <database>\n',
       'inputs.json': JSON.stringify([{ path: '/runs/a.mzML', index: 0 }]),
       'database-source.json': JSON.stringify({ path: '/db/human.fasta' }),
     })
-    expect(await commandLineOf('9-2', true)).toBe('ProSE -in /runs/a.mzML -database <database>')
+    expect(await commandLineOf('9-2', true)).toBe('VerSE -in /runs/a.mzML -database <database>')
   })
 })
 
 describe('where searches are saved', () => {
   const own: SearchesLocation = { folder: '/data/searches', isDefault: true, defaultFolder: '/data/searches' }
-  const mine: SearchesLocation = { folder: '/mnt/big/ProSE', isDefault: false, defaultFolder: '/data/searches' }
+  const mine: SearchesLocation = { folder: '/mnt/big/VerSE', isDefault: false, defaultFolder: '/data/searches' }
 
   /** The disk with folders to choose: the dialog gives `answer` (null: cancelled; an Error: the shim refused). */
   function withFolders(answer: () => SearchesLocation | null | Error) {

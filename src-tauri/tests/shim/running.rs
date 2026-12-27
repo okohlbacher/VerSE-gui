@@ -1,13 +1,13 @@
 //! Searches against the fake tool: the folder, the events, cancel, failures, the watchdog.
 
 use super::*;
-use prose_desktop_lib::args::{
-    humanize, input_placements, input_records_with, input_stem, max_stem, Placement, MAX_STEM,
-};
-use prose_desktop_lib::run::{SearchEvent, Searches};
 use std::fs;
 use std::sync::Arc;
 use std::time::Duration;
+use verse_desktop_lib::args::{
+    humanize, input_placements, input_records_with, input_stem, max_stem, Placement, MAX_STEM,
+};
+use verse_desktop_lib::run::{SearchEvent, Searches};
 
 const WAIT: Duration = Duration::from_secs(20);
 
@@ -40,7 +40,7 @@ impl Run {
         let (sink, rx) = channel_sink();
         (
             self.searches
-                .start(&fake_prose(), &self.dir(), crap, req, sink),
+                .start(&fake_verse(), &self.dir(), crap, req, sink),
             rx,
         )
     }
@@ -88,7 +88,7 @@ fn a_search_of_the_users_database_records_its_path_for_the_reader() {
         serde_json::from_str(&fs::read_to_string(folder.join("database.json")).unwrap()).unwrap();
     assert_eq!(record["path"].as_str(), i.fasta.to_str());
     assert_eq!(
-        prose_desktop_lib::files::recorded_database(&folder).as_deref(),
+        verse_desktop_lib::files::recorded_database(&folder).as_deref(),
         i.fasta.to_str()
     );
 }
@@ -117,7 +117,7 @@ fn a_search_ends_with_done_and_the_partial_folder_becomes_the_search_folder() {
     assert!(fs::read_to_string(folder.join("database.fasta"))
         .unwrap()
         .contains(">CON__ALBU"));
-    // ProSE searched the folder's own database: no path outside the folder is recorded
+    // VerSE searched the folder's own database: no path outside the folder is recorded
     assert!(!folder.join("database.json").exists());
     // every event carries the search id; progress stays below 1 (the search is not done before `done`)
     for event in &events {
@@ -262,7 +262,7 @@ fn an_input_of_a_255_byte_name_is_searched_and_maps_back_to_its_file() {
         "{link}"
     );
     if cfg!(windows) {
-        // a hard link (the name is too long for ProSE's outputs), which the finished search drops
+        // a hard link (the name is too long for VerSE's outputs), which the finished search drops
         assert!(!folder.join(&link).exists(), "{link} is gone");
     } else {
         assert!(fs::symlink_metadata(folder.join(&link))
@@ -277,7 +277,7 @@ fn an_input_of_a_255_byte_name_is_searched_and_maps_back_to_its_file() {
     // Windows: such an input goes as a (shortened) link, not by its own path
     let req = request(&[&long, &i.mzml], &i.fasta, false, json!({}));
     let windows =
-        Path::new(r"C:\Users\u\AppData\Roaming\org.openms.prose.desktop\searches\1-0.partial");
+        Path::new(r"C:\Users\u\AppData\Roaming\org.openms.verse.desktop\searches\1-0.partial");
     assert_eq!(
         input_placements(&req, InputLinks::PathsOrHardLinks, windows),
         vec![Placement::HardLink, Placement::OwnPath]
@@ -292,7 +292,7 @@ fn an_input_of_a_255_byte_name_is_searched_and_maps_back_to_its_file() {
 }
 
 /// Windows' MAX_PATH (259 characters): the stems of the links are as short as the search folder's path needs,
-/// so that ProSE's longest output (`mods\<stem>_ModificationAnalysis_DeltaMassStats.tsv`) and every link stay
+/// so that VerSE's longest output (`mods\<stem>_ModificationAnalysis_DeltaMassStats.tsv`) and every link stay
 /// within it; a name that fits MAX_STEM but not the folder goes as a shortened link too; a folder of too long a
 /// path is refused before anything is made.
 #[test]
@@ -365,7 +365,7 @@ fn on_windows_the_search_folders_paths_stay_within_max_path() {
         input_placements(&req, windows, folder),
         [Placement::OwnPath]
     );
-    // a folder that leaves no room for ProSE's outputs is refused
+    // a folder that leaves no room for VerSE's outputs is refused
     let deep = format!(r"C:\{}\1-0.partial", "d".repeat(220));
     let err = build_args_with(&req, Path::new(&deep), windows).unwrap_err();
     assert!(
@@ -525,12 +525,12 @@ fn inputs_of_one_name_on_another_volume_are_refused() {
     let err = result.unwrap_err();
     let _ = fs::remove_dir_all(&elsewhere);
     assert!(
-        err.contains("ProSE cannot search a file named QuantMS.mzML")
+        err.contains("VerSE cannot search a file named QuantMS.mzML")
             && err.contains("Rename the file")
             && !err.contains("Two inputs"),
         "{err}"
     );
-    // a lone input whose name is too long for ProSE's outputs in the search folder: its own reason too
+    // a lone input whose name is too long for VerSE's outputs in the search folder: its own reason too
     let long = elsewhere.join(format!("{}.mzML", "l".repeat(240)));
     fs::create_dir_all(&elsewhere).unwrap();
     fs::write(&long, "<mzML/>").unwrap();
@@ -538,14 +538,14 @@ fn inputs_of_one_name_on_another_volume_are_refused() {
     let err = result.unwrap_err();
     let _ = fs::remove_dir_all(&elsewhere);
     assert!(
-        err.contains("is too long for ProSE's result files")
+        err.contains("is too long for VerSE's result files")
             && err.contains("Rename the file to a shorter name")
             && !err.contains("Two inputs"),
         "{err}"
     );
 }
 
-/// ProSE's lines of a full disk: the first one is the message, with the outputs named as in the search folder
+/// VerSE's lines of a full disk: the first one is the message, with the outputs named as in the search folder
 /// (which is gone) and after the user's file.
 #[test]
 fn a_failure_names_the_cause_and_the_outputs_without_the_search_folder() {
@@ -563,10 +563,10 @@ fn a_failure_names_the_cause_and_the_outputs_without_the_search_folder() {
         "Failed to write qpx/runs/diskfull.psm.parquet: IOError: Error writing bytes to file. Detail: [errno 28] No \
          space left on device"
     );
-    assert_eq!(f.ended.as_deref(), Some("ProSE ended with exit code 12"));
+    assert_eq!(f.ended.as_deref(), Some("VerSE ended with exit code 12"));
     let detail = f.detail.as_deref().unwrap();
     assert!(
-        detail.ends_with("ProSE finished with 1 file(s) failing out of 1.")
+        detail.ends_with("VerSE finished with 1 file(s) failing out of 1.")
             && !detail.contains(".partial"),
         "{detail}"
     );
@@ -591,9 +591,9 @@ fn humanize_gives_the_users_names_and_drops_the_search_folder() {
         ),
         "Reading /other/a.mzML; writing qpx/runs/a.pg.parquet: row 3 reuses run 'a'; a.mzML; 11__a stays"
     );
-    // a Windows search folder, as ProSE may write it: with '\\', with '/' (a path it put together), mixed, and
+    // a Windows search folder, as VerSE may write it: with '\\', with '/' (a path it put together), mixed, and
     // the drive letter in the other case
-    let dir = Path::new(r"C:\Users\u\AppData\Roaming\prose\searches\1-0.partial");
+    let dir = Path::new(r"C:\Users\u\AppData\Roaming\verse\searches\1-0.partial");
     let req = request(
         // (the inputs with '/', which is a separator on every platform)
         &[Path::new("D:/data/a.mzML"), Path::new("D:/other/a.mzML")],
@@ -604,7 +604,7 @@ fn humanize_gives_the_users_names_and_drops_the_search_folder() {
     let records = input_records_with(&req, InputLinks::PathsOrHardLinks, dir);
     assert_eq!(
         humanize(
-            r"Reading C:\Users\u\AppData\Roaming\prose\searches\1-0.partial\2__a.mzML; Reading c:/Users/u/AppData/Roaming/prose/searches/1-0.partial/1__a.mzML; writing C:\Users\u\AppData\Roaming\prose\searches\1-0.partial\qpx/runs/2__a.pg.parquet and C:/Users/u/AppData/Roaming/prose/searches/1-0.partial/merged.idXML",
+            r"Reading C:\Users\u\AppData\Roaming\verse\searches\1-0.partial\2__a.mzML; Reading c:/Users/u/AppData/Roaming/verse/searches/1-0.partial/1__a.mzML; writing C:\Users\u\AppData\Roaming\verse\searches\1-0.partial\qpx/runs/2__a.pg.parquet and C:/Users/u/AppData/Roaming/verse/searches/1-0.partial/merged.idXML",
             dir,
             &records
         ),
@@ -660,8 +660,8 @@ fn a_crash_becomes_search_failed_with_the_last_stage() {
         ),
         "the message names the user's file, not the link; noise lines are skipped"
     );
-    // how ProSE ended leads the message; the stderr tail is the detail, the log is kept
-    assert_eq!(f.ended.as_deref(), Some("ProSE ended with exit code 3"));
+    // how VerSE ended leads the message; the stderr tail is the detail, the log is kept
+    assert_eq!(f.ended.as_deref(), Some("VerSE ended with exit code 3"));
     assert_eq!(
         f.detail.as_deref(),
         Some(
@@ -699,9 +699,9 @@ fn a_crash_by_a_signal_says_so_and_keeps_the_log_of_the_last_failure() {
         panic!("{events:?}")
     };
     let expected = if cfg!(windows) {
-        "ProSE crashed (exception 0xC0000005)"
+        "VerSE crashed (exception 0xC0000005)"
     } else {
-        "ProSE crashed (signal 11, SIGSEGV)"
+        "VerSE crashed (signal 11, SIGSEGV)"
     };
     assert_eq!(f.ended.as_deref(), Some(expected));
     // the last line of a crashed tool says nothing about the crash (Percolator's "Split 3:" after a SIGKILL):
@@ -771,14 +771,14 @@ fn a_tool_that_cannot_start_is_an_error_and_leaves_no_folder() {
     let err = run
         .searches
         .start(
-            Path::new("/nonexistent/ProSE"),
+            Path::new("/nonexistent/VerSE"),
             &run.dir(),
             None,
             request(&[&i.mzml], &i.fasta, false, json!({})),
             sink,
         )
         .unwrap_err();
-    assert!(err.contains("/nonexistent/ProSE"), "{err}");
+    assert!(err.contains("/nonexistent/VerSE"), "{err}");
     assert!(run.listing().is_empty());
 }
 
@@ -799,14 +799,14 @@ fn start_hanging(
 
 #[test]
 fn a_running_search_holds_the_lock_of_its_partial_folder_and_the_sweep_leaves_it() {
-    use prose_desktop_lib::history::{sweep, SWEEP_GRACE};
+    use verse_desktop_lib::history::{sweep, SWEEP_GRACE};
     let run = Run::new();
     let i = inputs();
     let (id, _rx, partial) = start_hanging(&run, &i, "hang");
     // another app instance's startup sweep, however late: the partial folder is live
     let much_later = std::time::SystemTime::now() + SWEEP_GRACE * 1000;
     assert!(sweep(&run.dir(), much_later, SWEEP_GRACE).is_empty());
-    assert!(partial.join("prose.log").exists() || partial.join("prose.pid").exists());
+    assert!(partial.join("verse.log").exists() || partial.join("verse.pid").exists());
     // the lock is taken, by the search
     let file = fs::File::options()
         .read(true)
@@ -825,7 +825,7 @@ fn cancel_ends_the_process_and_its_children() {
     let run = Run::new();
     let i = inputs();
     let (id, rx, partial) = start_hanging(&run, &i, "hang");
-    let tool_pid = read_pids(&partial.join("prose.pid"))[0];
+    let tool_pid = read_pids(&partial.join("verse.pid"))[0];
     let children = read_pids(&partial.join("children.pid"));
     assert!(process_alive(tool_pid) && children.iter().all(|p| process_alive(*p)));
 
@@ -865,7 +865,7 @@ fn watchdogs_of(group: u32) -> Vec<String> {
         .unwrap();
     let needle = format!(
         "{} {} {group}",
-        prose_desktop_lib::watchdog::FLAG,
+        verse_desktop_lib::watchdog::FLAG,
         std::process::id()
     );
     String::from_utf8_lossy(&out.stdout)
@@ -883,12 +883,12 @@ fn a_watched_search_starts_its_watchdog_and_ends_it_with_the_search() {
     let run = Run {
         work: TempDir::new("run"),
         searches: Arc::new(
-            Searches::default().with_watchdog(PathBuf::from(env!("CARGO_BIN_EXE_prose-desktop"))),
+            Searches::default().with_watchdog(PathBuf::from(env!("CARGO_BIN_EXE_verse-desktop"))),
         ),
     };
     let i = inputs();
     let (id, _rx, partial) = start_hanging(&run, &i, "hang");
-    let tool_pid = read_pids(&partial.join("prose.pid"))[0];
+    let tool_pid = read_pids(&partial.join("verse.pid"))[0];
     assert!(
         wait_for(WAIT, || watchdogs_of(tool_pid).len() == 1),
         "one watchdog of the tool's group: {:?}",
@@ -903,7 +903,7 @@ fn a_watched_search_starts_its_watchdog_and_ends_it_with_the_search() {
     let (id, rx) = run.start(request(&[&i.mzml], &i.fasta, false, json!({})), None);
     let id = id.unwrap();
     let folder = done_folder(&until_terminal(&rx, WAIT));
-    let pid = read_pids(&folder.join("prose.pid"))[0];
+    let pid = read_pids(&folder.join("verse.pid"))[0];
     assert!(watchdogs_of(pid).is_empty(), "{id}");
 }
 
@@ -912,7 +912,7 @@ fn cancel_kills_a_process_that_ignores_sigterm() {
     let run = Run::new();
     let i = inputs();
     let (id, _rx, partial) = start_hanging(&run, &i, "stubborn");
-    let tool_pid = read_pids(&partial.join("prose.pid"))[0];
+    let tool_pid = read_pids(&partial.join("verse.pid"))[0];
     let children = read_pids(&partial.join("children.pid"));
     run.searches.cancel(&id).unwrap();
     assert!(!process_alive(tool_pid));
@@ -930,7 +930,7 @@ fn cancel_all_stops_every_running_search() {
     let (_, _rx2, p2) = start_hanging(&run, &i, "stubborn");
     let pids: Vec<u32> = [&p1, &p2]
         .iter()
-        .flat_map(|p| read_pids(&p.join("prose.pid")))
+        .flat_map(|p| read_pids(&p.join("verse.pid")))
         .collect();
     run.searches.cancel_all();
     assert!(pids.iter().all(|p| !process_alive(*p)));

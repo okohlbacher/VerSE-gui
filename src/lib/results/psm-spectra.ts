@@ -24,10 +24,10 @@ export interface LoadedSpectra {
   /** the predictions of a row group of the input's psm file; the PSM's is row */
   predicted: PredictedSpectra
   row: number
-  /** the peak filter ProSE applied to the input's spectra (the PSM view says so; its mz view's footer); null: every peak */
+  /** the peak filter VerSE applied to the input's spectra (the PSM view says so; its mz view's footer); null: every peak */
   peakFilter: PeakFilter | null
   /**
-   * The PSM's features, by ResultTables.psms.featureNames (NaN: absent): Percolator's input features as ProSE's
+   * The PSM's features, by ResultTables.psms.featureNames (NaN: absent): Percolator's input features as VerSE's
    * rescoring gives them, read from the PSM's row of its input's psm file (the tables do not keep them).
    */
   features: Float64Array
@@ -35,7 +35,7 @@ export interface LoadedSpectra {
 
 /** The peaks and predictions of the PSM rows, read when a PSM is opened. */
 export interface PsmSpectra {
-  /** ProSE predicted spectra (it has ONNX Runtime): some input has the NCE of a prediction */
+  /** VerSE predicted spectra (it has ONNX Runtime): some input has the NCE of a prediction */
   predictions: boolean
   /** The peaks, the prediction and the features of PSM row `row` (of ResultTables.psms), read from its input's files. */
   load(row: number): Promise<LoadedSpectra>
@@ -167,7 +167,7 @@ export function psmSpectra(
       .map((c) => chunkRange(c.meta_data!))
     const present = new Set(layout.metadata.row_groups[g].columns.map((c) => c.meta_data?.path_in_schema[0]))
     const missing = columns.filter((c) => !present.has(c))
-    if (missing.length > 0) throw new Error(`it has not the columns of ProSE's -qpx_extended (${missing.join(', ')})`)
+    if (missing.length > 0) throw new Error(`it has not the columns of VerSE's -qpx_extended (${missing.join(', ')})`)
     const start = Math.min(...ranges.map((r) => r.start))
     const end = Math.max(...ranges.map((r) => r.end))
     const bytes = await files(name, { offset: start, length: end - start })
@@ -225,7 +225,7 @@ export function psmSpectra(
           mz: peakMz.values,
           intensity: peakIntensity.values,
           precursorMz,
-          // not read: the web app took it as a fallback NCE for its own predictions; these are ProSE's
+          // not read: the web app took it as a fallback NCE for its own predictions; these are VerSE's
           collisionEnergy: new Float32Array(n).fill(NaN),
         }
         return { id, startTime, spectra }
@@ -243,7 +243,7 @@ export function psmSpectra(
       const first = new Map<string, number>()
       for (let r = 0; r < n; r++) {
         const id = rows.nativeId[from[k] + r]
-        // no native ID (QPX spectrum_reference null): ProSE stored no spectrum for the PSM, and it has no mz row
+        // no native ID (QPX spectrum_reference null): VerSE stored no spectrum for the PSM, and it has no mz row
         if (id === '') continue
         let m = first.get(id)
         if (m === undefined) {
@@ -271,8 +271,10 @@ export function psmSpectra(
   /** The peak filter of input k's mz view (its footer). */
   const filterOf = (layout: Layout): PeakFilter | null => {
     const footer = new Map((layout.metadata.key_value_metadata ?? []).map((kv) => [kv.key, kv.value ?? '']))
-    const top = Number(footer.get('prose_peak_top') ?? 0)
-    return top > 0 ? { top, window: Number(footer.get('prose_peak_window') ?? 0) } : null
+    // (ProSE, which VerSE continues, wrote the keys as prose_*)
+    const value = (key: string) => Number(footer.get(`verse_${key}`) ?? footer.get(`prose_${key}`) ?? 0)
+    const top = value('peak_top')
+    return top > 0 ? { top, window: value('peak_window') } : null
   }
 
   /** Keeps the last CACHED_GROUPS row groups of each kind. */

@@ -75,7 +75,7 @@ describe('setups in New search', () => {
     form.removed = null
     form.choosePreset('orbitrap-hcd-tryptic')
     Object.assign(setupFile, { name: null, searchId: null, busy: false, confirmNew: false, confirmOpen: null })
-    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/ProSE', onnx: true }, error: null })
+    Object.assign(toolState, { status: 'ready', info: { version: '3.7.0', path: '/x/VerSE', onnx: true }, error: null })
     await form.addFiles(['/data/a.mzML', '/data/b.mzML', '/db/human.fasta'])
     await settle()
     form.setField(form.files[0].id, 'condition', 'ctrl')
@@ -95,7 +95,7 @@ describe('setups in New search', () => {
       { path: '/data/b.mzML', name: 'b.mzML', size: 2000, condition: 'treated', replicate: 2 },
     ])
     expect(s.database).toEqual({ path: '/db/human.fasta', name: 'human.fasta', size: 9000, proteome: null })
-    expect(s).toMatchObject({ presetId: 'orbitrap-hcd-tryptic', decoys: 'ignore', peptdeep: true, threads: 4, proseVersion: '3.7.0', search: null })
+    expect(s).toMatchObject({ presetId: 'orbitrap-hcd-tryptic', decoys: 'ignore', peptdeep: true, threads: 4, verseVersion: '3.7.0', search: null })
     expect(s.parameters['precursor:mass_tolerance']).toBe(7)
     expect(s.ui).toMatchObject({ view: 'search', advanced: true, results: null })
   })
@@ -103,8 +103,8 @@ describe('setups in New search', () => {
   test('saved and opened again: the same form, nothing to report', async () => {
     await saveSetup(false)
     // (no setup yet: Save asks where)
-    expect(saved[0]).toMatchObject({ name: 'prose-results.prose-setup.json', ask: true })
-    expect(setupFile.name).toBe('prose-results')
+    expect(saved[0]).toMatchObject({ name: 'verse-results.verse-setup.json', ask: true })
+    expect(setupFile.name).toBe('verse-results')
     await saveSetup(false)
     expect(saved[1].ask).toBe(false)
     // another setup in the form, then the saved one
@@ -112,7 +112,7 @@ describe('setups in New search', () => {
     form.threads = null
     form.peptdeep = false
     form.setParam('precursor:mass_tolerance', 20)
-    toOpen = { path: '/setups/prose-results.prose-setup.json', text: saved[0].contents }
+    toOpen = { path: '/setups/verse-results.verse-setup.json', text: saved[0].contents }
     // (those are unsaved changes to the setup: Open asks first, here answered with "Discard changes")
     expect(await openSetup()).toBe(false)
     expect(await openSetup(undefined, true)).toBe(true)
@@ -129,7 +129,7 @@ describe('setups in New search', () => {
     expect(navigate).toHaveBeenLastCalledWith({ view: 'search' })
   })
 
-  test('a hand-written file without parameters keeps the preset’s, not ProSE’s raw defaults', async () => {
+  test('a hand-written file without parameters keeps the preset’s, not VerSE’s raw defaults', async () => {
     const setup = parseSetup(serializeSetup(captureSetup('exp')))
     setup.parameters = {}
     await restoreSetup(setup)
@@ -199,7 +199,7 @@ describe('setups in New search', () => {
   test('New Search: a new, unsaved setup, cleared as Start over clears it; it asks first about unsaved changes', async () => {
     // an opened setup, unchanged: no question
     await saveSetup(false)
-    toOpen = { path: '/setups/exp.prose-setup.json', text: saved[0].contents }
+    toOpen = { path: '/setups/exp.verse-setup.json', text: saved[0].contents }
     await openSetup()
     await settle()
     expect(setupFile.name).toBe('exp')
@@ -234,7 +234,7 @@ describe('setups in New search', () => {
 
   test('Open Setup asks first about unsaved changes, and a file it refuses never becomes the setup', async () => {
     await saveSetup(false)
-    const good = { path: '/setups/exp.prose-setup.json', text: saved[0].contents }
+    const good = { path: '/setups/exp.verse-setup.json', text: saved[0].contents }
     toOpen = good
     await openSetup()
     await settle()
@@ -255,7 +255,7 @@ describe('setups in New search', () => {
 
     // a file that does not read as a setup: an error, and the shim is not told to use it (Save keeps its file)
     vi.mocked(desktop.useOpenedSetupFile).mockClear()
-    toOpen = { path: '/setups/broken.prose-setup.json', text: '{"format":"something else"}' }
+    toOpen = { path: '/setups/broken.verse-setup.json', text: '{"format":"something else"}' }
     await expect(openSetup(undefined, true)).rejects.toThrow()
     expect(desktop.useOpenedSetupFile).not.toHaveBeenCalled()
     expect(setupFile.name).toBe('exp')
@@ -272,12 +272,12 @@ describe('setups in New search', () => {
     expect(hasUnsavedChanges()).toBe(false)
   })
 
-  test('the versions of the app and of ProSE are no unsaved changes', async () => {
+  test('the versions of the app and of VerSE are no unsaved changes', async () => {
     Object.assign(toolState, { status: 'loading', info: null })
     await saveSetup(false)
     expect(hasUnsavedChanges()).toBe(false)
-    // the tool is loaded after the save (or another ProSE is used): nothing for the user to save
-    Object.assign(toolState, { status: 'ready', info: { version: '3.8.0', path: '/x/ProSE', onnx: true } })
+    // the tool is loaded after the save (or another VerSE is used): nothing for the user to save
+    Object.assign(toolState, { status: 'ready', info: { version: '3.8.0', path: '/x/VerSE', onnx: true } })
     expect(hasUnsavedChanges()).toBe(false)
     form.setParam('precursor:mass_tolerance', 15)
     expect(hasUnsavedChanges()).toBe(true)

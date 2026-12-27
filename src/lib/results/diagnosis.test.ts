@@ -1,13 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { resolveDesign } from '../design/model'
 import { diagnose, idRates, setupKind, SMALL_RUN_PSMS } from './diagnosis'
-import type { ProSEFileSummary, ProSEMultiSummary } from './types'
+import type { VerSEFileSummary, VerSEMultiSummary } from './types'
 
 // The diagnosis card (G4): rates against the setup and the batch, causes ranked by evidence.
 
-const file = (name: string, ms2: number, targets: number, extra: Partial<ProSEFileSummary> = {}): ProSEFileSummary =>
-  ({ path: `/r/${name}`, ms2Spectra: ms2, targetPSMs: targets, decoyPSMs: 1, percolator: { applied: true, skipped: null, warning: null }, ...extra }) as ProSEFileSummary
-const summary = (files: ProSEFileSummary[]) => ({ files, openSearch: false }) as unknown as ProSEMultiSummary
+const file = (name: string, ms2: number, targets: number, extra: Partial<VerSEFileSummary> = {}): VerSEFileSummary =>
+  ({ path: `/r/${name}`, ms2Spectra: ms2, targetPSMs: targets, decoyPSMs: 1, percolator: { applied: true, skipped: null, warning: null }, ...extra }) as VerSEFileSummary
+const summary = (files: VerSEFileSummary[]) => ({ files, openSearch: false }) as unknown as VerSEMultiSummary
 const design = (n: number, fractions = false) =>
   resolveDesign(Array.from({ length: n }, (_, i) => ({ id: `f${i}`, fileName: `${i}.mzML`, fileSize: 1, condition: 'a', replicate: 1, ...(fractions ? { fraction: i + 1 } : {}) })))
 
@@ -23,7 +23,7 @@ describe('the diagnosis', () => {
 
   test('charges outside the range: the re-run says what it sets, and reaches past a range that already goes to 6', () => {
     const rerun = (min: number, max: number) =>
-      diagnose(summary([file('a', 1000, 400, { chargeOutOfRange: { min, max, spectra: 300 } } as Partial<ProSEFileSummary>)]), [], 0, true).find((c) => c.id === 'charge')!.reruns[0]
+      diagnose(summary([file('a', 1000, 400, { chargeOutOfRange: { min, max, spectra: 300 } } as Partial<VerSEFileSummary>)]), [], 0, true).find((c) => c.id === 'charge')!.reruns[0]
     expect(rerun(2, 4)).toEqual({ label: 'Re-run with charges 1–6', changes: { 'precursor:min_charge': 1, 'precursor:max_charge': 6 } })
     expect(rerun(1, 6)).toEqual({ label: 'Re-run with charges 1–8', changes: { 'precursor:min_charge': 1, 'precursor:max_charge': 8 } })
   })

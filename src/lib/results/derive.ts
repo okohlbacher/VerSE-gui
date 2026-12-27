@@ -1,14 +1,14 @@
-// What the reader computes from ProSE's outputs, as the web app's OpenMS module computed it
+// What the reader computes from VerSE's outputs, as the web app's OpenMS module computed it
 // (docs/parity.md, "derived in the UI"): the standard features of Percolator's .pin format, the
 // AASequence and ProForma spellings of a peptide, the masses of its modifications, and the sequences
-// of the decoys ProSE generated.
+// of the decoys VerSE generated.
 
 import unimod from '../chemistry/unimod.json'
 
 //------------------------------------------------------------------------------
 // The .pin features (OpenMS PercolatorInfile::stampPinFeaturesOnHits)
 
-/** The enzyme name of Percolator's rules for an OpenMS enzyme (ProSEAlgorithm.cpp `pinEnzymeName`). */
+/** The enzyme name of Percolator's rules for an OpenMS enzyme (VerSEAlgorithm.cpp `pinEnzymeName`). */
 export function pinEnzymeName(enzyme: string): string {
   const name = enzyme.replaceAll(' ', '').toLowerCase()
   if (name === 'trypsin/p') return 'trypsinp'
@@ -150,7 +150,7 @@ export function proformaString(sequence: string, mods: Modification[]): string {
 }
 
 //------------------------------------------------------------------------------
-// Generated decoys (ProSEAlgorithm::buildDecoyAugmentedDB_, DecoyGenerator)
+// Generated decoys (VerSEAlgorithm::buildDecoyAugmentedDB_, DecoyGenerator)
 
 /** The cleavage rules of OpenMS' enzymes (share/OpenMS/CHEMISTRY/Enzymes.xml of the pin). */
 const ENZYME_REGEX: Record<string, string> = {
@@ -229,7 +229,7 @@ export interface DecoyGeneration {
   unspecific: boolean
 }
 
-/** The decoy ProSE generates from the target sequence `target` (as the web app's tables() regenerates it). */
+/** The decoy VerSE generates from the target sequence `target` (as the web app's tables() regenerates it). */
 export function generatedDecoy(target: string, g: DecoyGeneration): string {
   const keepMet = g.keepInitialMet && target.length > 1 && target[0] === 'M'
   const rest = keepMet ? target.slice(1) : target
@@ -240,7 +240,7 @@ export function generatedDecoy(target: string, g: DecoyGeneration): string {
 //------------------------------------------------------------------------------
 // Ions
 
-/** An ion as the web app names it ('b3', 'y5++'): ProSE's sidecar writes a charge of 1 as '+' ('b3+'). */
+/** An ion as the web app names it ('b3', 'y5++'): VerSE's sidecar writes a charge of 1 as '+' ('b3+'). */
 export function webIonName(ion: string): string {
   return ion.endsWith('+') && !ion.endsWith('++') ? ion.slice(0, -1) : ion
 }

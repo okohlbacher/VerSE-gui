@@ -1,5 +1,5 @@
 // The setup file of this window (File › Open Setup, Save Setup, Save Setup As): New search's setup and the
-// state of the views saved as a `.prose-setup.json` (setup.ts has the format), and opened again: New search gets the
+// state of the views saved as a `.verse-setup.json` (setup.ts has the format), and opened again: New search gets the
 // files, design, database and settings back (`SearchForm.restoreSearch`); if the search the setup ran as is in
 // History, Results opens it with its tab, filters, columns and selection. Whatever cannot be brought back (a file moved
 // or changed, the database gone, the search not in History) is said in New search's notices, and in a message where
@@ -65,10 +65,10 @@ let savedFingerprint = $state<string | null>(null)
 
 /**
  * What of a setup counts as a change to its file: everything but when it was saved, its name, search and views, and
- * the app's and ProSE's versions (no change of the user's; ProSE's is known only once the tool is loaded).
+ * the app's and VerSE's versions (no change of the user's; VerSE's is known only once the tool is loaded).
  */
 function fingerprint(): string {
-  const { savedAt: _t, name: _n, search: _s, ui: _u, appVersion: _a, proseVersion: _p, ...rest } = captureSetup('')
+  const { savedAt: _t, name: _n, search: _s, ui: _u, appVersion: _a, verseVersion: _p, ...rest } = captureSetup('')
   return JSON.stringify(rest)
 }
 
@@ -147,7 +147,7 @@ export function captureSetup(name: string): SearchSetup {
     schema: SETUP_SCHEMA,
     savedAt: new Date().toISOString(),
     appVersion: APP_VERSION,
-    proseVersion: toolState.info?.version ?? null,
+    verseVersion: toolState.info?.version ?? null,
     name,
     inputs,
     database: db ? { path: db.file.path, name: db.file.name, size: db.file.size, proteome: proteomeOf(db.file.name) } : null,
@@ -232,7 +232,7 @@ export async function restoreSetup(setup: SearchSetup, name = setup.name): Promi
   try {
     navigate({ view: 'search' })
     // (on top of the preset's: a hand-written file may leave parameters out, which then keep the preset's values, not
-    // ProSE's raw defaults such as a PSM FDR of 0; a file the app saved has the preset's parameters among its own)
+    // VerSE's raw defaults such as a PSM FDR of 0; a file the app saved has the preset's parameters among its own)
     const preset = form.presets.find((p) => p.id === setup.presetId) ?? form.presets.find((p) => p.id === DEFAULT_PRESET_ID)
     const parameters = { ...preset?.parameters, ...setup.parameters, ...(setup.decoys ? { decoys: setup.decoys } : {}) }
     const before = form.notices.length

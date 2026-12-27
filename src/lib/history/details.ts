@@ -1,17 +1,17 @@
 // What History says of a search beside its name, to tell searches of the same name apart (a search repeated
 // with other settings is named after the same files): its database, and of its settings those that differ
 // between the searches of that name ("co-isolated precursors", "fragment 0.5 Da", "protein FDR 5 %"). The
-// record's settings hold the parameters that differ from ProSE's defaults; the rest is ProSE's defaults.
+// record's settings hold the parameters that differ from VerSE's defaults; the rest is VerSE's defaults.
 
 import { formatPercent } from '../format/fdr'
 import { defaultsOf } from '../settings/parameters'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import type { HistoryEntry } from './history'
 
 /** One thing about a search: what it is (to compare searches by) and how it reads. */
 export type Fact = { key: string; text: string }
 
-const defaults = defaultsOf(PROSE_PARAMETERS)
+const defaults = defaultsOf(VERSE_PARAMETERS)
 
 /** The parameters the facts below cover (the rest each make a fact of their own). */
 const COVERED = new Set([
@@ -77,7 +77,7 @@ export function entryFacts(entry: HistoryEntry, presetName: (id: string) => stri
 /**
  * The line beside each search's name (by id): its database, then the facts that differ between it and the
  * other searches of the same name (a fact that one has and another has not differs too: a parameter at
- * ProSE's default is not in the record). A search whose name is its own, or that has no record, gets its
+ * VerSE's default is not in the record). A search whose name is its own, or that has no record, gets its
  * database only (or nothing).
  */
 export function distinguishing(entries: HistoryEntry[], presetName?: (id: string) => string | null): Map<string, Fact[]> {

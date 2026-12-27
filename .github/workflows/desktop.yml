@@ -1,16 +1,16 @@
-# The ProSE desktop app on Linux (x64, arm64), macOS (arm64) and Windows (x64): the pinned OpenMS
+# The VerSE desktop app on Linux (x64, arm64), macOS (arm64) and Windows (x64): the pinned OpenMS
 # (native/OPENMS_COMMIT) built and bundled, the app's unit tests and packages.
 # - linux (x64 and arm64, a matrix): the .deb and the AppImage, and the AppImage's smoke test (the example with
 #   PeptDeep through WebDriver).
-# - macos, windows: the .dmg and the NSIS installer, and their start test (start-test.sh: the bundled ProSE
-#   searches the example from the command line with PeptDeep, the packaged app starts, finds its ProSE and
-#   exits); the real_prose tests with the bundled tool.
-# - the GPU search of ProSE: CUDA on Linux x64 and Windows, Metal on macOS.
+# - macos, windows: the .dmg and the NSIS installer, and their start test (start-test.sh: the bundled VerSE
+#   searches the example from the command line with PeptDeep, the packaged app starts, finds its VerSE and
+#   exits); the real_verse tests with the bundled tool.
+# - the GPU search of VerSE: CUDA on Linux x64 and Windows, Metal on macOS.
 # - shim: the shim's tests (cargo test) on macOS and Windows, which need no OpenMS, for quick answers.
 # A tag desktop-native-v* makes a draft release with the packages of the tested main run of the tagged
 # commit (a tag run builds nothing: it releases the packages that main's run built and tested).
 #
-# Caches (actions/cache), per platform: the bundled ProSE (src-tauri/resources/prose), keyed by the pin and
+# Caches (actions/cache), per platform: the bundled VerSE (src-tauri/resources/verse), keyed by the pin and
 # the scripts and licence files that make it (on Linux also the lock of GCC 13, the compiler),
 # so OpenMS is built only when one of them changes; vcpkg's binary cache, keyed by
 # the pin and the triplet (plus the hash of its content when saved), so a rebuild of OpenMS does not rebuild
@@ -54,13 +54,13 @@ jobs:
             triplet: x64-linux-dynamic
             # with the GPU search for NVIDIA cards (native/scripts/cuda-toolkit.sh); the arm64 package is without
             cuda: true
-            artifact: prose-desktop-linux
+            artifact: verse-desktop-linux
           - name: Linux (arm64, ubuntu-22.04-arm)
             runner: ubuntu-22.04-arm
             arch: arm64
             # OpenMS's overlay triplet (vcpkg-overlays/triplets), as its own arm64 CI: OpenBLAS for any ARMv8
             triplet: arm64-linux-dynamic
-            artifact: prose-desktop-linux-arm64
+            artifact: verse-desktop-linux-arm64
     runs-on: ${{ matrix.runner }}
     # the first run builds vcpkg's dependencies (Arrow, the AWS SDK, ONNX Runtime, ...) and OpenMS
     timeout-minutes: 360
@@ -85,13 +85,13 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
-      - name: Restore the bundled ProSE
+      - name: Restore the bundled VerSE
         id: bundle
         uses: actions/cache/restore@v6
         with:
-          path: src-tauri/resources/prose
+          path: src-tauri/resources/verse
           # (the lock of GCC 13: the compiler that builds OpenMS, and the runtime libraries the bundle carries)
-          key: prose-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
+          key: verse-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
 
       - name: System packages
         run: |
@@ -202,12 +202,12 @@ jobs:
             vcpkg-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
             vcpkg-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-
 
-      # The GPU search of ProSE for NVIDIA cards: the compiler and the static runtime from NVIDIA's redistributable
-      # archives (pinned), no driver. The runners have no GPU: what is tested here is that ProSE runs without one.
+      # The GPU search of VerSE for NVIDIA cards: the compiler and the static runtime from NVIDIA's redistributable
+      # archives (pinned), no driver. The runners have no GPU: what is tested here is that VerSE runs without one.
       - name: CUDA toolkit
         if: steps.bundle.outputs.cache-hit != 'true' && matrix.cuda
         run: |
-          options=$(PROSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
+          options=$(VERSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
           rm -rf "$RUNNER_TEMP/cuda-archives"
           # (nvcc otherwise takes the system's GCC, not the one that builds OpenMS)
           echo "OPENMS_CMAKE_ARGS=$options -DCMAKE_CUDA_HOST_COMPILER=$(command -v g++-13)" >> "$GITHUB_ENV"
@@ -265,7 +265,7 @@ jobs:
           path: vcpkg-assets
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
 
-      - name: Build OpenMS (libOpenMS and ProSE)
+      - name: Build OpenMS (libOpenMS and VerSE)
         if: steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
         id: openms
         env:
@@ -276,32 +276,32 @@ jobs:
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
-          OPENMS_TARGETS: OpenMS ProSE
+          OPENMS_TARGETS: OpenMS VerSE
         run: |
           [ ! -x "$RUNNER_TEMP/gas/as" ] || export COMPILER_PATH=$RUNNER_TEMP/gas PATH=$RUNNER_TEMP/gas:$PATH
           native/scripts/build-openms.sh openms openms/build
           df -h /
 
-      # bundle-prose.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into PROSE_DOTNET_CACHE
+      # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: dotnet-download
-          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-prose.sh') }}
+          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-verse.sh') }}
           restore-keys: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Bundle ProSE
+      - name: Bundle VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         env:
-          PROSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
-        run: native/scripts/bundle-prose.sh openms/build src-tauri/resources/prose
+          VERSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
+        run: native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
 
-      - name: Save the bundled ProSE
+      - name: Save the bundled VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: src-tauri/resources/prose
+          path: src-tauri/resources/verse
           key: ${{ steps.bundle.outputs.cache-primary-key }}
 
       # --- the app ----------------------------------------------------------------------------------------
@@ -321,23 +321,23 @@ jobs:
           npm ci
           command -v tauri-driver || cargo install tauri-driver --locked
 
-      - name: The bundled ProSE
+      - name: The bundled VerSE
         run: |
-          cat src-tauri/resources/prose/build.json
-          # (the GPU search of this platform, written by bundle-prose.sh)
-          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
-          [ "$gpu" = ${{ matrix.cuda && 'cuda' || 'none' }} ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not '${{ matrix.cuda && 'cuda' || 'none' }}'"; exit 1; }
-          src-tauri/resources/prose/bin/ProSE --help 2>&1 | grep -m1 'Version:'
-          DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet --list-runtimes
-          du -sh src-tauri/resources/prose src-tauri/resources/prose/lib src-tauri/resources/prose/dotnet src-tauri/resources/prose/share
+          cat src-tauri/resources/verse/build.json
+          # (the GPU search of this platform, written by bundle-verse.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/verse/build.json").gpu || "none"')
+          [ "$gpu" = ${{ matrix.cuda && 'cuda' || 'none' }} ] || { echo "::error::The bundled VerSE has the GPU backend '$gpu', not '${{ matrix.cuda && 'cuda' || 'none' }}'"; exit 1; }
+          src-tauri/resources/verse/bin/VerSE --help 2>&1 | grep -m1 'Version:'
+          DOTNET_ROOT=src-tauri/resources/verse/dotnet src-tauri/resources/verse/dotnet/dotnet --list-runtimes
+          du -sh src-tauri/resources/verse src-tauri/resources/verse/lib src-tauri/resources/verse/dotnet src-tauri/resources/verse/share
 
       - name: Unit tests (svelte-check, vitest)
         run: |
           npm run check
           npm test
 
-      # Every QPX view ProSE writes passes bigbio/qpx's own validator: the reader's fixtures (made with the pin) and a
-      # search of the example by the ProSE just built, as the app runs it.
+      # Every QPX view VerSE writes passes bigbio/qpx's own validator: the reader's fixtures (made with the pin) and a
+      # search of the example by the VerSE just built, as the app runs it.
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -346,11 +346,11 @@ jobs:
           python -m venv "$RUNNER_TEMP/qpx"
           "$RUNNER_TEMP/qpx/bin/pip" install --quiet "qpx @ git+https://github.com/bigbio/qpx@0dd22d2f2bcba3cd82fee745dc3559b328a95875"
           # (the example as the app bundles it: src-tauri/resources/{example,fasta})
-          OUT="$RUNNER_TEMP/qpx-example" node scripts/results-fixture-native.mjs example src-tauri/resources/prose/bin/ProSE
+          OUT="$RUNNER_TEMP/qpx-example" node scripts/results-fixture-native.mjs example src-tauri/resources/verse/bin/VerSE
           "$RUNNER_TEMP/qpx/bin/python" -I scripts/qpx-validate.py src/lib/results/fixtures/*/qpx "$RUNNER_TEMP/qpx-example/qpx"
 
       # A small public Thermo .raw file (MS1 only, 2.9 MB; the openms-thermo-bridge tests' sample, at a pinned commit):
-      # real_prose reads it with the bundled ProSE on the bundled .NET runtime (bundle-prose.sh, tool.rs
+      # real_verse reads it with the bundled VerSE on the bundled .NET runtime (bundle-verse.sh, tool.rs
       # bundled_dotnet) and checks with the .NET host's trace that the runner's own .NET was not the one used.
       - name: A Thermo .raw file for the tests
         shell: bash
@@ -359,13 +359,13 @@ jobs:
           curl -fsSL --retry 3 -o "$raw" https://raw.githubusercontent.com/HegemanLab/small-thermo-raw-file-examples/cfac6a25b44913273dd458d5f5db9b20b0c1107d/ginkgotoxin-ms-positive.raw
           sum=a607a6cbac5c631473e0661c6fc74ef8185761858b4143a95052747b28c50b9a
           echo "$sum  $raw" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
-          echo "PROSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
+          echo "VERSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
 
-      - name: Unit tests (cargo test, with the bundled ProSE)
+      - name: Unit tests (cargo test, with the bundled VerSE)
         working-directory: src-tauri
         env:
-          PROSE_BIN: ${{ github.workspace }}/src-tauri/resources/prose/bin/ProSE
-          PROSE_EXAMPLE_DIR: ${{ github.workspace }}/src-tauri/resources/example
+          VERSE_BIN: ${{ github.workspace }}/src-tauri/resources/verse/bin/VerSE
+          VERSE_EXAMPLE_DIR: ${{ github.workspace }}/src-tauri/resources/example
         run: cargo test --locked
 
       - name: Packages (.deb, AppImage)
@@ -388,18 +388,18 @@ jobs:
             for f in src-tauri/target/release/bundle/appimage/*.AppImage src-tauri/target/release/bundle/deb/*.deb; do
               if [ -f "$f" ]; then echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"; fi
             done
-            if [ -f src-tauri/resources/prose/build.json ]; then
-              echo "| (bundled ProSE, unpacked) | $(du -sh src-tauri/resources/prose | cut -f1) |"
+            if [ -f src-tauri/resources/verse/build.json ]; then
+              echo "| (bundled VerSE, unpacked) | $(du -sh src-tauri/resources/verse | cut -f1) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # ProSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
-      - name: ProSE for the command line
-        run: tar -C src-tauri/resources -czf prose-cli.tar.gz prose
+      # VerSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
+      - name: VerSE for the command line
+        run: tar -C src-tauri/resources -czf verse-cli.tar.gz verse
       - uses: actions/upload-artifact@v7
         with:
-          name: prose-cli-linux-${{ matrix.arch }}
-          path: prose-cli.tar.gz
+          name: verse-cli-linux-${{ matrix.arch }}
+          path: verse-cli.tar.gz
           if-no-files-found: error
           retention-days: 14
 
@@ -444,7 +444,7 @@ jobs:
           # (its own: the debug test build; the long jobs' cache holds their release build)
           shared-key: desktop-shim
 
-      - name: cargo test (examples/fake_prose.rs stands in for ProSE)
+      - name: cargo test (examples/fake_verse.rs stands in for VerSE)
         working-directory: src-tauri
         run: |
           cargo test --locked --no-fail-fast
@@ -486,12 +486,12 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
-      - name: Restore the bundled ProSE
+      - name: Restore the bundled VerSE
         id: bundle
         uses: actions/cache/restore@v6
         with:
-          path: src-tauri/resources/prose
-          key: prose-bundle-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          path: src-tauri/resources/verse
+          key: verse-bundle-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
 
       # --- OpenMS (only without a bundle in the cache) ------------------------------------------------
       - name: Build tools for OpenMS
@@ -603,7 +603,7 @@ jobs:
           path: vcpkg-assets
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
 
-      - name: Build OpenMS (libOpenMS and ProSE)
+      - name: Build OpenMS (libOpenMS and VerSE)
         if: steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
         id: openms
         env:
@@ -612,7 +612,7 @@ jobs:
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
-          OPENMS_TARGETS: OpenMS ProSE
+          OPENMS_TARGETS: OpenMS VerSE
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -632,26 +632,26 @@ jobs:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
 
-      # bundle-prose.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into PROSE_DOTNET_CACHE
+      # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: dotnet-download
-          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-prose.sh') }}
+          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-verse.sh') }}
           restore-keys: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Bundle ProSE
+      - name: Bundle VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         env:
-          PROSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
-        run: native/scripts/bundle-prose.sh openms/build src-tauri/resources/prose
+          VERSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
+        run: native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
 
-      - name: Save the bundled ProSE
+      - name: Save the bundled VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: src-tauri/resources/prose
+          path: src-tauri/resources/verse
           key: ${{ steps.bundle.outputs.cache-primary-key }}
 
       # the build machine's OpenMS (its share/OpenMS, models and tool registry are compiled into the bundle
@@ -675,18 +675,18 @@ jobs:
 
       - run: npm ci
 
-      - name: The bundled ProSE
+      - name: The bundled VerSE
         run: |
-          cat src-tauri/resources/prose/build.json
-          # (the GPU search of this platform, written by bundle-prose.sh)
-          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
-          [ "$gpu" = metal ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not 'metal'"; exit 1; }
-          src-tauri/resources/prose/bin/ProSE --help 2>&1 | grep -m1 'Version:'
-          DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet --list-runtimes
-          du -sh src-tauri/resources/prose src-tauri/resources/prose/lib src-tauri/resources/prose/dotnet src-tauri/resources/prose/share
+          cat src-tauri/resources/verse/build.json
+          # (the GPU search of this platform, written by bundle-verse.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/verse/build.json").gpu || "none"')
+          [ "$gpu" = metal ] || { echo "::error::The bundled VerSE has the GPU backend '$gpu', not 'metal'"; exit 1; }
+          src-tauri/resources/verse/bin/VerSE --help 2>&1 | grep -m1 'Version:'
+          DOTNET_ROOT=src-tauri/resources/verse/dotnet src-tauri/resources/verse/dotnet/dotnet --list-runtimes
+          du -sh src-tauri/resources/verse src-tauri/resources/verse/lib src-tauri/resources/verse/dotnet src-tauri/resources/verse/share
 
       # A small public Thermo .raw file (MS1 only, 2.9 MB; the openms-thermo-bridge tests' sample, at a pinned commit):
-      # real_prose reads it with the bundled ProSE on the bundled .NET runtime (bundle-prose.sh, tool.rs
+      # real_verse reads it with the bundled VerSE on the bundled .NET runtime (bundle-verse.sh, tool.rs
       # bundled_dotnet) and checks with the .NET host's trace that the runner's own .NET was not the one used.
       - name: A Thermo .raw file for the tests
         shell: bash
@@ -695,14 +695,14 @@ jobs:
           curl -fsSL --retry 3 -o "$raw" https://raw.githubusercontent.com/HegemanLab/small-thermo-raw-file-examples/cfac6a25b44913273dd458d5f5db9b20b0c1107d/ginkgotoxin-ms-positive.raw
           sum=a607a6cbac5c631473e0661c6fc74ef8185761858b4143a95052747b28c50b9a
           echo "$sum  $raw" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
-          echo "PROSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
+          echo "VERSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
 
-      - name: The shim with the bundled ProSE (real_prose)
+      - name: The shim with the bundled VerSE (real_verse)
         working-directory: src-tauri
         env:
-          PROSE_BIN: ${{ github.workspace }}/src-tauri/resources/prose/bin/ProSE
-          PROSE_EXAMPLE_DIR: ${{ github.workspace }}/src-tauri/resources/example
-        run: cargo test --locked --test real_prose -- --nocapture --test-threads 1
+          VERSE_BIN: ${{ github.workspace }}/src-tauri/resources/verse/bin/VerSE
+          VERSE_EXAMPLE_DIR: ${{ github.workspace }}/src-tauri/resources/example
+        run: cargo test --locked --test real_verse -- --nocapture --test-threads 1
 
       - name: Packages (.app, .dmg)
         run: native/scripts/package-macos.sh
@@ -721,30 +721,30 @@ jobs:
             for f in src-tauri/target/release/bundle/dmg/*.dmg; do
               if [ -f "$f" ]; then echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"; fi
             done
-            if [ -f src-tauri/resources/prose/build.json ]; then
-              echo "| (bundled ProSE, unpacked) | $(du -sh src-tauri/resources/prose | cut -f1) |"
+            if [ -f src-tauri/resources/verse/build.json ]; then
+              echo "| (bundled VerSE, unpacked) | $(du -sh src-tauri/resources/verse | cut -f1) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # ProSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
-      - name: ProSE for the command line
-        run: tar -C src-tauri/resources -czf prose-cli.tar.gz prose
+      # VerSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
+      - name: VerSE for the command line
+        run: tar -C src-tauri/resources -czf verse-cli.tar.gz verse
       - uses: actions/upload-artifact@v7
         with:
-          name: prose-cli-macos
-          path: prose-cli.tar.gz
+          name: verse-cli-macos
+          path: verse-cli.tar.gz
           if-no-files-found: error
           retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
-          name: prose-desktop-macos
+          name: verse-desktop-macos
           path: src-tauri/target/release/bundle/dmg/*.dmg
           if-no-files-found: error
           retention-days: 14
 
   # Windows x64 with MSVC (Visual Studio's developer environment) and vcpkg's x64-windows-static-md-release, as
-  # OpenMS's own CI: the dependencies are static, so ProSE's closure is OpenMS's DLLs and the Visual C++ runtime.
+  # OpenMS's own CI: the dependencies are static, so VerSE's closure is OpenMS's DLLs and the Visual C++ runtime.
   windows:
     name: Windows (x64, windows-2022)
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
@@ -780,12 +780,12 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
-      - name: Restore the bundled ProSE
+      - name: Restore the bundled VerSE
         id: bundle
         uses: actions/cache/restore@v6
         with:
-          path: src-tauri/resources/prose
-          key: prose-bundle-v1-windows-2022-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/bundle_closure.py', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**') }}
+          path: src-tauri/resources/verse
+          key: verse-bundle-v1-windows-2022-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**') }}
 
       # cl, the Windows SDK and VCToolsRedistDir (the Visual C++ runtime the bundle takes) for every step below
       - uses: ilammy/msvc-dev-cmd@v1
@@ -857,11 +857,11 @@ jobs:
             ccache-v1-windows-2022-${{ steps.pin.outputs.commit }}-
             ccache-v1-windows-2022-
 
-      # (the GPU search of ProSE for NVIDIA cards: as in the Linux job)
+      # (the GPU search of VerSE for NVIDIA cards: as in the Linux job)
       - name: CUDA toolkit
         if: steps.bundle.outputs.cache-hit != 'true'
         run: |
-          options=$(PROSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
+          options=$(VERSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
           rm -rf "$RUNNER_TEMP/cuda-archives"
           echo "CUDA_CMAKE_ARGS=$options" >> "$GITHUB_ENV"
 
@@ -917,7 +917,7 @@ jobs:
           path: vcpkg-assets
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
 
-      - name: Build OpenMS (libOpenMS and ProSE)
+      - name: Build OpenMS (libOpenMS and VerSE)
         if: steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
         id: openms
         env:
@@ -930,7 +930,7 @@ jobs:
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
           # (the static ONNX Runtime's CMake config imports nlohmann_json: OpenMS takes vcpkg's too, as its CI)
           OPENMS_CMAKE_ARGS: -DMT_REQUIRE_OPENMP=ON -DUSE_EXTERNAL_JSON=ON -DVCPKG_MANIFEST_FEATURES=onnxruntime;nlohmann-json ${{ env.CUDA_CMAKE_ARGS }}
-          OPENMS_TARGETS: OpenMS ProSE
+          OPENMS_TARGETS: OpenMS VerSE
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
           CCACHE_DIR: ${{ github.workspace }}/.ccache
@@ -948,26 +948,26 @@ jobs:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
 
-      # bundle-prose.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into PROSE_DOTNET_CACHE
+      # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache@v6
         with:
           path: dotnet-download
-          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-prose.sh') }}
+          key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-verse.sh') }}
           restore-keys: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-
 
-      - name: Bundle ProSE
+      - name: Bundle VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         env:
-          PROSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
-        run: native/scripts/bundle-prose.sh openms/build src-tauri/resources/prose
+          VERSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
+        run: native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
 
-      - name: Save the bundled ProSE
+      - name: Save the bundled VerSE
         if: steps.bundle.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6
         with:
-          path: src-tauri/resources/prose
+          path: src-tauri/resources/verse
           key: ${{ steps.bundle.outputs.cache-primary-key }}
 
       - name: Remove the OpenMS build
@@ -989,19 +989,19 @@ jobs:
 
       - run: npm ci
 
-      - name: The bundled ProSE
+      - name: The bundled VerSE
         run: |
-          cat src-tauri/resources/prose/build.json
-          # (the GPU search of this platform, written by bundle-prose.sh)
-          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
-          [ "$gpu" = cuda ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not 'cuda'"; exit 1; }
-          src-tauri/resources/prose/bin/ProSE.exe --help 2>&1 | grep -m1 'Version:'
-          DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet.exe --list-runtimes
-          ls src-tauri/resources/prose/bin
-          du -sh src-tauri/resources/prose src-tauri/resources/prose/bin src-tauri/resources/prose/dotnet src-tauri/resources/prose/share
+          cat src-tauri/resources/verse/build.json
+          # (the GPU search of this platform, written by bundle-verse.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/verse/build.json").gpu || "none"')
+          [ "$gpu" = cuda ] || { echo "::error::The bundled VerSE has the GPU backend '$gpu', not 'cuda'"; exit 1; }
+          src-tauri/resources/verse/bin/VerSE.exe --help 2>&1 | grep -m1 'Version:'
+          DOTNET_ROOT=src-tauri/resources/verse/dotnet src-tauri/resources/verse/dotnet/dotnet.exe --list-runtimes
+          ls src-tauri/resources/verse/bin
+          du -sh src-tauri/resources/verse src-tauri/resources/verse/bin src-tauri/resources/verse/dotnet src-tauri/resources/verse/share
 
       # A small public Thermo .raw file (MS1 only, 2.9 MB; the openms-thermo-bridge tests' sample, at a pinned commit):
-      # real_prose reads it with the bundled ProSE on the bundled .NET runtime (bundle-prose.sh, tool.rs
+      # real_verse reads it with the bundled VerSE on the bundled .NET runtime (bundle-verse.sh, tool.rs
       # bundled_dotnet) and checks with the .NET host's trace that the runner's own .NET was not the one used.
       - name: A Thermo .raw file for the tests
         shell: bash
@@ -1010,14 +1010,14 @@ jobs:
           curl -fsSL --retry 3 -o "$raw" https://raw.githubusercontent.com/HegemanLab/small-thermo-raw-file-examples/cfac6a25b44913273dd458d5f5db9b20b0c1107d/ginkgotoxin-ms-positive.raw
           sum=a607a6cbac5c631473e0661c6fc74ef8185761858b4143a95052747b28c50b9a
           echo "$sum  $raw" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
-          echo "PROSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
+          echo "VERSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
 
-      - name: The shim with the bundled ProSE (real_prose)
+      - name: The shim with the bundled VerSE (real_verse)
         working-directory: src-tauri
         env:
-          PROSE_BIN: ${{ github.workspace }}\src-tauri\resources\prose\bin\ProSE.exe
-          PROSE_EXAMPLE_DIR: ${{ github.workspace }}\src-tauri\resources\example
-        run: cargo test --locked --test real_prose -- --nocapture --test-threads 1
+          VERSE_BIN: ${{ github.workspace }}\src-tauri\resources\verse\bin\VerSE.exe
+          VERSE_EXAMPLE_DIR: ${{ github.workspace }}\src-tauri\resources\example
+        run: cargo test --locked --test real_verse -- --nocapture --test-threads 1
 
       - name: Package (NSIS installer)
         run: native/scripts/package-windows.sh
@@ -1036,22 +1036,25 @@ jobs:
             for f in src-tauri/target/release/bundle/nsis/*-setup.exe; do
               if [ -f "$f" ]; then echo "| $(basename "$f") | $(du -h "$f" | cut -f1) |"; fi
             done
-            if [ -f src-tauri/resources/prose/build.json ]; then
-              echo "| (bundled ProSE, unpacked) | $(du -sh src-tauri/resources/prose | cut -f1) |"
+            if [ -f src-tauri/resources/verse/build.json ]; then
+              echo "| (bundled VerSE, unpacked) | $(du -sh src-tauri/resources/verse | cut -f1) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
-      # ProSE for the command line: the bundle of the app
+      # VerSE for the command line: the bundle of the app (an artifact of one folder has its contents only, so the copy
+      # is a level deeper: the top folder is `verse`, as in the .tar.gz of the other platforms)
+      - name: VerSE for the command line
+        run: mkdir verse-cli && cp -r src-tauri/resources/verse verse-cli/
       - uses: actions/upload-artifact@v7
         with:
-          name: prose-cli-windows
-          path: src-tauri/resources/prose
+          name: verse-cli-windows
+          path: verse-cli
           if-no-files-found: error
           retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
-          name: prose-desktop-windows
+          name: verse-desktop-windows
           path: src-tauri/target/release/bundle/nsis/*-setup.exe
           if-no-files-found: error
           retention-days: 14
@@ -1100,8 +1103,8 @@ jobs:
           fi
           echo "packages of run $GITHUB_SERVER_URL/$GH_REPO/actions/runs/$run"
           for platform in linux linux-arm64 macos windows; do
-            if ! gh run download "$run" --name "prose-desktop-$platform" --dir "packages/$platform"; then
-              echo "::error::Run $run has no artifact prose-desktop-$platform (expired after 14 days?): re-run it with 'gh run rerun $run', then this job."
+            if ! gh run download "$run" --name "verse-desktop-$platform" --dir "packages/$platform"; then
+              echo "::error::Run $run has no artifact verse-desktop-$platform (expired after 14 days?): re-run it with 'gh run rerun $run', then this job."
               exit 1
             fi
           done
@@ -1111,7 +1114,7 @@ jobs:
             'macos *.dmg' 'windows *-setup.exe'; do
             read -r platform pattern <<<"$want"
             [ "$(find "packages/$platform" -type f -name "$pattern" | wc -l)" -eq 1 ] \
-              || { echo "::error::run $run's artifact prose-desktop-$platform does not hold exactly one $pattern package"; exit 1; }
+              || { echo "::error::run $run's artifact verse-desktop-$platform does not hold exactly one $pattern package"; exit 1; }
           done
       - name: Draft release
         env:
@@ -1120,17 +1123,17 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cat > notes.md <<'NOTES'
-          **macOS** 15 or later on Apple silicon (arm64): the .dmg. Drag ProSE to Applications, then, once, in
+          **macOS** 15 or later on Apple silicon (arm64): the .dmg. Drag VerSE to Applications, then, once, in
           Terminal:
 
-              xattr -dr com.apple.quarantine /Applications/ProSE.app
+              xattr -dr com.apple.quarantine /Applications/VerSE.app
 
           The app is not signed with a Developer ID nor notarized, so macOS refuses to open it until then
           (System Settings > Privacy & Security > "Open Anyway" also works after a first attempt).
 
           **Linux** x64 and arm64 (Ubuntu 22.04 or later, or another distribution with glibc 2.35 or later; arm64:
           for example a Raspberry Pi 5 with a 64-bit system, ARM servers and laptops): the AppImage runs as is, the
-          .deb (package `prose`) installs with apt; the file names say the architecture (x64: amd64;
+          .deb (package `verse-desktop`) installs with apt; the file names say the architecture (x64: amd64;
           arm64: aarch64 for the AppImage, arm64 for the .deb). The AppImage needs the system's OpenGL ES
           library, libGLESv2.so.2 (the .deb pulls it in with WebKitGTK). Desktop installations have it; without
           it the app exits at once (exit code 127, "Couldn't open libGLESv2.so.2"). Install it with
@@ -1142,8 +1145,7 @@ jobs:
           files of one name can be searched together only when they are on the drive of the app's data (usually
           C:); otherwise the app asks to rename one of them.
           NOTES
-          # the packages under the names Tauri gives them, with the version (ProSE_0.1.2_x64-setup.exe, ...);
-          # the web app links to the latest release's page
-          gh release create "$TAG" --draft --verify-tag --title "ProSE desktop (native) ${TAG#desktop-native-v}" \
+          # the packages under the names Tauri gives them, with the version (VerSE_0.1.2_x64-setup.exe, ...)
+          gh release create "$TAG" --draft --verify-tag --title "VerSE desktop (native) ${TAG#desktop-native-v}" \
             --notes-file notes.md \
             $(find packages -type f \( -name '*.AppImage' -o -name '*.deb' -o -name '*.dmg' -o -name '*-setup.exe' \))

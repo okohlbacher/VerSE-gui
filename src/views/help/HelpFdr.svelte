@@ -10,7 +10,7 @@
   <h2 id="fdr-h">Decoys and the false discovery rate</h2>
   <p>
     Almost every searched spectrum gets a best-scoring candidate, even a spectrum of noise or of a peptide that is not in the
-    database. To tell how many of the matches are wrong, ProSE also searches <em>decoys</em>: artificial sequences (the proteins
+    database. To tell how many of the matches are wrong, VerSE also searches <em>decoys</em>: artificial sequences (the proteins
     reversed or shuffled) built to model wrong matches. The method assumes that a wrong match is about as likely to land on a
     decoy as on a real (target) sequence, so the decoys above a score cutoff estimate the wrong targets above it.
   </p>
@@ -29,8 +29,8 @@
     </svg>
     <figcaption>
       FDR above the cutoff ≈ decoy matches ÷ target matches above it. With Percolator (the default) the estimate adds one to the
-      decoys, so a short list cannot reach a low FDR; without rescoring ProSE uses decoys ÷ targets, and 1 ÷ targets where no
-      PSM matched a decoy. ProSE chooses the cutoff that gives the FDR you set (e.g. 1 %).
+      decoys, so a short list cannot reach a low FDR; without rescoring VerSE uses decoys ÷ targets, and 1 ÷ targets where no
+      PSM matched a decoy. VerSE chooses the cutoff that gives the FDR you set (e.g. 1 %).
     </figcaption>
   </figure>
 
@@ -58,7 +58,7 @@
 
   <h3 id="fdr-scope">What the FDR is computed over</h3>
   <p>
-    ProSE estimates the PSM FDR per input file: with Percolator from its q-values, without it separately for the PSMs scored
+    VerSE estimates the PSM FDR per input file: with Percolator from its q-values, without it separately for the PSMs scored
     with different numbers of fragment charges (FDR:PSM_groups). It estimates the protein FDR once over all files of the
     search. The line under the design table of New search says
     this for your search. So search the files of one experiment (its fractions and replicates) together: separate searches each
@@ -70,7 +70,7 @@
   <h3 id="fdr-none">When there is no FDR</h3>
   <p>
     A search with Decoys set to “None (no FDR)” has no FDR at all. A file marked “no FDR” in Overview › Files had its PSM FDR not
-    applied (a result of an earlier ProSE can show this for a file in which no PSM matched a decoy; the current ProSE applies a
+    applied (a result of an earlier ProSE can show this for a file in which no PSM matched a decoy; the current VerSE applies a
     conservative estimate there). Such PSMs are not FDR-controlled: do not report them as such. With very few PSMs (a few
     hundred) the estimate is coarse, because each additional decoy changes it substantially.
   </p>

@@ -5,7 +5,7 @@
 //
 //   node scripts/unimod-table.mjs <OpenMS checkout of the pin>
 //
-// No output of ProSE has the masses of the modifications (docs/parity.md, peptides.modMass).
+// No output of VerSE has the masses of the modifications (docs/parity.md, peptides.modMass).
 
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'

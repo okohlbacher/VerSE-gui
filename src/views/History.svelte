@@ -3,7 +3,7 @@
   import CommandLine from '$lib/components/results/CommandLine.svelte'
   // History: the searches kept on this computer, each a folder of a searches folder (the tool's outputs and a
   // record of the settings and the design; the mzML files stay where they are). Open, rename and delete;
-  // "Import results archive (.prose)…" unpacks a .prose file into History (a setup, .prose-setup.json, is opened from
+  // "Import results archive (.verse)…" unpacks a .verse file into History (a setup, .verse-setup.json, is opened from
   // File › Open Setup or New search). It stays usable while a search runs, and reads the
   // list again when it is shown. Beside each name: the search's database and, for searches of the same name,
   // what tells them apart (history/details.ts). A folder that is no search (no record, or a name that is not one
@@ -162,12 +162,12 @@
         size="sm"
         disabled={busy !== null}
         onclick={openQpx}
-        title="Open the QPX output of a ProSE run outside the app (-out_qpx <folder> -qpx_extended -keep_decoys), e.g. from a cluster"
+        title="Open the QPX output of a VerSE (or ProSE) run outside the app (-out_qpx <folder> -qpx_extended -keep_decoys), e.g. from a cluster"
         data-testid="open-qpx">
         {busy === 'qpx' ? 'Opening folder…' : 'Open QPX folder…'}
       </Button>
       <Button variant="outline" size="sm" disabled={busy !== null} onclick={openFile} data-testid="import-archive">
-        {busy === 'archive' ? (imported === null ? 'Importing…' : `Importing… ${Math.floor(imported * 100)} %`) : 'Import results archive (.prose)…'}
+        {busy === 'archive' ? (imported === null ? 'Importing…' : `Importing… ${Math.floor(imported * 100)} %`) : 'Import results archive (.verse)…'}
       </Button>
     </div>
   </div>

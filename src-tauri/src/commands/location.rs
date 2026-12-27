@@ -11,7 +11,7 @@ pub async fn searches_location(app: AppHandle) -> Result<location::Location, Str
 
 /// The title of the folder dialog of the searches folder: what the folder is for.
 pub const SEARCHES_DIALOG_TITLE: &str =
-    "Choose a folder for ProSE's searches (an empty one, or one with ProSE's searches)";
+    "Choose a folder for VerSE's searches (an empty one, or one with VerSE's searches)";
 
 /// The system's folder dialog (in Rust: the page never names a path), then the folder chosen for new searches and
 /// opened results archives, checked (`location::check_folder`) and kept. -> the new location, or null if cancelled.

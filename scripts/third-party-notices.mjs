@@ -4,7 +4,7 @@
 //   node scripts/third-party-notices.mjs
 //
 // - THIRD-PARTY-NOTICES.txt: the app's own licence, then the licences of
-//   - the Rust crates linked into the app: the normal dependencies of prose-desktop for this platform
+//   - the Rust crates linked into the app: the normal dependencies of verse-desktop for this platform
 //     (`cargo metadata --filter-platform`), with the licence files each crate ships;
 //   - the JavaScript packages bundled into the front end: those its code and CSS import (src/, not the
 //     tests), and their dependencies, with the licence files each package ships;
@@ -12,11 +12,11 @@
 //     (src/assets/fonts, their OFL texts);
 //   - the OpenMS logo of the top bar (src/assets/logo, the OpenMS Assets licence);
 //   identical licence texts are written once, after the list of what they cover.
-// - copyright: the app's licence in Debian's machine-readable format, the .deb's /usr/share/doc/prose/copyright
+// - copyright: the app's licence in Debian's machine-readable format, the .deb's /usr/share/doc/verse-desktop/copyright
 //   (tauri.conf.json, bundle.linux.deb.files).
 //
-// The ProSE tool's own libraries and data come with their licences in resources/prose/share/OpenMS/LICENSES and
-// the PeptDeep models' in resources/prose/share/OpenMS/models (native/scripts/bundle-prose.sh). No dependency:
+// The VerSE tool's own libraries and data come with their licences in resources/verse/share/OpenMS/LICENSES and
+// the PeptDeep models' in resources/verse/share/OpenMS/models (native/scripts/bundle-verse.sh). No dependency:
 // Node and cargo.
 
 import { execFileSync } from 'node:child_process'
@@ -223,18 +223,18 @@ const unlicensed = [...rust, ...js].filter((i) => i.files.length === 0 && !/MIT|
 if (unlicensed.length > 0) throw new Error(`no licence known for ${unlicensed.map((i) => i.name).join(', ')}`)
 
 const notices = [
-  'ProSE desktop: third-party notices',
+  'VerSE desktop: third-party notices',
   '',
-  'ProSE desktop is released under the licence below. It bundles the software listed after it, under their licences.',
-  'The ProSE tool and its libraries (resources/prose) come with their licences in resources/prose/share/OpenMS/LICENSES,',
-  "the PeptDeep models with AlphaPeptDeep's in resources/prose/share/OpenMS/models.",
-  'The example (resources/example) is OpenMS example data under the licence of ProSE desktop below: the run',
+  'VerSE desktop is released under the licence below. It bundles the software listed after it, under their licences.',
+  'The VerSE tool and its libraries (resources/verse) come with their licences in resources/verse/share/OpenMS/LICENSES,',
+  "the PeptDeep models with AlphaPeptDeep's in resources/verse/share/OpenMS/models.",
+  'The example (resources/example) is OpenMS example data under the licence of VerSE desktop below: the run',
   'Ecoli_MS2_small.mzML of share/OpenMS/examples/ID, and the E. coli K-12 proteins (TaxID 83333) of',
   'share/OpenMS/examples/TOPPAS/data/Identification/target_decoy_Ecoli_K12_TaxID_83333.proteomes.fasta without its decoys.',
   'OpenMS logo © OpenMS Inc., used with permission (the OpenMS Assets License, at the end).',
   '',
   RULE,
-  'ProSE desktop',
+  'VerSE desktop',
   RULE,
   '',
   licence,
@@ -247,11 +247,11 @@ const notices = [
 
 const debian = [
   'Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/',
-  'Upstream-Name: ProSE',
-  'Source: https://github.com/timosachsenberg/prose-gui',
-  'Comment: The software bundled with ProSE and its licences: /usr/lib/ProSE/resources/notices/THIRD-PARTY-NOTICES.txt',
-  ' (the Rust crates, JavaScript packages, fonts and OpenMS logo of the app), /usr/lib/ProSE/resources/prose/share/OpenMS/LICENSES',
-  ' (the ProSE tool and its libraries) and /usr/lib/ProSE/resources/prose/share/OpenMS/models (the PeptDeep models).',
+  'Upstream-Name: VerSE',
+  'Source: https://github.com/okohlbacher/VerSE-gui',
+  'Comment: The software bundled with VerSE and its licences: /usr/lib/VerSE/resources/notices/THIRD-PARTY-NOTICES.txt',
+  ' (the Rust crates, JavaScript packages, fonts and OpenMS logo of the app), /usr/lib/VerSE/resources/verse/share/OpenMS/LICENSES',
+  ' (the VerSE tool and its libraries) and /usr/lib/VerSE/resources/verse/share/OpenMS/models (the PeptDeep models).',
   '',
   'Files: *',
   'Copyright: OpenMS Inc. -- Eberhard Karls University Tuebingen, ETH Zurich, and Freie Universitaet Berlin 2002-present',

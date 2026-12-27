@@ -1,15 +1,15 @@
 import { describe, expect, test } from 'vitest'
 import { checkFiles, parseSetup, proteomeOf, serializeSetup, SETUP_SCHEMA, setupName, SetupError, type SearchSetup } from './setup'
 
-// The setup file (`.prose-setup.json`) without the app: written and read back, its schema checked, and the files
+// The setup file (`.verse-setup.json`) without the app: written and read back, its schema checked, and the files
 // that are gone or changed since it was saved.
 
 const setup = (): SearchSetup => ({
-  format: 'prose-setup',
+  format: 'verse-setup',
   schema: SETUP_SCHEMA,
   savedAt: '2026-10-30T10:00:00.000Z',
   appVersion: '0.1.4',
-  proseVersion: '3.7.0',
+  verseVersion: '3.7.0',
   name: 'exp',
   inputs: [
     { path: '/data/a.mzML', name: 'a.mzML', size: 1000, condition: 'ctrl', replicate: 1 },
@@ -67,16 +67,23 @@ describe('setup files', () => {
 
   test('the schema is checked: a newer one is refused, not guessed at; other files are no setups', () => {
     const newer = { ...setup(), schema: SETUP_SCHEMA + 1 }
-    expect(() => parseSetup(JSON.stringify(newer))).toThrow(/saved by a newer ProSE \(setup schema 2; this app reads up to 1, saved by app 0\.1\.4\)/)
+    expect(() => parseSetup(JSON.stringify(newer))).toThrow(/saved by a newer VerSE \(setup schema 2; this app reads up to 1, saved by app 0\.1\.4\)/)
     expect(() => parseSetup(JSON.stringify({ ...setup(), schema: 'one' }))).toThrow(/no valid schema version/)
-    expect(() => parseSetup(JSON.stringify({ ...setup(), format: 'other' }))).toThrow(/not a ProSE setup file/)
+    expect(() => parseSetup(JSON.stringify({ ...setup(), format: 'other' }))).toThrow(/not a VerSE setup file/)
     expect(() => parseSetup('{ not json')).toThrow(SetupError)
     expect(() => parseSetup(JSON.stringify({ ...setup(), inputs: [{ name: 'a.mzML' }] }))).toThrow(/Input 1 of the setup file has no path/)
     expect(() => parseSetup(JSON.stringify({ ...setup(), inputs: undefined }))).toThrow(/no list of inputs/)
   })
 
+  test('a setup of the ProSE app is read as one of this app', () => {
+    const { verseVersion, ...rest } = setup()
+    const old = { ...rest, format: 'prose-setup', proseVersion: verseVersion }
+    expect(JSON.parse(serializeSetup(parseSetup(JSON.stringify(old))))).toEqual(JSON.parse(serializeSetup(setup())))
+    expect(setupName('/a/b/exp 1.prose-setup.json')).toBe('exp 1')
+  })
+
   test('fields left out take their defaults, and broken view state is dropped', () => {
-    const back = parseSetup(JSON.stringify({ format: 'prose-setup', schema: 1, inputs: [{ path: '/x/run.mzML' }], ui: { view: 'nowhere', results: { tab: 'psms' } } }))
+    const back = parseSetup(JSON.stringify({ format: 'verse-setup', schema: 1, inputs: [{ path: '/x/run.mzML' }], ui: { view: 'nowhere', results: { tab: 'psms' } } }))
     expect(back.inputs).toEqual([{ path: '/x/run.mzML', name: 'run.mzML', size: 0 }])
     expect(back.database).toBeNull()
     expect(back.ui).toEqual({ view: 'search', showSettings: false, advanced: false, results: null })
@@ -101,9 +108,9 @@ describe('setup files', () => {
   })
 
   test('names: the setup from its file, the proteome from a downloaded FASTA', () => {
-    expect(setupName('/a/b/exp 1.prose-setup.json')).toBe('exp 1')
-    expect(setupName('C:\\data\\Exp.PROSE-SETUP.JSON')).toBe('Exp')
-    expect(setupName('/a/exp.prose-setup.json')).toBe('exp')
+    expect(setupName('/a/b/exp 1.verse-setup.json')).toBe('exp 1')
+    expect(setupName('C:\\data\\Exp.VERSE-SETUP.JSON')).toBe('Exp')
+    expect(setupName('/a/exp.verse-setup.json')).toBe('exp')
     expect(setupName('exp.json')).toBe('exp')
     expect(proteomeOf('UP000005640.fasta')).toBe('UP000005640')
     expect(proteomeOf('UP000005640_reviewed.fasta')).toBe('UP000005640')

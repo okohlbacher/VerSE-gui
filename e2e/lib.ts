@@ -7,8 +7,8 @@ import { fileURLToPath } from 'node:url'
 
 /** The example's run and FASTA, as the app bundles them (src-tauri/resources/example). */
 /**
- * The PSMs ProSE finds in the example (two copies of one run) at its settings (2 % PSM FDR): a property of the engine at
- * native/OPENMS_COMMIT (0331f7ef), to update with the pin. Percolator can model neither copy on its own, so ProSE
+ * The PSMs VerSE finds in the example (two copies of one run) at its settings (2 % PSM FDR): a property of the engine at
+ * native/OPENMS_COMMIT (0331f7ef), to update with the pin. Percolator can model neither copy on its own, so VerSE
  * rescores them together since OpenMS #11227: 58 and 59 PSMs, each with its file's q-value of 1/58 and 1/59.
  */
 export const EXAMPLE_PSMS = '117'
@@ -24,7 +24,7 @@ export function dataHome(): string {
 }
 
 /** The folder of the app's searches, `appDataDir()/searches`. */
-export const searchesDir = () => join(dataHome(), 'org.openms.prose.desktop', 'searches')
+export const searchesDir = () => join(dataHome(), 'org.openms.verse.desktop', 'searches')
 
 /** The folders of the searches dir: finished (`<id>`) and running (`<id>.partial`). */
 export function searchFolders(): { finished: string[]; partial: string[] } {
@@ -56,8 +56,8 @@ export function findProcesses(needle: string, comm?: string): Proc[] {
   return found
 }
 
-/** ProSE processes working in the spec's data folder (the tool's command line names the search folder). */
-export const proseProcesses = () => findProcesses(dataHome(), 'ProSE')
+/** VerSE processes working in the spec's data folder (the tool's command line names the search folder). */
+export const verseProcesses = () => findProcesses(dataHome(), 'VerSE')
 
 /** The app processes (the debug build) of the spec's data folder: found by the XDG_DATA_HOME of their environment. */
 export function appProcesses(): Proc[] {
@@ -65,10 +65,10 @@ export function appProcesses(): Proc[] {
   for (const entry of readdirSync('/proc')) {
     if (!/^\d+$/.test(entry)) continue
     try {
-      if (readFileSync(`/proc/${entry}/comm`, 'utf8').trim() !== 'prose-desktop') continue
+      if (readFileSync(`/proc/${entry}/comm`, 'utf8').trim() !== 'verse-desktop') continue
       const env = readFileSync(`/proc/${entry}/environ`, 'utf8').split('\0')
       if (env.includes(`XDG_DATA_HOME=${dataHome()}`)) {
-        found.push({ pid: Number(entry), comm: 'prose-desktop', cmdline: readFileSync(`/proc/${entry}/cmdline`, 'utf8').split('\0').join(' ') })
+        found.push({ pid: Number(entry), comm: 'verse-desktop', cmdline: readFileSync(`/proc/${entry}/cmdline`, 'utf8').split('\0').join(' ') })
       }
     } catch {
       // ended meanwhile, or not ours to read
@@ -163,7 +163,7 @@ export async function waitForResults(timeout = 180000): Promise<string> {
  */
 export function closeWindowLikeAUser(appPid: number) {
   const tree = execFileSync('xwininfo', ['-root', '-tree']).toString()
-  const ids = [...tree.matchAll(/^\s+(0x[0-9a-f]+) "ProSE":/gm)].map((m) => m[1])
+  const ids = [...tree.matchAll(/^\s+(0x[0-9a-f]+) "VerSE":/gm)].map((m) => m[1])
   const window = ids.find((id) => {
     const pid = /_NET_WM_PID\(CARDINAL\) = (\d+)/.exec(execFileSync('xprop', ['-id', id, '_NET_WM_PID']).toString())?.[1]
     return Number(pid) === appPid

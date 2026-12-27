@@ -65,7 +65,7 @@
   const peptideTotal = $derived(view ? levelTotal(view.model, 'peptides', false) : 0)
   // the PSM FDR was requested but not applied to some file (no decoy PSM): its PSMs are not FDR-controlled
   const fdrNotice = $derived(view ? psmFdrNotice(view.result.outcome.summary) : null)
-  // what ProSE reported about the inputs' spectra (no MS2 spectra, profile spectra, charges outside the range)
+  // what VerSE reported about the inputs' spectra (no MS2 spectra, profile spectra, charges outside the range)
   const spectraNotices = $derived(view ? inputNoticeItems(view.result.outcome.summary) : [])
   const proteinTotal = $derived(view ? levelTotal(view.model, 'proteins', false) : 0)
 
@@ -248,8 +248,8 @@
 
 <svelte:window {onkeydown} />
 
-<!-- What the result says about itself, above the tabs on every tab: the History save, PSMs without an FDR, ProSE's
-     notes on the inputs' spectra, ProSE's warnings -->
+<!-- What the result says about itself, above the tabs on every tab: the History save, PSMs without an FDR, VerSE's
+     notes on the inputs' spectra, VerSE's warnings -->
 {#snippet notices()}
   {#if view}
     <SaveNotice id={view.result.id} />

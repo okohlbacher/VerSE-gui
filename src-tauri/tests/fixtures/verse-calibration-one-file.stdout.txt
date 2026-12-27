@@ -1,0 +1,44 @@
+[VerSE] [1/1] Searching /work/shimrun/r/1__DatabaseSuitability_1.mzML
+Generating peptides...
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 1495 repeated peptidoform occurrences.
+Sorting fragments...
+Creating DB with bucket_size 4096
+Fragment index built!
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Calibration: scoring 278 / 2789 spectra (top TIC)...
+[VerSE] Calibration: 70 PSMs used (top 50% by score)
+[VerSE]   Precursor signed: shift=-0.00 ppm
+[VerSE]   Precursor spread: -> 0.00 ppm (extreme bias, discarded)
+[VerSE]   Fragment tolerance:  20.00 -> 0.00 ppm
+[VerSE] Protein mapping from the fragment index: 912 sequences, 50 proteins.
+[VerSE] Ion priors (rich model, all peaks): trained on 444 + 451 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.01 s; 896 hits annotated in 0.00 s; peak lists 40033 peaks of 2789 spectra, 0.32 MiB.
+[VerSE] Closed search mode - per-file modification analysis skipped
+No protein groups inferred for /work/shimrun/r/1__DatabaseSuitability_1.mzML — not writing o7/qpx/1__DatabaseSuitability_1.pg.parquet. Protein inference requires 'FDR:protein' > 0 with decoys, or '-out_merged' with several inputs.
+
+[VerSE] ===================== Search Report =====================
+[VerSE] Input        : 1__DatabaseSuitability_1.mzML  (2789 MS2 spectra)
+[VerSE] Config       : Trypsin, 1 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5
+[VerSE]                fixed: Carbamidomethyl (C) | variable: Oxidation (M)
+[VerSE]                ions: b,y,+c/z+1 for ETD/ECD/EThcD/ETciD | calibration: on | mode: closed
+[VerSE] Database     : /work/shimrun/r/db.fasta  (165 target + 165 decoy proteins, decoys: generated)
+[VerSE] Fragment idx : 21569 peptides / 496430 fragments  (build 0.1 s)
+[VerSE] --------------------------- Results ---------------------------
+[VerSE] Matched      : 896 / 2789 spectra   (ID rate 32.1%)
+[VerSE] Peptides/prot: 896 unique peptides | 50 unique proteins
+[VerSE] Target/decoy : 895 target / 1 decoy PSMs  | PSM FDR <= 1.0%, achieved 0.11%
+[VerSE] Charges      : 2:896
+[VerSE] Missed clv   : 0:896
+[VerSE] HyperScore   : min 12.2  median 30.9  max 214.0
+[VerSE] --------------------- Tolerance estimate ---------------------
+[VerSE] Precursor    : median 0.00 ppm, MAD 0.00  -> recommend 1 ppm
+[VerSE] Fragment     : median 0.00 ppm, MAD 0.00  -> recommend 0 ppm
+[VerSE] ------------------------- Timing -----------------------------
+[VerSE] calib 0.0s | search 0.0s | fdr 0.0s | index(shared) 0.1s
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   QPX parquet     -> o7/qpx
+[VerSE] ==============================================================
+
+VerSE took 0.33 s (wall), 0.33 s (CPU), 0.02 s (system), 0.31 s (user); Peak Memory Usage: 87 MB.

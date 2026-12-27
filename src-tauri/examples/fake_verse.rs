@@ -1,8 +1,8 @@
-//! A stand-in for the ProSE tool in the shim's tests, as an executable: what `tests/fake-prose.sh` does,
+//! A stand-in for the VerSE tool in the shim's tests, as an executable: what `tests/fake-verse.sh` does,
 //! for Windows (where a shell script cannot be started as a program) and for any platform with
-//! `PROSE_FAKE_EXE=1` (`tests/common/mod.rs`). `cargo test` builds it (examples are built with the tests).
+//! `VERSE_FAKE_EXE=1` (`tests/common/mod.rs`). `cargo test` builds it (examples are built with the tests).
 //!
-//! It reads the same arguments, prints progress lines in ProSE's format and writes a few outputs. What
+//! It reads the same arguments, prints progress lines in VerSE's format and writes a few outputs. What
 //! it does is chosen by the stem of the first input (after the shim's "<n>__"):
 //!
 //!   hang      prints the first step, starts two child processes and waits for them
@@ -14,7 +14,7 @@
 //!   <other>   searches every input and exits 0
 //!
 //! Next to the -out_qpx folder it leaves argv.txt (one argument per line), inputs.txt (every -in path with
-//! the file it resolves to), prose.pid and, for hang and stubborn, children.pid; in it, a psm file per input
+//! the file it resolves to), verse.pid and, for hang and stubborn, children.pid; in it, a psm file per input
 //! (in runs/) and quantms.psm.parquet (stand-ins: not Parquet). `--help` and `--helphelp` (what `tool::probe` asks)
 //! print a version line; `--sleep` (the children)
 //! sleeps five minutes.
@@ -71,7 +71,7 @@ fn main() {
         exit(0);
     }
     if args.iter().any(|a| a == "--help" || a == "--helphelp") {
-        println!("ProSE -- a stand-in for the shim's tests");
+        println!("VerSE -- a stand-in for the shim's tests");
         println!("Version: 9.9.9 Oct 20 2026, 12:00:00");
         exit(0);
     }
@@ -96,7 +96,7 @@ fn main() {
     }
 
     let Some(qpx) = qpx else {
-        eprintln!("fake-prose: no -out_qpx");
+        eprintln!("fake-verse: no -out_qpx");
         exit(2);
     };
     let out = qpx.parent().unwrap_or(Path::new(".")).to_path_buf();
@@ -106,7 +106,7 @@ fn main() {
         args.iter().map(|a| format!("{a}\n")).collect::<String>(),
     )
     .unwrap();
-    fs::write(out.join("prose.pid"), format!("{}\n", std::process::id())).unwrap();
+    fs::write(out.join("verse.pid"), format!("{}\n", std::process::id())).unwrap();
     let mut resolved = String::new();
     for f in &inputs {
         let Ok(real) = fs::canonicalize(f) else {
@@ -140,7 +140,7 @@ fn main() {
             if stem == "stubborn" {
                 ignore_sigterm();
             }
-            say(format!("[ProSE] [1/{count}] Searching {}", inputs[0]));
+            say(format!("[VerSE] [1/{count}] Searching {}", inputs[0]));
             let me = std::env::current_exe().unwrap();
             let mut children = Vec::new();
             let mut pids = String::new();
@@ -156,29 +156,29 @@ fn main() {
             exit(0);
         }
         "crash" => {
-            say(format!("[ProSE] [1/{count}] Searching {}", inputs[0]));
-            say("[ProSE] Rescoring the PSMs with Percolator...".to_string());
+            say(format!("[VerSE] [1/{count}] Searching {}", inputs[0]));
+            say("[VerSE] Rescoring the PSMs with Percolator...".to_string());
             eprintln!("Schema error: Trying to register schema with name Abs");
             eprintln!("Error: Unable to read file (the input broke {})", inputs[0]);
             exit(3);
         }
         "diskfull" => {
-            // ProSE's lines of a full disk, its outputs in the search folder (fake-prose.sh: diskfull)
-            say(format!("[ProSE] [1/{count}] Searching {}", inputs[0]));
+            // VerSE's lines of a full disk, its outputs in the search folder (fake-verse.sh: diskfull)
+            say(format!("[VerSE] [1/{count}] Searching {}", inputs[0]));
             let psm = format!("{}/runs/{stem}.psm.parquet", qpx.display());
             eprintln!("ArrowIOHelpers: Failed to write {psm}: IOError: Error writing bytes to file. Detail: [errno 28] No space left on device");
             eprintln!("Failed to write the QPX psm view -> {psm}");
-            eprintln!("ProSE finished with 1 file(s) failing out of 1.");
+            eprintln!("VerSE finished with 1 file(s) failing out of 1.");
             exit(12);
         }
         "lostgpu" => {
-            say("[ProSE] Plan: the whole database (5 peptides, an index of about 0.1 GiB on the host) is searched on the GPU (CUDA device 0).".to_string());
+            say("[VerSE] Plan: the whole database (5 peptides, an index of about 0.1 GiB on the host) is searched on the GPU (CUDA device 0).".to_string());
             // (two streams: the plan is read first)
             std::thread::sleep(Duration::from_secs(1));
             eprintln!("[FragmentIndex] GPU device 0 failed, searching on the CPU from here on.");
         }
         "segv" => {
-            say(format!("[ProSE] [1/{count}] Searching {}", inputs[0]));
+            say(format!("[VerSE] [1/{count}] Searching {}", inputs[0]));
             eprintln!("Reading {} ...", inputs[0]);
             crash();
         }
@@ -187,8 +187,8 @@ fn main() {
 
     fs::create_dir_all(qpx.join("runs")).unwrap();
     for (k, f) in inputs.iter().enumerate() {
-        say(format!("[ProSE] [{}/{count}] Searching {f}", k + 1));
-        say("[ProSE] Rescoring the PSMs with Percolator...".to_string());
+        say(format!("[VerSE] [{}/{count}] Searching {f}", k + 1));
+        say("[VerSE] Rescoring the PSMs with Percolator...".to_string());
         let name = base(f);
         let name = name.strip_suffix(".gz").unwrap_or(&name);
         let name = name.strip_suffix(".mzML").unwrap_or(name);
@@ -199,6 +199,6 @@ fn main() {
         .unwrap();
     }
     fs::write(qpx.join("quantms.psm.parquet"), "psm\n").unwrap();
-    say("[ProSE] ===================== Search Report =====================".to_string());
+    say("[VerSE] ===================== Search Report =====================".to_string());
     exit(0);
 }

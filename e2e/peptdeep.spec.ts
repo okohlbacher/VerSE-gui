@@ -1,12 +1,12 @@
 // The example searched with PeptDeep, and what the app does with its result: the PSM view with PeptDeep's
 // mirror, the ion toggles, and a results archive that opens again with the same PSMs. Every test searches
 // the example itself (beforeEach), so each runs alone.
-// Gated: runs only with PROSE_BIN set (the app inherits it).
+// Gated: runs only with VERSE_BIN set (the app inherits it).
 import { readFileSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import { appReady, clearSearches, dataHome, EXAMPLE_PSMS, goTo, jsClick, openFirstPsm, runExample, searchFolders, showKeyFigures, textOf, waitForResults } from './lib.ts'
 
-const enabled = Boolean(process.env.PROSE_BIN)
+const enabled = Boolean(process.env.VERSE_BIN)
 
 /** The labels of the matched peaks in the spectrum. */
 const peakLabels = (): Promise<string[]> =>
@@ -15,7 +15,7 @@ const peakLabels = (): Promise<string[]> =>
 describe('the example with PeptDeep', () => {
   before(async function () {
     if (!enabled) {
-      console.log('skipped: set PROSE_BIN to run the example through the app')
+      console.log('skipped: set VERSE_BIN to run the example through the app')
       this.skip()
     }
     await appReady()
@@ -27,7 +27,7 @@ describe('the example with PeptDeep', () => {
 
   afterEach(() => {
     clearSearches()
-    rmSync(join(dataHome(), 'chosen.prose'), { force: true })
+    rmSync(join(dataHome(), 'chosen.verse'), { force: true })
   })
 
   it('the example with PeptDeep: 110 PSMs, a PSM shows the PeptDeep mirror', async () => {
@@ -86,13 +86,13 @@ describe('the example with PeptDeep', () => {
   })
 
   it('an archive opens again with the same PSMs', async () => {
-    // Export > Results archive (.prose): the app writes it where the specs' dialog seam says (app.sh)
+    // Export > Results archive (.verse): the app writes it where the specs' dialog seam says (app.sh)
     const count = await textOf('[data-testid="psm-count"]')
     expect(count).toContain(EXAMPLE_PSMS)
-    const file = join(dataHome(), 'chosen.prose')
+    const file = join(dataHome(), 'chosen.verse')
     rmSync(file, { force: true })
     await $('header').$('button*=Export').click()
-    await $('[role="menuitem"]*=Results archive (.prose)').click()
+    await $('[role="menuitem"]*=Results archive (.verse)').click()
     await browser.waitUntil(() => {
       try {
         return readFileSync(file).length > 0

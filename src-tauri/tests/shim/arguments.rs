@@ -1,7 +1,7 @@
-//! The search request as ProSE's command line: parameters, the inputs and their links.
+//! The search request as VerSE's command line: parameters, the inputs and their links.
 
 use super::*;
-use prose_desktop_lib::args::{
+use verse_desktop_lib::args::{
     build_args, input_placements, input_records_with, input_stem, is_input_link, link_name,
     Placement, MAX_STEM,
 };
@@ -92,7 +92,7 @@ fn several_inputs_ask_for_the_merged_output_and_open_search_for_the_modification
         vec![out.join("mods").into_os_string()]
     );
 
-    // ProSE's own rule: more than 1000 ppm or 1 Da on either side
+    // VerSE's own rule: more than 1000 ppm or 1 Da on either side
     let wide_ppm = json!({ "precursor:mass_tolerance_upper": 1500 });
     assert!(has(
         &args_of(&request(&[&i.mzml], &i.fasta, false, wide_ppm), &out),
@@ -170,7 +170,7 @@ fn parameters_are_typed_and_use_the_search_prefix() {
         one("-Search:peptdeep:instrument"),
         vec![OsString::from("timsTOF")]
     );
-    // a switch: present when on, absent when off (ProSE's flags take no value)
+    // a switch: present when on, absent when off (VerSE's flags take no value)
     assert!(has(&args, "-Search:low_memory"));
     assert!(!has(&args, "-Search:ions:add_a_ions"));
     // the calibration is on unless it is switched off (the tool's default since OpenMS #10804): a choice, not a switch
@@ -261,10 +261,10 @@ fn parameter_values_of_the_wrong_type_are_refused() {
 }
 
 #[test]
-fn integers_beyond_proses_32_bits_and_absurd_threads_are_refused() {
+fn integers_beyond_verses_32_bits_and_absurd_threads_are_refused() {
     let i = inputs();
     let out = i.dir.path().join("o");
-    // ProSE reads its integers as 32-bit: 3000000000 made it print its 152 KB help and stop
+    // VerSE reads its integers as 32-bit: 3000000000 made it print its 152 KB help and stop
     for (params, words) in [
         (
             json!({ "precursor:max_charge": 3_000_000_000_u64 }),
@@ -343,7 +343,7 @@ fn co_isolated_precursors_are_left_out_with_database_chunks() {
     let chunked = with(1000);
     assert!(
         !has(&chunked, "-Search:chimeric:enabled"),
-        "ProSE would ignore it"
+        "VerSE would ignore it"
     );
     assert_eq!(
         values_of(&chunked, "-Search:database:chunk_size"),
@@ -366,7 +366,7 @@ fn co_isolated_precursors_are_left_out_with_database_chunks() {
 fn the_psm_fdr_is_above_zero() {
     let i = inputs();
     let out = i.dir.path().join("o");
-    // absent: the shim sends 1 %, because ProSE's default (0) leaves a search without q-values
+    // absent: the shim sends 1 %, because VerSE's default (0) leaves a search without q-values
     let args = args_of(&request(&[&i.mzml], &i.fasta, false, json!({})), &out);
     assert_eq!(
         values_of(&args, "-Search:FDR:PSM"),
@@ -389,7 +389,7 @@ fn a_search_without_decoys_has_no_fdr() {
     let fdr = json!({ "FDR:PSM": 0.01, "FDR:protein": 0.05, "FDR:protein_inference_PSM": 0.1 });
     let mut without = fdr.clone();
     without["decoys"] = json!("ignore");
-    // decoys 'ignore': no FDR is sent (ProSE would skip it), not even the shim's default PSM FDR, and 0 is no error
+    // decoys 'ignore': no FDR is sent (VerSE would skip it), not even the shim's default PSM FDR, and 0 is no error
     for params in [
         without,
         json!({ "decoys": "ignore" }),
@@ -457,7 +457,7 @@ fn input_paths_are_validated() {
             .unwrap_err()
             .contains("a.wiff")
     );
-    // Thermo .raw and mzPeak files and Bruker .d folders are inputs ProSE reads
+    // Thermo .raw and mzPeak files and Bruker .d folders are inputs VerSE reads
     let thermo = i.dir.write("data/b.raw", "x");
     assert!(build_args(&request(&[&thermo], &i.fasta, false, json!({})), &out).is_ok());
     let bruker = i.dir.path().join("data/c.d");
@@ -579,7 +579,7 @@ fn on_windows_inputs_go_by_their_own_paths_unless_their_names_clash() {
         )
     };
 
-    // names that differ: the user's paths themselves, and ProSE names the outputs after them
+    // names that differ: the user's paths themselves, and VerSE names the outputs after them
     let (placements, ins, records) = plan(&[&a, &b]);
     assert_eq!(placements, [Placement::OwnPath, Placement::OwnPath]);
     assert_eq!(
@@ -624,7 +624,7 @@ fn on_windows_inputs_go_by_their_own_paths_unless_their_names_clash() {
             .collect::<Vec<_>>(),
         ["1__a.mzML", "2__A.MZML", "3__1__a.mzML"]
     );
-    // an input of stem `quantms`, which ProSE refuses (its merged QPX views are quantms.*): as a link
+    // an input of stem `quantms`, which VerSE refuses (its merged QPX views are quantms.*): as a link
     let quantms = dir.write("five/QuantMS.mzML", "<mzML/>");
     let (placements, ins, records) = plan(&[&b, &quantms]);
     assert_eq!(placements, [OwnPath, HardLink]);
@@ -684,7 +684,7 @@ fn link_names_of_long_file_names_are_shortened_to_a_unique_stem_with_the_suffix(
         "{link}"
     );
     assert_eq!(input_stem(&link).len(), MAX_STEM, "{link}");
-    // ProSE's longest output name fits
+    // VerSE's longest output name fits
     assert!(
         format!(
             "{}_ModificationAnalysis_DeltaMassStats.tsv",
@@ -721,7 +721,7 @@ fn link_names_of_long_file_names_are_shortened_to_a_unique_stem_with_the_suffix(
 }
 
 /// Names whose lower-cased form has another length in bytes: `İ` (2 bytes, lower case 3), `Ⱥ` (2 -> 3),
-/// `ẞ` (3 -> 2) and the Kelvin sign (3 -> 1). The stem is ProSE's (`File::stemName`: ASCII suffixes,
+/// `ẞ` (3 -> 2) and the Kelvin sign (3 -> 1). The stem is VerSE's (`File::stemName`: ASCII suffixes,
 /// ignoring their case), and no name makes the shim panic.
 #[test]
 fn input_stems_of_names_whose_lower_case_has_another_length() {
@@ -744,10 +744,10 @@ fn input_stems_of_names_whose_lower_case_has_another_length() {
         assert_eq!(input_stem(link), stem, "{link}");
     }
     for name in ["İstanbul.mzML", "Ⱥ.MZML.GZ", "ẞ.mzml", "\u{212A}.mZmL.Gz"] {
-        assert!(prose_desktop_lib::args::is_spectrum_file(name), "{name}");
+        assert!(verse_desktop_lib::args::is_spectrum_file(name), "{name}");
     }
     for name in ["Ⱥ.mzM", "x.mzml.gzip", "x.gz", "ẞ"] {
-        assert!(!prose_desktop_lib::args::is_spectrum_file(name), "{name}");
+        assert!(!verse_desktop_lib::args::is_spectrum_file(name), "{name}");
     }
     // the records of a search with such inputs carry these stems (the reader looks for <stem>.psm.parquet)
     let req = request(

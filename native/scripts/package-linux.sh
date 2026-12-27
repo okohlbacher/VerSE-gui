@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds the app's Linux packages, the .deb and the AppImage, with the bundled ProSE in them.
+# Builds the app's Linux packages, the .deb and the AppImage, with the bundled VerSE in them.
 #
-#   package-linux.sh        (src-tauri/resources/prose has to be filled first: bundle-prose.sh)
+#   package-linux.sh        (src-tauri/resources/verse has to be filled first: bundle-verse.sh)
 #
 # CI (ubuntu-22.04 and ubuntu-22.04-arm: x64 and arm64, WebKitGTK installed as packages) and the development
 # machine (x64, WebKitGTK from the sysroot of in-env.sh, which this script enters by itself when the sysroot
@@ -10,13 +10,14 @@
 #
 # Both get the third-party notices (scripts/third-party-notices.mjs, into resources/notices) and the font
 # licences (dist/assets, vite.config.ts). The .deb is Tauri's, with two changes: its package name is
-# `prose` (Tauri derives `pro-se` from the product name and has no setting for it), and its
-# /usr/share/doc/prose/copyright is the notices' (tauri.conf.json). The AppImage is not Tauri's: linuxdeploy,
+# `verse-desktop` (Tauri derives `ver-se` from the product name and has no setting for it; Debian and Ubuntu have
+# another package `verse`, whose higher version apt would install over this one), and its
+# /usr/share/doc/verse-desktop/copyright is the notices' (tauri.conf.json). The AppImage is not Tauri's: linuxdeploy,
 # which Tauri's AppImage step runs, treats
-# every ELF file in the AppDir as its own, so it would copy ProSE's whole library closure a second time
+# every ELF file in the AppDir as its own, so it would copy VerSE's whole library closure a second time
 # into usr/lib and rewrite the bundle's DT_RPATH into a RUNPATH, which the AppImage's LD_LIBRARY_PATH
 # (usr/lib, with the libraries of WebKit) overrides. So the AppImage is bundled without
-# resources/prose, which is then copied into the AppDir unchanged, and the AppDir is packed again with
+# resources/verse, which is then copied into the AppDir unchanged, and the AppDir is packed again with
 # linuxdeploy's AppImage plugin (from Tauri's tool cache).
 #
 # On the development machine two more things are needed, because Tauri's AppImage tooling expects GTK
@@ -32,18 +33,18 @@ set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # (the sysroot of a host without root, native/scripts/in-env.sh; none on a normal system or in CI)
-SYSROOT=${TAURI_SYSROOT:-${PROSE_TOOLS:-/nonexistent}/tauri-sysroot}
-if [ -d "$SYSROOT/usr/lib/x86_64-linux-gnu" ] && [ -z "${PROSE_IN_ENV:-}" ]; then
-  export PROSE_IN_ENV=1
+SYSROOT=${TAURI_SYSROOT:-${VERSE_TOOLS:-/nonexistent}/tauri-sysroot}
+if [ -d "$SYSROOT/usr/lib/x86_64-linux-gnu" ] && [ -z "${VERSE_IN_ENV:-}" ]; then
+  export VERSE_IN_ENV=1
   exec "$ROOT/native/scripts/in-env.sh" "$ROOT/native/scripts/package-linux.sh" "$@"
 fi
 BUNDLE_DIR=$ROOT/src-tauri/target/release/bundle
 TOOLS=${XDG_CACHE_HOME:-$HOME/.cache}/tauri
-PROSE=$ROOT/src-tauri/resources/prose
+VERSE=$ROOT/src-tauri/resources/verse
 
 die() { echo "error: $*" >&2; exit 1; }
-[ -x "$PROSE/bin/ProSE" ] && [ -f "$PROSE/build.json" ] \
-  || die "src-tauri/resources/prose holds no bundled ProSE: run native/scripts/bundle-prose.sh <openms-build> src-tauri/resources/prose"
+[ -x "$VERSE/bin/VerSE" ] && [ -f "$VERSE/build.json" ] \
+  || die "src-tauri/resources/verse holds no bundled VerSE: run native/scripts/bundle-verse.sh <openms-build> src-tauri/resources/verse"
 sysroot_mode=false
 case "$(pkg-config --variable=libdir webkit2gtk-4.1 2>/dev/null)" in
   "$SYSROOT"/*) sysroot_mode=true ;;
@@ -63,23 +64,23 @@ rm -rf "$BUNDLE_DIR/appimage" "$BUNDLE_DIR/deb"
 npx tauri bundle --bundles deb
 deb=$(find "$BUNDLE_DIR/deb" -maxdepth 1 -name '*.deb' -type f | head -n 1)
 [ -n "$deb" ] || die "no .deb in $BUNDLE_DIR/deb"
-# the package name: prose (packed again as it was, files owned by root)
+# the package name: verse-desktop (packed again as it was, files owned by root)
 debroot=$(mktemp -d)
 dpkg-deb -R "$deb" "$debroot/pkg"
-sed -i 's/^Package: .*/Package: prose/' "$debroot/pkg/DEBIAN/control"
+sed -i 's/^Package: .*/Package: verse-desktop/' "$debroot/pkg/DEBIAN/control"
 dpkg-deb --root-owner-group -b "$debroot/pkg" "$deb" >/dev/null
 rm -rf "$debroot"
 
-# --- the AppImage, without resources/prose ------------------------------------------------------------
+# --- the AppImage, without resources/verse ------------------------------------------------------------
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 product=$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))["productName"])' src-tauri/tauri.conf.json)
-python3 -I - src-tauri/tauri.conf.json "$work/no-prose.json" <<'PY'
+python3 -I - src-tauri/tauri.conf.json "$work/no-verse.json" <<'PY'
 import json, sys
 resources = json.load(open(sys.argv[1]))["bundle"]["resources"]
-kept = [r for r in resources if r.rstrip("/") != "resources/prose"]
+kept = [r for r in resources if r.rstrip("/") != "resources/verse"]
 if len(kept) != len(resources) - 1:
-    sys.exit("tauri.conf.json: bundle.resources has no resources/prose/ entry")
+    sys.exit("tauri.conf.json: bundle.resources has no resources/verse/ entry")
 json.dump({"bundle": {"resources": kept}}, open(sys.argv[2], "w"))
 PY
 if [ "$sysroot_mode" = true ]; then
@@ -96,9 +97,9 @@ exec "$real_pkg_config" "\$@"
 EOF
     chmod +x "$work/bin/$name"
   done
-  PATH="$work/bin:$PATH" npx tauri bundle --bundles appimage --config "$work/no-prose.json"
+  PATH="$work/bin:$PATH" npx tauri bundle --bundles appimage --config "$work/no-verse.json"
 else
-  npx tauri bundle --bundles appimage --config "$work/no-prose.json"
+  npx tauri bundle --bundles appimage --config "$work/no-verse.json"
 fi
 
 appdir=$(find "$BUNDLE_DIR/appimage" -maxdepth 1 -name '*.AppDir' -type d | head -n 1)
@@ -106,10 +107,10 @@ appimage=$(find "$BUNDLE_DIR/appimage" -maxdepth 1 -name '*.AppImage' -type f | 
 [ -n "$appdir" ] && [ -n "$appimage" ] || die "tauri bundle made no AppDir/AppImage in $BUNDLE_DIR/appimage"
 resources=$appdir/usr/lib/$product/resources
 [ -f "$resources/fasta/crap.fasta" ] || die "the AppDir's resources are not at $resources"
-[ ! -e "$resources/prose" ] || die "$resources/prose is there already: linuxdeploy has seen it"
+[ ! -e "$resources/verse" ] || die "$resources/verse is there already: linuxdeploy has seen it"
 
-# --- ProSE into the AppDir, unchanged ---------------------------------------------------------------
-cp -a "$PROSE" "$resources/prose"
+# --- VerSE into the AppDir, unchanged ---------------------------------------------------------------
+cp -a "$VERSE" "$resources/verse"
 
 if [ "$sysroot_mode" = true ]; then
   helpers=$appdir/usr/lib/x86_64-linux-gnu/webkit2gtk-4.1
@@ -145,23 +146,23 @@ chmod +x "$appimage"
 # --- checks -------------------------------------------------------------------------------------------
 mkdir "$work/deb"
 dpkg-deb -x "$deb" "$work/deb"
-[ "$(dpkg-deb -f "$deb" Package)" = prose ] || die "the .deb's package name is $(dpkg-deb -f "$deb" Package), not prose"
-grep -q '^License: BSD-3-Clause' "$work/deb/usr/share/doc/prose/copyright" \
-  || die "the .deb has no /usr/share/doc/prose/copyright with the app's licence"
+[ "$(dpkg-deb -f "$deb" Package)" = verse-desktop ] || die "the .deb's package name is $(dpkg-deb -f "$deb" Package), not verse-desktop"
+grep -q '^License: BSD-3-Clause' "$work/deb/usr/share/doc/verse-desktop/copyright" \
+  || die "the .deb has no /usr/share/doc/verse-desktop/copyright with the app's licence"
 for notices in "$resources/notices/THIRD-PARTY-NOTICES.txt" "$work/deb/usr/lib/$product/resources/notices/THIRD-PARTY-NOTICES.txt"; do
   [ -s "$notices" ] || die "$notices is missing"
 done
-[ -f "$resources/prose/share/OpenMS/models/LICENSE-AlphaPeptDeep.txt" ] || die "the PeptDeep models' licence is missing"
-for exe in "$resources/prose/bin/ProSE" "$work/deb/usr/lib/$product/resources/prose/bin/ProSE"; do
+[ -f "$resources/verse/share/OpenMS/models/LICENSE-AlphaPeptDeep.txt" ] || die "the PeptDeep models' licence is missing"
+for exe in "$resources/verse/bin/VerSE" "$work/deb/usr/lib/$product/resources/verse/bin/VerSE"; do
   [ -x "$exe" ] || die "$exe is missing or not executable"
   readelf -d "$exe" | grep -q 'RPATH.*\[\$ORIGIN/\.\./lib\]' || die "$exe lost its RPATH \$ORIGIN/../lib"
 done
-# glibc is the system's (bundle-prose.sh's exclude list): neither its loader (ld-linux-x86-64.so.2,
+# glibc is the system's (bundle-verse.sh's exclude list): neither its loader (ld-linux-x86-64.so.2,
 # ld-linux-aarch64.so.1) nor libc may be in the bundle
-glibc=$(find "$resources/prose/lib" \( -name 'ld-linux*' -o -name 'libc.so*' -o -name 'libm.so*' -o -name 'libpthread.so*' \) -printf '%f ')
-[ -z "$glibc" ] || die "the bundled ProSE holds glibc's libraries: $glibc"
+glibc=$(find "$resources/verse/lib" \( -name 'ld-linux*' -o -name 'libc.so*' -o -name 'libm.so*' -o -name 'libpthread.so*' \) -printf '%f ')
+[ -z "$glibc" ] || die "the bundled VerSE holds glibc's libraries: $glibc"
 for lib in libOpenMS.so libonnxruntime.so.1 libarrow.so.2400 libgomp.so.1; do
-  [ ! -e "$appdir/usr/lib/$lib" ] || die "$lib was deployed into the AppDir's usr/lib (ProSE's closure belongs to resources/prose)"
+  [ ! -e "$appdir/usr/lib/$lib" ] || die "$lib was deployed into the AppDir's usr/lib (VerSE's closure belongs to resources/verse)"
 done
 
 echo
@@ -169,5 +170,5 @@ echo "packages:"
 for f in "$appimage" "$deb"; do
   echo "  $(du -h "$f" | cut -f1)	$(basename "$f")"
 done
-echo "  $(du -sh "$appdir" | cut -f1)	AppDir (unpacked AppImage), of which $(du -sh "$resources/prose" | cut -f1) ProSE"
+echo "  $(du -sh "$appdir" | cut -f1)	AppDir (unpacked AppImage), of which $(du -sh "$resources/verse" | cut -f1) VerSE"
 echo "  $(dpkg-deb -f "$deb" Installed-Size) KiB	installed size of the .deb $(dpkg-deb -f "$deb" Package) ($(dpkg-deb -f "$deb" Depends))"

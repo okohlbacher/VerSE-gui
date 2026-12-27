@@ -1,4 +1,4 @@
-// Plausibility of the settings before Start (review measure 7): values ProSE accepts but that rarely fit the data,
+// Plausibility of the settings before Start (review measure 7): values VerSE accepts but that rarely fit the data,
 // judged against what the files' first spectra say (`SpectraFacts`) where that matters. Advice only (`warn`):
 // each can be right for an unusual experiment.
 
@@ -37,7 +37,7 @@ export function plausibilityChecks({ values, files, set }: PlausibilityInput): C
   if (variable.length >= MANY_VARIABLE_MODS) {
     warn(
       'many-variable-mods',
-      `${variable.length} variable modifications: each one multiplies the peptides ProSE scores, which takes longer and makes ` +
+      `${variable.length} variable modifications: each one multiplies the peptides VerSE scores, which takes longer and makes ` +
         'true matches harder to tell from random ones. Keep the ones your sample needs (often Oxidation (M) and an N-terminal one).',
     )
   }
@@ -48,13 +48,13 @@ export function plausibilityChecks({ values, files, set }: PlausibilityInput): C
     warn('fragment-tolerance-wide', `A fragment tolerance of ${frag} Da matches almost any peak: ion-trap fragments need about 0.5 Da, high-resolution ones about 20 ppm.`)
   }
   if (fragUnit === 'ppm' && frag < FRAGMENT_MIN_PPM) {
-    warn('fragment-tolerance-narrow', `A fragment tolerance of ${frag} ppm is narrower than any instrument measures fragments: ProSE would match almost none. High-resolution fragments need about 20 ppm.`)
+    warn('fragment-tolerance-narrow', `A fragment tolerance of ${frag} ppm is narrower than any instrument measures fragments: VerSE would match almost none. High-resolution fragments need about 20 ppm.`)
   }
   const highResMs2 = files.filter((f) => f.facts && HIGH_RES.test(ms2Analyzer(f.facts) ?? ''))
   if (fragUnit === 'Da' && frag <= FRAGMENT_MAX_DA && highResMs2.length > 0) {
     warn(
       'fragment-da-highres',
-      `${named(highResMs2)}: the MS2 spectra are high resolution, but the fragment tolerance is ${frag} Da: ProSE would match noise peaks ` +
+      `${named(highResMs2)}: the MS2 spectra are high resolution, but the fragment tolerance is ${frag} Da: VerSE would match noise peaks ` +
         'as well, which costs identifications. High-resolution fragments need about 20 ppm.',
       highResMs2.map((f) => f.path),
       {
@@ -97,7 +97,7 @@ export function plausibilityChecks({ values, files, set }: PlausibilityInput): C
     warn(
       'iontrap-precursor-ppm',
       `${named(pureTrap)} ${pureTrap.length === 1 ? 'was' : 'were'} measured on an ion trap only, whose MS1 is low resolution too, but the ` +
-        `precursor tolerance is ${widest} ppm: ProSE would miss most precursors. Use a window of about 1–2 Da.`,
+        `precursor tolerance is ${widest} ppm: VerSE would miss most precursors. Use a window of about 1–2 Da.`,
       pureTrap.map((f) => f.path),
     )
   }

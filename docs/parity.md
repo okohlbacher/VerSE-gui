@@ -1,41 +1,41 @@
-# Output parity: the web app's result types and ProSE's outputs
+# Output parity: the web app's result types and VerSE's outputs
 
-The desktop app shows ProSE's results in the web app's screens, so it has to fill the web app's result types
-(`ResultTables`, `StoredSpectra`, `ProSEMultiSummary`, in `prose-pages/app/public/openms/openms.d.ts`; semantics in
-`prose-pages/docs/prose-app-spec.md` §4.5–4.8) from the files the ProSE tool writes. This document lists every field,
+The desktop app shows VerSE's results in the web app's screens, so it has to fill the web app's result types
+(`ResultTables`, `StoredSpectra`, `ProSEMultiSummary`, here `VerSEMultiSummary`, in `prose-pages/app/public/openms/openms.d.ts`; semantics in
+`prose-pages/docs/prose-app-spec.md` §4.5–4.8) from the files the VerSE tool writes. This document lists every field,
 where it comes from, and a verdict:
 
-- **available**: a column or key of a ProSE output holds it as it is (or as a plain unit or index change);
+- **available**: a column or key of a VerSE output holds it as it is (or as a plain unit or index change);
 - **derived in the UI**: the reader computes it from available values (the derivation is given);
 - **added in #10676**: no output had it; OpenMS PR [#10676](https://github.com/OpenMS/OpenMS/pull/10676) (merged into
   `develop`, in the pin `native/OPENMS_COMMIT`) adds it;
 - **not needed**: the desktop app does not show it (the reason is given).
 
-Checked against ProSE of the pin (`native/OPENMS_COMMIT`; the fixtures are made with OpenMS develop `0331f7ef`, whose results the pinned commit reproduces) on the app's
+Checked against VerSE of the pin (`native/OPENMS_COMMIT`; the fixtures are made with OpenMS develop `0331f7ef`, whose results the pinned commit reproduces) on the app's
 example (OpenMS' `Ecoli_MS2_small.mzML`, LTQ Orbitrap XL CID, as two inputs, with Percolator and PeptDeep), the web app's
 example (`DatabaseSuitability_in_spec.mzML`, simulated, one and two inputs), the TOPP test data (closed and open search,
 with and without Percolator and PeptDeep) and a search without decoys. The reader's result equals the web app's but for
 the size of the fragment index (`indexedPeptides`, `indexedFragments`: the native tool indexes the whole database once
-for both inputs, the web module only the peptides the precursor windows reach) and for what the pinned ProSE computes
+for both inputs, the web module only the peptides the precursor windows reach) and for what the pinned VerSE computes
 differently from the web app's older one (`src/lib/results/read.test.ts` checks these differences): its q-values are at
 or above the web app's (1/T for T target PSMs without a decoy PSM, OpenMS #10714), Percolator's scores, q-values and PEPs
 differ (its rescoring since #10740: the Newton solver, the runner-up hit of each spectrum, pi0; on the web app's example,
 with one decoy PSM per file, its scores are on another scale and its PEPs all but 0, while the q-values differ by at
 most 0.002 and the same PSMs and proteins pass), the recommended tolerances are whole ppm (#10715) and the delta-mass
-table counts the target PSMs only, with each peak's own unique peptides (#10715). Since #10740 the ProSE tool has
+table counts the target PSMs only, with each peak's own unique peptides (#10715). Since #10740 the VerSE tool has
 defaults of its own (decoys generate with decoy_method keep_termini, the terminal rescoring features protein_nterm and
 met_clipped, stratum q-values, Acetyl (Protein N-term)): the fixtures compared with the web app (its example, the TOPP
 test data) are searched with the web app's settings (decoys auto, decoy_method reverse, no terminal features or stratum
 q-values, no calibration or recalibration, isotope errors from −1; `scripts/results-example.mjs`), the app's example with
 the tool's defaults. The app's example is searched at a PSM FDR of 2 % (no file of fewer than 100 PSMs passes 1 % when
-ProSE rescores the files together, OpenMS #11227): 80 of the web app's 120 PSMs (at 1 %) are among its 117 target PSMs,
+VerSE rescores the files together, OpenMS #11227): 80 of the web app's 120 PSMs (at 1 %) are among its 117 target PSMs,
 equal but for Percolator's values, the features of each spectrum's candidates (hyperscore_zscore, ln_num_candidates,
 delta_score: other decoys) and PeptDeep's predictions (one rule for the charges of the predicted fragments, #11029, with
 which it selects NCE 41 instead of 37). Since #11229 `fragment:min_matched_ions` counts all scored ions and no longer the
 index's matches alone, so a spectrum has more candidates: the web app's example has four PSMs more in each replicate
 (two targets, two decoys), and its other PSMs differ in the candidates' features and the ion priors trained on them.
 
-**The app reads only QPX** (the user's decision, 2026-10-21): the QPX psm, mz, pg, run and provenance views ProSE writes
+**The app reads only QPX** (the user's decision, 2026-10-21): the QPX psm, mz, pg, run and provenance views VerSE writes
 with `-out_qpx` and its `-qpx_extended` (#10676), with optional columns. QPX readers ignore columns and keys they do
 not know (QPX `docs/spec/serialization.md`); the column names are those proposed in
 [bigbio/qpx#355](https://github.com/bigbio/qpx/issues/355) (and `spectrum_reference` of
@@ -43,10 +43,10 @@ not know (QPX `docs/spec/serialization.md`); the column names are those proposed
 Parquet (`-out_parquet`), the PSM spectra sidecar (gone from the tool) and the summary YAML (`-summary_out`) are not
 written for the app any more.
 
-## How the app runs ProSE
+## How the app runs VerSE
 
 ```
-ProSE -in <files…> -database <fasta (+ cRAP)> -threads <n> -Search:… (form)
+VerSE -in <files…> -database <fasta (+ cRAP)> -threads <n> -Search:… (form)
       -out_qpx <dir>/qpx -qpx_extended -qpx_peak_window 100 -qpx_peak_top 100
       -keep_decoys
       [-out_merged <dir>/merged.idXML]                  (two or more inputs: the pooled inference, and the Export menu's idXML)
@@ -57,17 +57,17 @@ ProSE -in <files…> -database <fasta (+ cRAP)> -threads <n> -Search:… (form)
 | Short name | File | Content |
 | --- | --- | --- |
 | psm | `qpx/runs/<stem>.psm.parquet` (per input) | one row per written PSM (best hit of a spectrum): the QPX psm view, with the columns of `-qpx_extended` (below) including PeptDeep's prediction; written as soon as its input is done, in row groups of 256 rows (the PSM view reads the row group of the PSM it opens) |
-| mz | `qpx/runs/<stem>.mz.parquet` (per input) | the QPX mz view of the MS2 spectra of the input's written PSMs only, one row per spectrum in the order of its first PSM and one per native ID (the view's key: of several spectra of one native ID only the first's, so the PSMs of the others have none), with **filtered peaks** (below); row groups of 256 rows; its footer has the filter (`prose_peak_window`, `prose_peak_top`, `prose_peak_annotated` "kept") |
+| mz | `qpx/runs/<stem>.mz.parquet` (per input) | the QPX mz view of the MS2 spectra of the input's written PSMs only, one row per spectrum in the order of its first PSM and one per native ID (the view's key: of several spectra of one native ID only the first's, so the PSMs of the others have none), with **filtered peaks** (below); row groups of 256 rows; its footer has the filter (`verse_peak_window`, `verse_peak_top`, `verse_peak_annotated` "kept"; `prose_*` in results of ProSE, which are read as well) |
 | merged psm | `qpx/quantms.psm.parquet` | the rows of all inputs (whose files were written), in input order, without the prediction columns: the reader's PSM rows |
-| run | `qpx/quantms.run.parquet` | the QPX run view: one row per input, in input order, with ProSE's optional columns (below) |
-| provenance | `qpx/quantms.provenance.parquet` | the QPX provenance view: one row per step of the search (`peptide_search`, `spectrum_prediction`, `psm_rescoring`, `target_decoy_fdr`, `protein_grouping`) with curated `parameters`; the complete ProSE parameters as JSON in the `config` of the search step |
-| sample | `qpx/quantms.sample.parquet` | the QPX sample view: one sample per input (its stem; organism and organism part "not available", which ProSE does not know); the reader does not read it |
+| run | `qpx/quantms.run.parquet` | the QPX run view: one row per input, in input order, with VerSE's optional columns (below) |
+| provenance | `qpx/quantms.provenance.parquet` | the QPX provenance view: one row per step of the search (`peptide_search`, `spectrum_prediction`, `psm_rescoring`, `target_decoy_fdr`, `protein_grouping`) with curated `parameters`; the complete VerSE parameters as JSON in the `config` of the search step |
+| sample | `qpx/quantms.sample.parquet` | the QPX sample view: one sample per input (its stem; organism and organism part "not available", which VerSE does not know); the reader does not read it |
 | pg | `qpx/quantms.pg.parquet` | the protein groups: of one input its own (`qpx/runs/<stem>.pg.parquet`); of several the pooled inference of `-out_merged` (with its protein FDR, decoys kept by `-keep_decoys`); without protein inference one group per protein |
-| footer | the Parquet footer key-value metadata of the per-input files | what describes their optional content: of the psm file `prose_prediction_ms2_model`, `prose_prediction_instrument`; of the mz view the peak filter |
+| footer | the Parquet footer key-value metadata of the per-input files | what describes their optional content: of the psm file `verse_prediction_ms2_model`, `verse_prediction_instrument`; of the mz view the peak filter |
 | mod TSV | `mods/<the provenance's mod_analysis_delta_masses>`, `…_ptms` | open-search modification analysis (header lines `# Total PSMs: …` and a table) |
 | FASTA | `proteins.fasta`, `database.fasta`, or the database the provenance names (`database_file`) | protein descriptions and sequences |
 
-The per-input files are in `qpx/runs/` (ProSE of OpenMS 3.7 puts them there; `quantms.*` stay in `qpx/`). Searches saved by app
+The per-input files are in `qpx/runs/` (since OpenMS 3.7; `quantms.*` stay in `qpx/`). Searches saved by app
 0.1.x have them next to `quantms.*` (`qpx/<stem>.psm.parquet`, `.mz.parquet`): the reader decides per input from its psm file
 (`qpx/runs/<stem>.psm.parquet`, else `qpx/<stem>.psm.parquet`) and takes the input's mz file from the same folder.
 
@@ -75,7 +75,7 @@ The columns `-qpx_extended` adds to the psm view: `additional_scores` with **eve
 the PSM in snake_case (`global_qvalue`: the PSM-level q-value, computed over the PSMs of its input file; `ln_hyperscore`;
 `percolator_score`, `percolator_qvalue`, `percolator_pep`; `precursor_mz_error_ppm`, `isotope_error` (observed minus
 theoretical, as the column), `delta_mass`, the Percolator features, PeptDeep's), with `higher_better` where it is
-known; `spectrum_reference` (the native ID); `isotope_error` (int16, observed minus theoretical, whatever ProSE's
+known; `spectrum_reference` (the native ID); `isotope_error` (int16, observed minus theoretical, whatever VerSE's
 `report:isotope_error_convention`); `protein_mappings` (accession, 1-based `start`/`end`, `aa_before`/`aa_after`, `-`
 at a protein terminus); and in the per-input files
 `predicted_ion_type_array`/`predicted_mz_array`/`predicted_intensity_array` (PeptDeep, below; QPX has no place for a
@@ -89,16 +89,16 @@ annotations `mz_array` of its PSMs — of deisotoped spectra also the raw 2+/3+ 
 moved to its 1+ m/z, so every annotated fragment keeps its peak. The file holds the spectra of the written PSMs only.
 
 The run view (`quantms.run.parquet`): the QPX columns `run_accession` and `run_file_name` (the input's stem, as its
-psm file is named), `file_name`, `samples` (one sample per run: the stem, label `LFQ`; ProSE knows no design),
+psm file is named), `file_name`, `samples` (one sample per run: the stem, label `LFQ`; VerSE knows no design),
 `enzymes`, `modification_parameters` (fixed and variable, `UNIMOD:` accession, position, target residue); and
-ProSE's optional columns `search_status` (`EXECUTION_OK`, `INPUT_FILE_EMPTY`, `UNEXPECTED_RESULT`, `UNKNOWN_ERROR`,
+VerSE's optional columns `search_status` (`EXECUTION_OK`, `INPUT_FILE_EMPTY`, `UNEXPECTED_RESULT`, `UNKNOWN_ERROR`,
 `ILLEGAL_PARAMETERS`), `ms2_spectra_count`, `identified_spectra_count` (target PSMs after the FDR filters),
 `decoy_psm_count`, `psm_rows` (its rows in `quantms.psm.parquet`), `rescoring_applied` (null: the search did not
 rescore), `rescoring_skipped_reason`, `rescoring_warning`, `prediction_nce`, `precursor_error_median_ppm`,
 `precursor_error_mad_ppm`, `precursor_tolerance_recommended_ppm`, `fragment_error_median_ppm`,
 `fragment_error_mad_ppm`, `fragment_tolerance_recommended_ppm` (null: no estimate), `search_seconds`; of a later ProSE
 `psm_fdr_applied`, and since the pin `d60780f605` (app 0.2.1) `profile_spectra_count` and
-`charge_out_of_range_spectra_count` (int64: the input's MS2 spectra in profile mode, which ProSE searches as they are, and
+`charge_out_of_range_spectra_count` (int64: the input's MS2 spectra in profile mode, which VerSE searches as they are, and
 those it does not search because their recorded precursor charge is outside the charge range); the reader reads these
 when the view has them (results of app 0.2.0 and earlier have none).
 
@@ -114,7 +114,7 @@ The provenance view's `parameters` (the tool's documentation): of `peptide_searc
 `protein_fdr_applied`; of `protein_grouping` `algorithm`, `pooled`.
 
 All Parquet files are Zstandard-compressed (Arrow C++): the reader needs a Zstandard decoder (hyparquet has Snappy
-only). The FASTA is the folder's `database.fasta` with contaminants; without them ProSE searched the user's file,
+only). The FASTA is the folder's `database.fasta` with contaminants; without them VerSE searched the user's file,
 whose path is the provenance's `database_file` (absolute, outside the search folder): the shim serves that path
 only if the folder's `database.json` (written by the shim at the start of such a search) records it.
 
@@ -132,7 +132,7 @@ not at all: then the sequences are '' (no coverage), the descriptions those of t
 `search.json` (schema 1: `schema, id, name, createdAt, appVersion, toolVersion, files, database, design, settings,
 psms, psmFdr, proteinFdr, seconds`, see `src/lib/history/history.ts`; `psms` from the run view
 `qpx/quantms.run.parquet`, the sum of `identified_spectra_count`). A folder with `search.json` is a saved search; a
-results archive (`.prose`) is a zip of the folder's regular files (not the links to the inputs, not `database.fasta`, not
+results archive (`.verse`; `.prose` from the ProSE app) is a zip of the folder's regular files (not the links to the inputs, not `database.fasta`, not
 `database.json`; `inputs.json` with the file names only). An imported search has `imported: true` in `search.json`:
 it reads only the files of its folder (no absolute path is served). A running search or import holds an exclusive
 lock on `<id>.partial/.lock`, which the startup sweep honours.
@@ -155,7 +155,7 @@ each). A PSM's prediction is the same row of its input's psm file (checked: `psm
 input's mz view whose `id` is its `spectrum_reference` (checked): the mz rows are in the order of each spectrum's
 first PSM, so the reader counts them; if the view has another number of rows (a spectrum not found), or the counted
 row has another id, it finds them by their ids (once per input; a second load of the input that was already under way
-retries with them too). A PSM whose `spectrum_reference` is null has no stored spectrum: ProSE leaves it null for a
+retries with them too). A PSM whose `spectrum_reference` is null has no stored spectrum: VerSE leaves it null for a
 second spectrum of a native ID, whose mz row is the first's (the PSM view says so); such a PSM is never matched by
 another key (`run_file_name`, `scan`). A row whose `scan_start_time` is not the PSM's RT (the first of several spectra
 of the PSM's native ID) is not the PSM's either. Both are read by row group (256 rows) when the PSM view opens a PSM,
@@ -174,15 +174,15 @@ them is read when the search opens.
 | `psms.mz` | psm `observed_mz` (float32) | available (float32) |
 | `psms.charge` | psm `charge` | available |
 | `psms.peptide` | index into `peptides`, unique by peptidoform | derived in the UI (dedupe in row order) |
-| `psms.score` | Percolator's SVM score: `additional_scores` `percolator_score`; without rescoring ProSE's ln(hyperscore): `ln_hyperscore`. A hit Percolator could not rescore: −100 (as in the output) | available (by name; **all scores added in #10676**: the QPX writer itself puts only the known scores there, under OpenMS names) |
+| `psms.score` | Percolator's SVM score: `additional_scores` `percolator_score`; without rescoring VerSE's ln(hyperscore): `ln_hyperscore`. A hit Percolator could not rescore: −100 (as in the output) | available (by name; **all scores added in #10676**: the QPX writer itself puts only the known scores there, under OpenMS names) |
 | `psms.qValue` | `additional_scores` `global_qvalue` (the PSM's main score, PSM-level: Percolator's q-value, or the target-decoy q-value of FDR:PSM > 0, computed per input file), else `percolator_qvalue`. No decoys → NaN | available; with FDR:PSM 0 and no rescoring there is none: **the app always sends FDR:PSM > 0** (the form's FDR) |
 | `psms.pep` | psm `posterior_error_probability` (= `percolator_pep`); null → NaN | available |
-| `psms.precursorErrorPpm` | `additional_scores` `precursor_mz_error_ppm` (ProSE's, isotope-corrected, as the web app; QPX `mass_error_ppm` is not); without it computed from `observed_mz`, `calculated_mz` and `isotope_error`: (observed − isotope × 1.0033548378 / charge − calculated) / calculated × 10⁶ | available |
-| `psms.isotopeError` | psm `isotope_error` (int16, observed minus theoretical: ProSE converts from its `report:isotope_error_convention`, with either convention); null → 0 | **added in #10676** |
+| `psms.precursorErrorPpm` | `additional_scores` `precursor_mz_error_ppm` (VerSE's, isotope-corrected, as the web app; QPX `mass_error_ppm` is not); without it computed from `observed_mz`, `calculated_mz` and `isotope_error`: (observed − isotope × 1.0033548378 / charge − calculated) / calculated × 10⁶ | available |
+| `psms.isotopeError` | psm `isotope_error` (int16, observed minus theoretical: VerSE converts from its `report:isotope_error_convention`, with either convention); null → 0 | **added in #10676** |
 | `psms.deltaMass` | `additional_scores` `delta_mass` (open search only); closed search → NaN | available |
 | `psms.decoy` | psm `is_decoy` | available |
-| `psms.featureNames`, and the features of a PSM (`LoadedSpectra.features`, by these names: the web app's `psms.features`, which the tables do not keep; read with the PSM's spectrum from its row of its input's psm file, whose rows are those of `quantms.psm.parquet`; of them the tables keep `chimeric_rank` as `psms.chimericRank`) | `ln(hyperscore)` (`ln_hyperscore`); the run's extra features (provenance `extra_features`, by their `additional_scores` names) with their values from `additional_scores` (`isotope_error` with the sign of ProSE's convention, provenance `isotope_error_convention`, as Percolator saw it); PeptDeep's five from `additional_scores` when `peptdeep:enable`; the standard .pin features (below) | available, except the standard .pin features: derived in the UI |
-| ↳ standard .pin features | as `PercolatorInfile::stampPinFeaturesOnHits`: `CalcMass` = `calculated_mz`; `mass` = `observed_mz`; `peplen` = length of `sequence`; `charge<N>` = (charge = N) for N in the provenance's `min_charge`..`max_charge` (widened to the PSMs'); `dm` = `observed_mz` − `isotope_error` × sign × 1.0033548378 / charge − `calculated_mz`, sign −1 when the provenance's `isotope_error_convention` is `theoretical_minus_observed` (ProSE's meta value as Percolator saw it); `absdm` = |`dm`|; `enzN`/`enzC`/`enzInt` = Percolator's cleavage rule of the provenance's `enzyme` (`PercolatorInfile::isEnz_`, a dozen enzymes) on `aa_before`/first residue, last residue/`aa_after` (`protein_mappings[0]`; QPX's `-` at a terminus taken as OpenMS' `[`/`]`, which Percolator's features were computed with) and the residues inside | derived in the UI (port of the rule table; float32 m/z: see "Precision") |
+| `psms.featureNames`, and the features of a PSM (`LoadedSpectra.features`, by these names: the web app's `psms.features`, which the tables do not keep; read with the PSM's spectrum from its row of its input's psm file, whose rows are those of `quantms.psm.parquet`; of them the tables keep `chimeric_rank` as `psms.chimericRank`) | `ln(hyperscore)` (`ln_hyperscore`); the run's extra features (provenance `extra_features`, by their `additional_scores` names) with their values from `additional_scores` (`isotope_error` with the sign of VerSE's convention, provenance `isotope_error_convention`, as Percolator saw it); PeptDeep's five from `additional_scores` when `peptdeep:enable`; the standard .pin features (below) | available, except the standard .pin features: derived in the UI |
+| ↳ standard .pin features | as `PercolatorInfile::stampPinFeaturesOnHits`: `CalcMass` = `calculated_mz`; `mass` = `observed_mz`; `peplen` = length of `sequence`; `charge<N>` = (charge = N) for N in the provenance's `min_charge`..`max_charge` (widened to the PSMs'); `dm` = `observed_mz` − `isotope_error` × sign × 1.0033548378 / charge − `calculated_mz`, sign −1 when the provenance's `isotope_error_convention` is `theoretical_minus_observed` (VerSE's meta value as Percolator saw it); `absdm` = |`dm`|; `enzN`/`enzC`/`enzInt` = Percolator's cleavage rule of the provenance's `enzyme` (`PercolatorInfile::isEnz_`, a dozen enzymes) on `aa_before`/first residue, last residue/`aa_after` (`protein_mappings[0]`; QPX's `-` at a terminus taken as OpenMS' `[`/`]`, which Percolator's features were computed with) and the residues inside | derived in the UI (port of the rule table; float32 m/z: see "Precision") |
 | `peptides.count` | distinct peptidoforms | derived in the UI |
 | `peptides.openms` | AASequence spelling: `sequence` + `modifications` (`X(Name)`, `.(Name)X…` N-terminal, `…X.(Name)` C-terminal) | derived in the UI (used as a key and for display; the UI computes no masses from it) |
 | `peptides.proforma` | ProForma with Unimod names, fixed modifications included: `sequence` + `modifications` (name, positions), as the web app's rule (`[Name]-` N-term, `X[Name]`, `-[Name]` C-term, mass-only names as `[+m]`); never the open-search shift | derived in the UI (QPX `peptidoform` is canonical ProForma with accessions) |
@@ -197,7 +197,7 @@ them is read when the search opens.
 | `peptides.start`, `peptides.end` | `protein_mappings[].start` / `end` (1-based, `end` inclusive → `start` − 1, `end`); the web app's check against the sequence (FASTA) | **added in #10676** |
 | `proteins.count`, `proteins.accession` | the members (`pg_accessions`) of the groups of the pg view, in their order; of several inputs the pooled inference | available (pooled pg: **added in #10676**) |
 | `proteins.description` | pg `pg_names` if set, else the FASTA header; a generated decoy has the description of its target (as the web app: it looks the decoy up by its target's accession) | derived in the UI (the FASTA is read anyway) |
-| `proteins.sequence` | FASTA; a decoy ProSE generated: the reversal ProSE uses (`DecoyGenerator::reversePeptides` for the provenance's `enzyme`, `reverseProtein` for `enzyme_specificity` none, initial M kept with `clip_nterm_methionine`), as the web app's engine regenerated it | derived in the UI |
+| `proteins.sequence` | FASTA; a decoy VerSE generated: the reversal VerSE uses (`DecoyGenerator::reversePeptides` for the provenance's `enzyme`, `reverseProtein` for `enzyme_specificity` none, initial M kept with `clip_nterm_methionine`), as the web app's engine regenerated it | derived in the UI |
 | `proteins.score` | best `psms.score` of the protein's PSMs | derived in the UI (as the web app) |
 | `proteins.qValue` | when the protein FDR was applied (provenance `protein_fdr_applied`): the group's `additional_scores` entry named `q-value` (the score of its first protein, the protein q-value of the picked-protein FDR; the members of an indistinguishable group share it), else the group's `global_qvalue` (the q-value of the group FDR); otherwise NaN | available |
 | `proteins.decoy` | the decoy marker (provenance `decoy_string`, `decoy_position`), or pg `is_decoy` of a group of one protein | available |
@@ -211,9 +211,9 @@ input's mz view with the PSM's spectrum, and the PredictedSpectra of the row gro
 | Field | Source | Verdict |
 | --- | --- | --- |
 | `psmSpectrum` | one spectrum per mz row (`LoadedSpectra.spectrumRow` is the PSM's; PSMs of one spectrum share it) | **added in #10676** (mz view) |
-| `offsets`, `mz`, `intensity` | mz `mz`, `intensity` (float32, by m/z, as the input file has them, **filtered**: the 100 most intense peaks per 100 m/z and every annotated peak; no row when the spectrum was not found, no view when the file could not be read again). The PSM view says so ("Showing the top 100 peaks per 100 m/z, plus every peak ProSE annotated", from the mz view's footer `prose_peak_top` and `prose_peak_window`; `LoadedSpectra.peakFilter`). On the examples nothing is filtered (the web app's: at most 77 peaks per spectrum; the app's E. coli run: at most 543, never 100 within 100 m/z) | **added in #10676** (mz view) |
+| `offsets`, `mz`, `intensity` | mz `mz`, `intensity` (float32, by m/z, as the input file has them, **filtered**: the 100 most intense peaks per 100 m/z and every annotated peak; no row when the spectrum was not found, no view when the file could not be read again). The PSM view says so ("Showing the top 100 peaks per 100 m/z, plus every peak VerSE annotated", from the mz view's footer `verse_peak_top` and `verse_peak_window`; `LoadedSpectra.peakFilter`). On the examples nothing is filtered (the web app's: at most 77 peaks per spectrum; the app's E. coli run: at most 543, never 100 within 100 m/z) | **added in #10676** (mz view) |
 | `precursorMz` | mz `precursors[0].selected_ion_mz` (float32; else the PSM's `observed_mz`) | available |
-| `collisionEnergy` | — (the reader fills NaN) | not needed: the web app used it only as a fallback NCE for predicting in the browser; the desktop app shows ProSE's prediction, made at the file's `peptdeep_nce` |
+| `collisionEnergy` | — (the reader fills NaN) | not needed: the web app used it only as a fallback NCE for predicting in the browser; the desktop app shows VerSE's prediction, made at the file's `peptdeep_nce` |
 
 The peak filter, measured (task 11 fix round 1 report) on an Orbitrap HCD run (iPRG2015 `JD_06232014_sample1_A`,
 Q Exactive, ~1,130 points per identified MS2 spectrum, 20,716 PSMs) against the TypeScript annotation of the PSM view
@@ -230,13 +230,13 @@ The PeptDeep prediction for the PSM view (the web app's `predictMS2()` result) i
 `predicted_mz_array`, `predicted_intensity_array`: b/y of charge 1 and (precursor charge ≥ 2) 2, relative to the most
 intense, > 0.01, by m/z, precursor charges 1–6 — the same rule as the web app's `predictMS2()`. **Added in #10676**, for
 every written PSM, also without PeptDeep rescoring (with it, recomputed at the NCE the rescoring used); null where the
-prediction failed or without ONNX Runtime. The fragment annotation of ProSE's own scoring stays in QPX `mz_array`,
+prediction failed or without ONNX Runtime. The fragment annotation of VerSE's own scoring stays in QPX `mz_array`,
 `intensity_array`, `charge_array`, `ion_type_array`. The reader gives them as `PredictedSpectra` (`src/lib/results/types.ts`:
 one range per PSM row of the row group, the ions named as the web app names them, `b3+` → `b3`); on both examples they
 equal the web app's `predictMS2()` of each PSM's peptide at the file's NCE within 1e-5 (intensity) and float32 (m/z),
 ion for ion.
 
-## ProSEMultiSummary
+## VerSEMultiSummary
 
 | Field | Source | Verdict |
 | --- | --- | --- |
@@ -302,7 +302,7 @@ sequences (FASTA, as before).
   with PercolatorInfile's formulas (table above). `percolator_score`, `percolator_qvalue`, `percolator_pep` are there too.
 - **Per-file statistics.** MS2 spectra, target and decoy PSMs, seconds, Percolator applied or skipped (with the
   reason and the warning), the NCE: the run view.
-- **Protein sequences for coverage.** No ProSE output has them; the UI reads the FASTA, and regenerates ProSE's
+- **Protein sequences for coverage.** No VerSE output has them; the UI reads the FASTA, and regenerates VerSE's
   generated decoys with its rule. Positions of the peptides in the proteins are in `protein_mappings`.
 - **Protein groups.** The QPX pg view: of one input its own; of several the pooled inference of `-out_merged`
   (`quantms.pg.parquet`, #10676); without inference one group per protein (#10676).
@@ -319,7 +319,7 @@ sequences (FASTA, as before).
 `-out_qpx` with `-qpx_extended` (and the peak filter's `-qpx_peak_window`, `-qpx_peak_top`) and `-keep_decoys` always;
 `-out_merged` for two or more inputs (the pooled proteins); FDR:PSM > 0 (q-values without Percolator);
 `-out_mod_analysis_dir` in open search. Inputs must have distinct file names (stems, `a.mzML` and `a.mzML.gz`
-included): ProSE refuses two inputs of the same name in different folders (exit code 6), as their per-input outputs
+included): VerSE refuses two inputs of the same name in different folders (exit code 6), as their per-input outputs
 would overwrite each other; the app has to say so before it starts. `.mzML.gz` inputs work (their peaks equal those
 of the uncompressed file). Each per-input psm file is written as soon as its input is done; the merged psm file and
 the run, sample and provenance views at the end of the run. A failed re-read or prediction leaves null columns and a warning in the log, never a

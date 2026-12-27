@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { chimericRank, isCoisolated, sameSpectrum } from './coisolated'
 import { makeTables } from './synthetic'
 
-// Co-isolated precursors: ProSE's chimeric_rank (a PSM feature the tables keep), and the PSMs of one spectrum.
+// Co-isolated precursors: VerSE's chimeric_rank (a PSM feature the tables keep), and the PSMs of one spectrum.
 
 /** PSMs of two inputs: scan 1 of input 0 has three precursors, scan 2 one, scan 1 of input 1 two. */
 function tables(ranks: number[] | null) {

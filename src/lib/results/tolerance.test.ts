@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'vitest'
 import { precursorRanges, searchedWindows, toleranceFindings, WIDE_PROBE_PPM, type PrecursorSample } from './tolerance'
-import type { ProSEFileSummary, ProSEMultiSummary } from './types'
+import type { VerSEFileSummary, VerSEMultiSummary } from './types'
 
 // Tolerance feedback (G3): an off-centre or clipped window gets only wider re-runs, a clean wide one a narrower one.
 
-const file = (precursorRec: number, fragment = { median: 0.5, mad: 2, recommended: 12 }): ProSEFileSummary =>
-  ({ path: 'a.mzML', precursorError: { median: 0, mad: 1, recommended: precursorRec }, fragmentError: fragment }) as unknown as ProSEFileSummary
-const summary = (files: ProSEFileSummary[], openSearch = false) => ({ files, openSearch }) as unknown as ProSEMultiSummary
+const file = (precursorRec: number, fragment = { median: 0.5, mad: 2, recommended: 12 }): VerSEFileSummary =>
+  ({ path: 'a.mzML', precursorError: { median: 0, mad: 1, recommended: precursorRec }, fragmentError: fragment }) as unknown as VerSEFileSummary
+const summary = (files: VerSEFileSummary[], openSearch = false) => ({ files, openSearch }) as unknown as VerSEMultiSummary
 /** `n` errors spread evenly over [centre - spread, centre + spread] in a ±10 ppm window. */
 const sample = (centre: number, spread: number, n = 200, tol = 10): PrecursorSample => {
   const ppm = Array.from({ length: n }, (_, i) => centre + spread * (2 * (i / (n - 1)) - 1))
@@ -17,7 +17,7 @@ const narrower = (f: ReturnType<typeof toleranceFindings>) =>
   f.flatMap((x) => x.reruns).some((r) => Number(r.changes['precursor:mass_tolerance_upper'] ?? Infinity) < 10)
 
 describe('tolerance feedback', () => {
-  test('the searched windows: the parameters on ProSE defaults', () => {
+  test('the searched windows: the parameters on VerSE defaults', () => {
     expect(searchedWindows({}).precursor).toEqual({ lower: 10, upper: 10, unit: 'ppm' })
     expect(searchedWindows({ 'fragment:mass_tolerance': 0.5, 'fragment:mass_tolerance_unit': 'Da' }).fragment).toEqual({ lower: 0.5, upper: 0.5, unit: 'Da' })
   })
@@ -44,7 +44,7 @@ describe('tolerance feedback', () => {
     const f = toleranceFindings(summary([file(9)]), {}, sample(0, 10))
     expect(ids(f)).toEqual(['precursor:tolerance-edge'])
     expect(narrower(f)).toBe(false)
-    // calibration only narrows (ProSE clamps it to the window set): it cannot bring back clipped PSMs
+    // calibration only narrows (VerSE clamps it to the window set): it cannot bring back clipped PSMs
     expect(f[0].reruns.map((r) => r.label)).toEqual([`Re-run with ±${WIDE_PROBE_PPM} ppm`])
   })
 

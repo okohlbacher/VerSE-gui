@@ -24,12 +24,12 @@ export const DIA_REPEATED_SHARE = 0.5
 /** Or when the isolation windows are this wide (m/z) and most spectra have no precursor charge: wide-window DIA. */
 export const DIA_WIDE_WINDOW = 4
 /** MS2 spectra with a precursor charge below this share: charges were not recorded (timsTOF mzML converted the
- * wrong way, older ion-trap data); ProSE then tries every charge of the range, which costs time and FDR. */
+ * wrong way, older ion-trap data); VerSE then tries every charge of the range, which costs time and FDR. */
 export const CHARGE_SHARE = 0.5
 
 const ms2Of = (f: SpectraFacts) => f.levels['2'] ?? 0
 
-/** The files New search looks into: mzML (also gzipped); ProSE reads mzPeak, .raw and .d itself. */
+/** The files New search looks into: mzML (also gzipped); VerSE reads mzPeak, .raw and .d itself. */
 export const inspectable = (name: string) => /\.mzml(\.gz)?$/i.test(name)
 
 /** The most frequent key of a count map, or null. */
@@ -95,7 +95,7 @@ export function spectraChecks(rows: { path: string; name: string; facts: Spectra
       source: 'spectra',
       files: profile.map((r) => r.path),
       message:
-        `${named(profile)}: the MS2 spectra are flagged as profile. ProSE expects centroided spectra and would search them as they are, ` +
+        `${named(profile)}: the MS2 spectra are flagged as profile. VerSE expects centroided spectra and would search them as they are, ` +
         'which identifies few peptides: convert them again from the vendor file with the converter’s vendor peak picking (centroiding). If only the mzML or mzPeak is at hand, OpenMS PeakPickerHiRes is a fallback, but not as good as the vendor’s.',
     })
   }
@@ -109,7 +109,7 @@ export function spectraChecks(rows: { path: string; name: string; facts: Spectra
       files: some.map((r) => r.path),
       message:
         `${named(some)}: ${some.length === 1 ? `${Math.round((100 * some[0].facts!.ms2Profile) / ms2Of(some[0].facts!))} % of the MS2 spectra read are` : 'some of the MS2 spectra read are'} flagged as profile. ` +
-        'ProSE identifies few peptides from profile spectra: if the file is not meant to be mixed, convert it again from the vendor file with vendor peak picking.',
+        'VerSE identifies few peptides from profile spectra: if the file is not meant to be mixed, convert it again from the vendor file with vendor peak picking.',
     })
   }
   const none = pick((f) => f.complete && ms2Of(f) === 0)
@@ -139,7 +139,7 @@ export function spectraChecks(rows: { path: string; name: string; facts: Spectra
       source: 'spectra',
       files: dia.map((r) => r.path),
       message:
-        `${named(dia)}: the MS2 spectra cycle through the same isolation windows, as DIA does. ProSE searches DDA spectra one precursor at a time, ` +
+        `${named(dia)}: the MS2 spectra cycle through the same isolation windows, as DIA does. VerSE searches DDA spectra one precursor at a time, ` +
         'so DIA data identify few peptides here: search them with a DIA search engine. Targeted data (PRM) repeat their windows too and can be searched anyway.',
     })
   }
@@ -150,7 +150,7 @@ export function spectraChecks(rows: { path: string; name: string; facts: Spectra
       level: 'info',
       source: 'spectra',
       files: charge.map((r) => r.path),
-      message: `${named(charge)}: most MS2 spectra have no precursor charge, so ProSE tries every charge of the range. That is common for SCIEX data (TripleTOF, QTRAP) and needs no fix; a timsTOF file converted without its PASEF precursors looks like this too.`,
+      message: `${named(charge)}: most MS2 spectra have no precursor charge, so VerSE tries every charge of the range. That is common for SCIEX data (TripleTOF, QTRAP) and needs no fix; a timsTOF file converted without its PASEF precursors looks like this too.`,
     })
   }
   // (null: not inspected; undefined: still being inspected, which holds Start in `startChecks`)
@@ -164,7 +164,7 @@ export function spectraChecks(rows: { path: string; name: string; facts: Spectra
       level: 'info',
       source: 'spectra',
       files: vendor.map((r) => r.path),
-      message: `${named(vendor)}: ProSE reads ${vendor.length === 1 ? 'this format' : 'these formats'} (mzPeak, Thermo .raw, Bruker .d) itself, but New search does not look into ${vendor.length === 1 ? 'it' : 'them'}, so ${notChecked}`,
+      message: `${named(vendor)}: VerSE reads ${vendor.length === 1 ? 'this format' : 'these formats'} (mzPeak, Thermo .raw, Bruker .d) itself, but New search does not look into ${vendor.length === 1 ? 'it' : 'them'}, so ${notChecked}`,
     })
   }
   if (failed.length > 0) {

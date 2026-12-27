@@ -1,6 +1,6 @@
 <script lang="ts">
   // Where new searches are saved (src-tauri/src/location.rs; New search and History show it): the folder, "Change…"
-  // (the system's folder dialog: the shim takes an empty folder, or one with ProSE's searches only, and says why not
+  // (the system's folder dialog: the shim takes an empty folder, or one with VerSE's searches only, and says why not
   // otherwise) and, for a folder of the user's, "Use the default folder" (the app's data folder). The searches saved
   // so far stay where they are, and in History. Not while a search runs: its folder is chosen.
   import { Button } from '$lib/components/ui/button'
@@ -19,7 +19,7 @@
     running
       ? 'The folder can be changed once the search has ended'
       : 'Choose the folder for the searches to come, e.g. on a drive with room: an empty folder (the dialog can make one), ' +
-          "or one with ProSE's searches only. The searches saved so far stay where they are, and in History.",
+          "or one with VerSE's searches only. The searches saved so far stay where they are, and in History.",
   )
   const link = 'h-auto p-0 text-xs font-normal'
 </script>

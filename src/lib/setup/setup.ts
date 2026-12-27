@@ -1,25 +1,26 @@
-// Search setups: what New search holds (files, design, database, settings) and the state of the views as one JSON file, `<name>.prose-setup.json`, from
+// Search setups: what New search holds (files, design, database, settings) and the state of the views as one JSON file, `<name>.verse-setup.json`, from
 // which the search can be set up again and the app shows what it showed (File › Save Setup, Open Setup). Not the
-// results archive (`.prose`, Export › Results archive: a zip of a finished search's outputs, history.ts): a setup
+// results archive (`.verse`, Export › Results archive: a zip of a finished search's outputs, history.ts): a setup
 // holds no results, only paths, settings and view state, and names the History search it ran as, if any.
 //
 // The format (schema 1). Every path is absolute, as on the computer that saved it; the sizes are bytes, to tell a
-// file that changed since. Fields not listed are ignored when read; a field left out takes its default.
+// file that changed since. Fields not listed are ignored when read; a field left out takes its default. A setup of the
+// ProSE app (`<name>.prose-setup.json`, "prose-setup", proseVersion) is read as one of this app.
 //
-//   format        "prose-setup" (what the file is)
-//   schema        1 (a newer schema is refused: made by a newer ProSE)
+//   format        "verse-setup" (what the file is)
+//   schema        1 (a newer schema is refused: made by a newer VerSE)
 //   savedAt       ISO time of the save
 //   appVersion    the version of the app that saved it
-//   proseVersion  the version of the ProSE tool it had (null: unknown)
-//   name          the setup's name (its file name without .prose-setup.json)
+//   verseVersion  the version of the VerSE tool it had (null: unknown)
+//   name          the setup's name (its file name without .verse-setup.json)
 //   inputs        the spectrum files in the design table's order: { path, name, size, condition?, replicate?,
 //                 fraction?, techReplicate? } (the design fields as entered; left out: not entered)
 //   database      the FASTA: { path, name, size, proteome } (proteome: the UniProt proteome id of a downloaded one,
 //                 UP + 9 digits, else null), or null (none chosen)
 //   contaminants  add the cRAP contaminants
-//   decoys        the decoys setting (ProSE's `decoys`: "generate", "ignore", ...), also among `parameters`
+//   decoys        the decoys setting (VerSE's `decoys`: "generate", "ignore", ...), also among `parameters`
 //   presetId      the preset the settings are shown against
-//   parameters    ProSE's `Search:` parameters as the form has them (the preset's and the user's), by name
+//   parameters    VerSE's `Search:` parameters as the form has them (the preset's and the user's), by name
 //   rescore       Percolator; peptdeep: PeptDeep's predictions
 //   threads       the search's threads (null: all cores)
 //   search        the History search this setup ran as: { id, name } (null: none yet)
@@ -34,9 +35,12 @@ import type { FilterState } from '../results/filters'
 import type { Level } from '../results/model'
 import type { PanelTab, SortState, Tab } from '../results/view.svelte'
 
-export const SETUP_FORMAT = 'prose-setup'
+export const SETUP_FORMAT = 'verse-setup'
 export const SETUP_SCHEMA = 1
-export const SETUP_EXTENSION = '.prose-setup.json'
+export const SETUP_EXTENSION = '.verse-setup.json'
+/** The `format` and the file names that are read: this app's, and those of the ProSE app. */
+const READ_FORMAT = /^(?:verse|prose)-setup$/
+const READ_EXTENSION = /\.(?:verse|prose)-setup\.json$/i
 
 export type SetupInput = {
   path: string
@@ -75,7 +79,7 @@ export type SearchSetup = {
   schema: number
   savedAt: string
   appVersion: string
-  proseVersion: string | null
+  verseVersion: string | null
   name: string
   inputs: SetupInput[]
   database: { path: string; name: string; size: number; proteome: string | null } | null
@@ -103,10 +107,10 @@ export function proteomeOf(name: string): string | null {
   return /^(UP\d{9})(?:_reviewed)?\.fasta$/.exec(name)?.[1] ?? null
 }
 
-/** The setup's name from a file name (`exp.prose-setup.json` -> `exp`). */
+/** The setup's name from a file name (`exp.verse-setup.json` -> `exp`). */
 export function setupName(fileName: string): string {
   const base = fileName.split(/[\\/]/).pop() ?? fileName
-  return base.toLowerCase().endsWith(SETUP_EXTENSION) ? base.slice(0, -SETUP_EXTENSION.length) : base.replace(/\.json$/i, '')
+  return READ_EXTENSION.test(base) ? base.replace(READ_EXTENSION, '') : base.replace(/\.json$/i, '')
 }
 
 /** The JSON of a setup, two-space indented (NaN and infinite numbers, which JSON has not, as null). */
@@ -164,7 +168,7 @@ function resultsUiOf(v: unknown): ResultsUi | null {
 }
 
 /**
- * The setup in a setup file's text, checked: JSON, `format` "prose-setup", a schema this app reads, inputs with a path each. Throws a SetupError that says what is wrong; a newer schema is refused, not guessed at.
+ * The setup in a setup file's text, checked: JSON, `format` "verse-setup", a schema this app reads, inputs with a path each. Throws a SetupError that says what is wrong; a newer schema is refused, not guessed at.
  */
 export function parseSetup(text: string): SearchSetup {
   let raw: unknown
@@ -173,12 +177,13 @@ export function parseSetup(text: string): SearchSetup {
   } catch (e) {
     throw new SetupError(`This is not a setup file: it is not JSON (${(e as Error).message}).`)
   }
-  if (!isObject(raw) || raw.format !== SETUP_FORMAT) throw new SetupError('This is not a ProSE setup file (no "format": "prose-setup").')
+  if (!isObject(raw) || !READ_FORMAT.test(str(raw.format, ''))) throw new SetupError('This is not a VerSE setup file (no "format": "verse-setup").')
   const schema = raw.schema
+  const toolVersion = raw.verseVersion ?? raw.proseVersion
   if (typeof schema !== 'number' || !Number.isInteger(schema) || schema < 1) throw new SetupError('This setup file has no valid schema version.')
   if (schema > SETUP_SCHEMA) {
     throw new SetupError(
-      `This setup was saved by a newer ProSE (setup schema ${schema}; this app reads up to ${SETUP_SCHEMA}${typeof raw.appVersion === 'string' ? `, saved by app ${raw.appVersion}` : ''}). Update the app to open it.`,
+      `This setup was saved by a newer VerSE (setup schema ${schema}; this app reads up to ${SETUP_SCHEMA}${typeof raw.appVersion === 'string' ? `, saved by app ${raw.appVersion}` : ''}). Update the app to open it.`,
     )
   }
   if (!Array.isArray(raw.inputs)) throw new SetupError('This setup file has no list of inputs.')
@@ -202,7 +207,7 @@ export function parseSetup(text: string): SearchSetup {
     schema,
     savedAt: str(raw.savedAt, ''),
     appVersion: str(raw.appVersion, ''),
-    proseVersion: typeof raw.proseVersion === 'string' ? raw.proseVersion : null,
+    verseVersion: typeof toolVersion === 'string' ? toolVersion : null,
     name: str(raw.name, 'search'),
     inputs,
     database,

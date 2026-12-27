@@ -1,5 +1,5 @@
 <script lang="ts">
-  // Rescoring: Percolator (ProSE's `rescore`, through the search request) and PeptDeep's features
+  // Rescoring: Percolator (VerSE's `rescore`, through the search request) and PeptDeep's features
   // (`peptdeep:enable` with the models), which are Percolator features and so need Percolator.
   import Help from './Help.svelte'
   import StepNumber from './StepNumber.svelte'
@@ -18,7 +18,7 @@
     })),
   )
 
-  /** The ProSE tool has ONNX Runtime (unknown while it is asked). */
+  /** The VerSE tool has ONNX Runtime (unknown while it is asked). */
   const onnx = $derived(toolState.info?.onnx ?? true)
   const peptdeepBlocked = $derived(!form.rescore ? 'percolator' : !onnx ? 'onnx' : null)
   const peptdeepOn = $derived(form.peptdeep && peptdeepBlocked === null)
@@ -54,7 +54,7 @@
           {#if peptdeepBlocked === 'percolator'}
             <span class="text-foreground">Switch on Percolator to use PeptDeep.</span>
           {:else if peptdeepBlocked === 'onnx'}
-            <span class="text-foreground">This ProSE build has no ONNX Runtime, which PeptDeep needs.</span>
+            <span class="text-foreground">This VerSE build has no ONNX Runtime, which PeptDeep needs.</span>
           {/if}
         </p>
       </div>

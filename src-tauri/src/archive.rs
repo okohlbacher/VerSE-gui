@@ -1,4 +1,4 @@
-//! Results archives (`.prose`): a search folder as one zip, written entry by entry from the folder's files
+//! Results archives (`.verse`): a search folder as one zip, written entry by entry from the folder's files
 //! straight to the file the user chose (`save_archive_file`), so that nothing of it is held in memory and
 //! the save dialog comes first. What an archive holds is what `src/lib/history/history.ts` describes: the
 //! folder's regular files ([`history::folder_files`]) but [`LEFT_OUT`], `search.json` first, and
@@ -32,10 +32,12 @@ pub const INPUTS: &str = "inputs.json";
 /// Files of the folder that an archive leaves out: the database copy (`proteins.fasta` has the sequences),
 /// the path of a database searched without contaminants, and the tool's log (its first line is the full
 /// command line, with paths of this computer).
-pub const LEFT_OUT: [&str; 4] = [
+pub const LEFT_OUT: [&str; 5] = [
     "database.fasta",
     "database.json",
     "database-source.json",
+    "verse.log",
+    // (the log of a search of the ProSE app)
     "prose.log",
 ];
 /// The largest search (the sum of its files) written as a plain zip; a larger one is written as zip64. (A

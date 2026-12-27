@@ -1,5 +1,5 @@
-//! The inputs in the search folder: the names of their links (`<n>__<name>`, shortened to the stems ProSE
-//! can name its outputs after), how each reaches ProSE ([`InputLinks`], [`Placement`]), and `inputs.json`,
+//! The inputs in the search folder: the names of their links (`<n>__<name>`, shortened to the stems VerSE
+//! can name its outputs after), how each reaches VerSE ([`InputLinks`], [`Placement`]), and `inputs.json`,
 //! which maps a link back to the user's file ([`InputRecord`], [`humanize`]).
 
 use super::{is_spectrum_file, suffix_start, SearchRequest};
@@ -13,23 +13,23 @@ pub(super) fn file_name(path: &str) -> String {
         .unwrap_or_default()
 }
 
-/// The longest stem (bytes) an input may have where ProSE names outputs after it. Its longest output name is
+/// The longest stem (bytes) an input may have where VerSE names outputs after it. Its longest output name is
 /// `<stem>_ModificationAnalysis_DeltaMassStats.tsv` (open search), and a file name has at most 255 bytes (Linux,
 /// macOS; NTFS 255 UTF-16 units, which are never more than the bytes).
 pub const MAX_STEM: usize = 255 - LONGEST_OUTPUT_SUFFIX.len();
 
-/// The end of ProSE's longest output name after an input's stem (open search, in `mods/`).
+/// The end of VerSE's longest output name after an input's stem (open search, in `mods/`).
 const LONGEST_OUTPUT_SUFFIX: &str = "_ModificationAnalysis_DeltaMassStats.tsv";
 /// The folder of that output in the search folder, with the separators around it (`mods\`, `qpx\runs\` is
 /// shorter with its `.psm.parquet`).
 const LONGEST_OUTPUT_FOLDER: &str = "\\mods\\";
 /// Windows' MAX_PATH: a path has at most 259 UTF-16 units (260 with its terminating null), unless the
-/// program opts into long paths, which ProSE (OpenMS, Arrow) is not known to do.
+/// program opts into long paths, which VerSE (OpenMS, Arrow) is not known to do.
 pub(super) const WINDOWS_MAX_PATH: usize = 259;
 
 /// The longest stem (bytes) an input may have in the search folder `folder` (its `.partial` path), for links
 /// `links`: [`MAX_STEM`]; on Windows ([`InputLinks::PathsOrHardLinks`]) also short enough that the path of
-/// ProSE's longest output in the folder (`<folder>\mods\<stem>_ModificationAnalysis_DeltaMassStats.tsv`) and of
+/// VerSE's longest output in the folder (`<folder>\mods\<stem>_ModificationAnalysis_DeltaMassStats.tsv`) and of
 /// every link (`<folder>\<n>__<stem>.mzML.gz`, shorter) stays within MAX_PATH. A stem's UTF-16 units are never
 /// more than its bytes, so the bytes bound it. 0 if not even the fixed part of that path fits.
 pub fn max_stem(links: InputLinks, folder: &Path) -> usize {
@@ -50,7 +50,7 @@ pub(super) fn shortest_stem(count: usize) -> usize {
     format!("{count}__").len() + 1
 }
 
-/// The name of input `index` (0-based) in the search folder: `<n>__<name>` with `n` from 1. ProSE names
+/// The name of input `index` (0-based) in the search folder: `<n>__<name>` with `n` from 1. VerSE names
 /// its per-input outputs after the input and refuses two inputs of one name, so an input goes in as
 /// a link with a name of its own (see [`InputLinks`]); the suffix (`.mzML.gz`) stays as it is. A name
 /// whose stem would be longer than [`MAX_STEM`] is shortened (at a character) to that length: `<n>__`
@@ -73,7 +73,7 @@ pub fn link_name_within(index: usize, path: &str, max_stem: usize) -> String {
     format!("{}{}", &link[..end], &link[stem..])
 }
 
-/// Whether ProSE's outputs of an input of this name would have names (or, on Windows, paths) too long for the
+/// Whether VerSE's outputs of an input of this name would have names (or, on Windows, paths) too long for the
 /// file system, with stems of at most `max_stem` bytes.
 pub fn stem_too_long(name: &str, max_stem: usize) -> bool {
     input_stem(name).len() > max_stem
@@ -87,7 +87,7 @@ pub fn is_input_link(name: &str) -> bool {
     })
 }
 
-/// How the inputs reach ProSE, which names its outputs after each input's stem and refuses two inputs
+/// How the inputs reach VerSE, which names its outputs after each input's stem and refuses two inputs
 /// of one stem.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InputLinks {
@@ -108,7 +108,7 @@ impl InputLinks {
     };
 }
 
-/// How one input reaches ProSE.
+/// How one input reaches VerSE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Placement {
     /// A symbolic link `<n>__<name>` in the search folder.
@@ -119,15 +119,15 @@ pub enum Placement {
     OwnPath,
 }
 
-/// The stem ProSE refuses for an input with `-out_qpx` (the merged views are `quantms.*.parquet`).
+/// The stem VerSE refuses for an input with `-out_qpx` (the merged views are `quantms.*.parquet`).
 const RESERVED_STEM: &str = "quantms";
 
-/// Whether ProSE refuses an input of this name as it is (its stem is `quantms`, ignoring case).
+/// Whether VerSE refuses an input of this name as it is (its stem is `quantms`, ignoring case).
 pub fn reserved_stem(name: &str) -> bool {
     stem_key(name) == RESERVED_STEM
 }
 
-/// The stem ProSE gives an input of this name, compared as NTFS compares names.
+/// The stem VerSE gives an input of this name, compared as NTFS compares names.
 fn stem_key(name: &str) -> String {
     input_stem(name).to_lowercase()
 }
@@ -137,7 +137,7 @@ fn all_unique(names: impl IntoIterator<Item = String>) -> bool {
     names.into_iter().all(|n| seen.insert(stem_key(&n)))
 }
 
-/// How each input of `req` reaches ProSE (in order), in the search folder `folder`.
+/// How each input of `req` reaches VerSE (in order), in the search folder `folder`.
 pub fn input_placements(req: &SearchRequest, links: InputLinks, folder: &Path) -> Vec<Placement> {
     let max = max_stem(links, folder);
     match links {
@@ -152,9 +152,9 @@ pub fn input_placements(req: &SearchRequest, links: InputLinks, folder: &Path) -
                 .iter()
                 .zip(&req.files)
                 .map(|(k, f)| {
-                    // ProSE refuses an input of stem `quantms` (its QPX outputs would clash with the merged
+                    // VerSE refuses an input of stem `quantms` (its QPX outputs would clash with the merged
                     // `quantms.*` views): such an input goes as a link `<n>__<name>` too, as does one whose
-                    // name is too long for ProSE's outputs (the link's is shortened)
+                    // name is too long for VerSE's outputs (the link's is shortened)
                     if keys.iter().filter(|other| *other == k).count() > 1
                         || k == RESERVED_STEM
                         || stem_too_long(&file_name(&f.path), max)
@@ -181,7 +181,7 @@ pub fn input_placements(req: &SearchRequest, links: InputLinks, folder: &Path) -
     }
 }
 
-/// The name ProSE sees for input `index`: the link's (its stem at most `max_stem` bytes), or the file's own.
+/// The name VerSE sees for input `index`: the link's (its stem at most `max_stem` bytes), or the file's own.
 fn seen_name(index: usize, path: &str, placement: Placement, max_stem: usize) -> String {
     match placement {
         Placement::OwnPath => file_name(path),
@@ -189,7 +189,7 @@ fn seen_name(index: usize, path: &str, placement: Placement, max_stem: usize) ->
     }
 }
 
-/// What ProSE calls an input in its outputs (`runs/<stem>.psm.parquet`): the link's name without `.gz`
+/// What VerSE calls an input in its outputs (`runs/<stem>.psm.parquet`): the link's name without `.gz`
 /// and `.mzML`, ignoring ASCII case (OpenMS's `File::stemName`).
 pub fn input_stem(link: &str) -> String {
     let mut stem = link;
@@ -213,10 +213,10 @@ pub struct InputRecord {
     pub id: String,
     /// Position in the request.
     pub index: usize,
-    /// The name ProSE saw: the link in the search folder (`<n>__<name>`), or the file's own name when
+    /// The name VerSE saw: the link in the search folder (`<n>__<name>`), or the file's own name when
     /// it was given its own path (Windows, [`InputLinks::PathsOrHardLinks`]).
     pub link: String,
-    /// What ProSE calls the input in its outputs.
+    /// What VerSE calls the input in its outputs.
     pub stem: String,
     /// The user's file name.
     pub name: String,
@@ -251,7 +251,7 @@ pub fn input_records_with(
 }
 
 /// `text` with the search folder's names for the inputs replaced by the user's: the path of a link by
-/// the user's path, the bare name of a link by the user's file name, the stem ProSE names an input's
+/// the user's path, the bare name of a link by the user's file name, the stem VerSE names an input's
 /// outputs after by the user's (`qpx/runs/1__a.psm.parquet` -> `qpx/runs/a.psm.parquet`). The path of an
 /// output in the search folder `dir` loses the folder (`<dir>/merged.idXML` -> `merged.idXML`): the folder
 /// of a search that failed is gone. Only whole names are replaced (`1__a.mzML` inside `11__a.mzML` stays).

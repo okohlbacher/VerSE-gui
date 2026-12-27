@@ -129,7 +129,7 @@ describe('an invalid entry', () => {
 })
 
 describe('a value it does not take', () => {
-  it('is marked invalid: a PSM FDR of 0 (ProSE\'s default, which "reset to default" sets) is not "0 % off"', () => {
+  it('is marked invalid: a PSM FDR of 0 (VerSE\'s default, which "reset to default" sets) is not "0 % off"', () => {
     const { input, field } = show(0, false)
     expect(input.getAttribute('aria-invalid')).toBe('true')
     expect(field.getAttribute('aria-invalid')).toBe('true')

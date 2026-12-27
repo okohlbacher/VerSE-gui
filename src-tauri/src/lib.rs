@@ -1,4 +1,4 @@
-//! ProSE desktop: the Tauri shell around the ProSE tool of OpenMS.
+//! VerSE desktop: the Tauri shell around the VerSE tool of OpenMS.
 //!
 //! The shim (`tool`, `args`, `progress`, `run`) runs the tool for a search request and reports its
 //! progress; the commands and events below are what the front end sees:
@@ -36,7 +36,7 @@
 //!   setup was opened or saved before: then that file again) -> `{ path, name }` or null;
 //!   `open_setup_file(recent?)` (the open dialog, or the `recent`-th entry of File › Open Recent) -> `{ path,
 //!   text }` or null, and `use_opened_setup_file()` once the page has read that file as a setup (only then is it
-//!   the one Save writes to); both refuse other files than `.prose-setup.json`
+//!   the one Save writes to); both refuse other files than `.verse-setup.json`
 //!   and more than 4 MB, and put the file first in the recent setups; Save asks before it replaces a file whose
 //!   name it gave the setup's extension; `forget_setup_file()` detaches the current one (New Search). `menu_state({ result, table, theme })`: which menu items apply (`menu`); a click on one
 //!   of the page's items is the event `menu://action` with its id.
@@ -83,7 +83,7 @@ use tauri::{AppHandle, Emitter, Manager, RunEvent};
 struct AppState {
     searches: Arc<Searches>,
     closing: std::sync::Mutex<Closing>,
-    /// The setup file opened or saved last (`<name>.prose-setup.json`): Save writes there again.
+    /// The setup file opened or saved last (`<name>.verse-setup.json`): Save writes there again.
     setup_path: std::sync::Mutex<Option<PathBuf>>,
     /// The setup file Open Setup read last, until the page has taken it (`use_opened_setup_file`): a file the
     /// page refuses never becomes the one Save writes to.
@@ -312,9 +312,9 @@ pub fn run() {
             commands::location::use_default_searches_folder
         ])
         .build(tauri::generate_context!())
-        .expect("error while building the ProSE desktop app");
+        .expect("error while building the VerSE desktop app");
     app.run(|handle, event| {
-        // no ProSE outlives the app
+        // no VerSE outlives the app
         if let RunEvent::Exit = event {
             handle.state::<AppState>().searches.cancel_all();
         }

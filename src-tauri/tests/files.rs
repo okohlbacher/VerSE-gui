@@ -4,11 +4,11 @@
 mod common;
 
 use common::TempDir;
-use prose_desktop_lib::files::{
-    example_files, inspect, read_search_file, recorded_database, ByteRange, ReadError,
-};
 use std::fs;
 use std::path::Path;
+use verse_desktop_lib::files::{
+    example_files, inspect, read_search_file, recorded_database, ByteRange, ReadError,
+};
 
 #[cfg(unix)]
 fn link(original: &Path, link: &Path) {
@@ -110,7 +110,7 @@ fn names_that_leave_the_folder_are_refused() {
     }
 }
 
-/// On Windows a search's inputs of one name are hard links in the folder while ProSE runs (removed
+/// On Windows a search's inputs of one name are hard links in the folder while VerSE runs (removed
 /// when it ends): regular files inside the folder, which are still the user's and never served.
 #[test]
 fn the_inputs_hard_links_are_not_served() {
@@ -189,7 +189,7 @@ fn the_input_links_and_other_symlinks_cannot_lead_out_of_the_folder() {
 #[cfg(unix)]
 #[test]
 fn a_search_folder_that_is_a_link_is_refused_by_the_reader_and_by_history() {
-    use prose_desktop_lib::history;
+    use verse_desktop_lib::history;
     let (tmp, searches) = search_with("/nowhere/db.fasta");
     let folder = searches.join("1-0");
     fs::write(
@@ -447,7 +447,7 @@ fn an_mzml_shows_its_size_and_spectrum_count() {
 }
 
 #[test]
-fn an_mzml_that_prose_cannot_search_has_a_problem() {
+fn an_mzml_that_verse_cannot_search_has_a_problem() {
     let tmp = TempDir::new("inspect");
     let problem = |name: &str, contents: &[u8]| {
         let path = tmp.path().join(name);
@@ -494,7 +494,7 @@ fn a_fasta_shows_its_proteins_and_residues() {
 }
 
 #[test]
-fn a_fasta_that_prose_refuses_has_a_problem_and_what_it_may_mishandle_warnings() {
+fn a_fasta_that_verse_refuses_has_a_problem_and_what_it_may_mishandle_warnings() {
     let tmp = TempDir::new("inspect");
     for (name, contents, expected) in [
         ("empty.fasta", "", "empty.fasta is empty."),
@@ -527,7 +527,7 @@ fn a_fasta_that_prose_refuses_has_a_problem_and_what_it_may_mishandle_warnings()
         (facts.proteins, facts.residues, facts.problem),
         (Some(1), Some(3), None)
     );
-    // ProSE reads a byte-order mark and lowercase residues
+    // VerSE reads a byte-order mark and lowercase residues
     assert!(facts.warnings.is_empty(), "{:?}", facts.warnings);
     // an entry listed twice: searched once
     let facts = inspect(
@@ -620,7 +620,7 @@ fn the_bundled_example_is_the_e_coli_run_and_its_target_proteins() {
     let fasta_path = example.join("Ecoli_K12_proteome.fasta");
     let fasta = inspect(fasta_path.to_str().unwrap());
     assert_eq!(fasta.proteins, Some(4136));
-    // targets only: ProSE makes the decoys
+    // targets only: VerSE makes the decoys
     let text = fs::read_to_string(&fasta_path).unwrap();
     assert!(!text.lines().any(|l| l.starts_with(">rev_")));
 }

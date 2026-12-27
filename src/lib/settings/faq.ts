@@ -1,6 +1,6 @@
 // The troubleshooting part of Help (FAQ): one entry per problem a user meets, written from what they see
 // (`symptoms`) to what to change (`fixes`), for someone who has not run a search engine before. Plain words,
-// British spelling, the app's own button and setting names, ProSE's parameter names where only "All parameters"
+// British spelling, the app's own button and setting names, VerSE's parameter names where only "All parameters"
 // has them.
 //
 // Where the entries come from: a study of 2,569 support threads and 439 vendor and engine help pages (the
@@ -25,7 +25,7 @@
 //   with too few of them (`calibration:min_psms`). It does not correct the masses in the file.
 // - "Generate" decoys removes the database's own decoys first and makes new ones; it does not double them.
 // - The absence of a warning does not show that the data or settings are right.
-// - prose-gui identifies peptides and proteins from DDA spectra. DIA analysis, quantification (LFQ, TMT reporter
+// - VerSE desktop identifies peptides and proteins from DDA spectra. DIA analysis, quantification (LFQ, TMT reporter
 //   ions, SILAC ratios), statistics and vendor conversion are elsewhere; `outside` says where.
 
 export type FaqEntry = {
@@ -38,11 +38,11 @@ export type FaqEntry = {
   symptoms: string
   /** Likely causes, most likely first. */
   causes: string[]
-  /** Concrete steps in prose-gui, ProSE or msconvert terms. */
+  /** Concrete steps in VerSE desktop, VerSE or msconvert terms. */
   fixes: string[]
   /** The ids of the app's checks, diagnosis causes and findings that link here. */
   checks?: string[]
-  /** When the fix lies outside prose-gui: where to go. */
+  /** When the fix lies outside VerSE desktop: where to go. */
   outside?: string
 }
 
@@ -124,7 +124,7 @@ export const FAQ: FaqEntry[] = [
     ],
     checks: ['chemistry-label'],
     outside:
-      'prose-gui identifies the labelled peptides; it does not quantify reporter ions or SILAC pairs. Reporter extraction, SPS-MS3, impurity correction and ratios belong to a quantification tool such as OpenMS IsobaricAnalyzer or quantms, then a statistics tool such as MSstats.',
+      'VerSE desktop identifies the labelled peptides; it does not quantify reporter ions or SILAC pairs. Reporter extraction, SPS-MS3, impurity correction and ratios belong to a quantification tool such as OpenMS IsobaricAnalyzer or quantms, then a statistics tool such as MSstats.',
   },
   {
     id: 'faq-mass-errors',
@@ -146,7 +146,7 @@ export const FAQ: FaqEntry[] = [
       'When the errors drift a lot within or between runs, fix the calibration at the instrument or in the conversion rather than searching with a very wide window for good.',
     ],
     checks: ['tolerance-offset', 'tolerance-edge'],
-    outside: 'Lockmass and recalibration of the raw data are part of the vendor software or the converter (ProteoWizard msconvert), not of prose-gui.',
+    outside: 'Lockmass and recalibration of the raw data are part of the vendor software or the converter (ProteoWizard msconvert), not of VerSE desktop.',
   },
   {
     id: 'faq-tolerance-too-wide',
@@ -232,8 +232,8 @@ export const FAQ: FaqEntry[] = [
     ],
     fixes: [
       'Read the full reason in Overview › Files › Percolator.',
-      'Fix the cause of the few matches first (spectra, chemistry, tolerances, database); a skipped Percolator is a consequence, not an installation problem: Percolator is part of ProSE.',
-      'Search related files (the fractions or replicates of one experiment) together: in a search of several files, ProSE trains one shared model for the files too small for their own.',
+      'Fix the cause of the few matches first (spectra, chemistry, tolerances, database); a skipped Percolator is a consequence, not an installation problem: Percolator is part of VerSE.',
+      'Search related files (the fractions or replicates of one experiment) together: in a search of several files, VerSE trains one shared model for the files too small for their own.',
       'With few PSMs the target-decoy FDR is coarse: Percolator estimates the FDR at a cutoff as (decoys + 1) / targets, so 80 PSMs cannot reach 1 %. Do not raise the FDR to get more training data, and do not report a small search’s list as if it had the precision of a large one.',
     ],
     checks: ['percolator', 'small-run'],
@@ -246,9 +246,9 @@ export const FAQ: FaqEntry[] = [
     question: 'Why does New search refuse a setting or a modification?',
     symptoms: 'The plan line at the bottom says a range is inverted or out of bounds, that a PSM FDR above 0 % is needed, or that a modification is not known; Start is disabled.',
     causes: [
-      'A range with its lower value above its upper one, or a value outside what ProSE accepts.',
+      'A range with its lower value above its upper one, or a value outside what VerSE accepts.',
       'A PSM FDR of 0 while the search has decoys: the FDR needs a cutoff.',
-      'A modification name that ProSE does not know: a typo, an old name, or a modification that is not in its list (UniMod names, with the site in brackets).',
+      'A modification name that VerSE does not know: a typo, an old name, or a modification that is not in its list (UniMod names, with the site in brackets).',
     ],
     fixes: [
       'Correct the value the message names, in Search settings or in the “All … parameters” dialog.',
@@ -256,7 +256,7 @@ export const FAQ: FaqEntry[] = [
       'Choose the modification from the list, with the right site: “N-term” is the peptide N-terminus, “Protein N-term” the protein’s.',
     ],
     checks: ['range-inverted', 'range-outside', 'psm-fdr', 'unknown-modification', 'setting-invalid'],
-    outside: 'A modification that is not in the list (a custom chemical) cannot be set in prose-gui; it needs ProSE or OpenMS from the command line with a custom modification definition. Crosslinks join two peptides and need a crosslink search engine (e.g. OpenPepXL); a modification cannot describe them.',
+    outside: 'A modification that is not in the list (a custom chemical) cannot be set in VerSE desktop; it needs VerSE or OpenMS from the command line with a custom modification definition. Crosslinks join two peptides and need a crosslink search engine (e.g. OpenPepXL); a modification cannot describe them.',
   },
   {
     id: 'faq-design',
@@ -298,7 +298,7 @@ export const FAQ: FaqEntry[] = [
     symptoms:
       'Start is blocked because most MS2 spectra of a file are flagged as profile, with “Search anyway”; a notice says that more than 10 % of them are; or after the search Overview says a share of the MS2 spectra were in profile mode.',
     causes: [
-      'The spectra were not centroided (peak-picked) when converted. mzML and mzPeak files can both hold profile spectra. A profile spectrum stores each peak as many points of a curve; ProSE expects one point per peak and identifies few peptides from profile data.',
+      'The spectra were not centroided (peak-picked) when converted. mzML and mzPeak files can both hold profile spectra. A profile spectrum stores each peak as many points of a curve; VerSE expects one point per peak and identifies few peptides from profile data.',
       'Peak picking was applied to MS1 only, or was not the first filter in msconvert (a filter before it makes vendor peak picking fail).',
       'The file is mzPeak: New search does not look into mzPeak files, so their profile spectra show only in Overview after the search.',
       'The flag is wrong: a file can be flagged centroid while its peaks are profile, or the other way round. The check before Start reads the flags only.',
@@ -340,8 +340,8 @@ export const FAQ: FaqEntry[] = [
       'A targeted PRM (parallel reaction monitoring) run: it repeats its isolation windows too, and is fine to search.',
     ],
     fixes: [
-      'Check the acquisition method. ProSE searches DDA spectra, one precursor at a time.',
-      'For DIA data use a DIA tool; do not report a ProSE result of DIA data as a DIA analysis.',
+      'Check the acquisition method. VerSE searches DDA spectra, one precursor at a time.',
+      'For DIA data use a DIA tool; do not report a VerSE result of DIA data as a DIA analysis.',
       'For PRM, click “Search anyway”: the red flag then lets this version of the file through on this computer.',
       'The check reads the first 1,000 MS2 spectra of an mzML file (from at least 50): DIA is suspected when they have few distinct isolation centres, when half of them or more share an isolation target with at least two others, or when the windows are 4 m/z or wider and most spectra have no precursor charge. .raw, .d and mzPeak files are not checked.',
       'For timsTOF data, ddaPASEF is DDA and searchable; diaPASEF is DIA.',
@@ -357,7 +357,7 @@ export const FAQ: FaqEntry[] = [
     causes: [
       'Peak picking missing or not first in the filter chain (profile spectra).',
       'Precursor information lost: no charges (timsTOF converted without PASEF precursors), precursor m/z on the wrong isotope or rounded.',
-      'The activation written wrongly (e.g. HCD written as ECD and CID): ProSE adds c and z+1 ions only for spectra recorded as electron-activated (ions:by_activation), so a wrong activation means the wrong ion series.',
+      'The activation written wrongly (e.g. HCD written as ECD and CID): VerSE adds c and z+1 ions only for spectra recorded as electron-activated (ions:by_activation), so a wrong activation means the wrong ion series.',
       'Calibration not applied (Waters lockmass), or retention times in the wrong unit.',
     ],
     fixes: [
@@ -368,7 +368,7 @@ export const FAQ: FaqEntry[] = [
       'New search checks mzML files only, from their first 1,000 MS2 spectra (within the first 64 MiB). The design table says “not checked” for .raw, .d and mzPeak files, and for an mzML it could not read; their profile spectra, missing MS2 and charges show only in Overview after the search. To check a vendor file before a long search, convert one run to mzML and add it.',
     ],
     checks: ['spectra-not-checked', 'spectra-not-read'],
-    outside: 'Vendor reader installation, Waters lockmass and SCIEX .wiff/.wiff2 options are covered by the converters\' documentation (ProteoWizard, SCIEX, Waters, TIMSCONVERT); prose-gui only checks the result.',
+    outside: 'Vendor reader installation, Waters lockmass and SCIEX .wiff/.wiff2 options are covered by the converters\' documentation (ProteoWizard, SCIEX, Waters, TIMSCONVERT); VerSE desktop only checks the result.',
   },
 
   // ---- The protein database ----
@@ -377,7 +377,7 @@ export const FAQ: FaqEntry[] = [
     group: 'database',
     question: 'Why is my FASTA file refused?',
     symptoms:
-      'Start says to choose a FASTA database, that it cannot be read, or names a problem: no entries, an entry without an accession or a sequence, characters that are not amino acids, an accession listed twice with different sequences, a protein longer than ProSE can index.',
+      'Start says to choose a FASTA database, that it cannot be read, or names a problem: no entries, an entry without an accession or a sequence, characters that are not amino acids, an accession listed twice with different sequences, a protein longer than VerSE can index.',
     causes: [
       'The wrong file, or a download that was interrupted (e.g. a web page saved instead of the FASTA).',
       'A hand-made or merged FASTA with empty entries, a missing “>” on the first line, or two different sequences under one accession.',
@@ -438,13 +438,13 @@ export const FAQ: FaqEntry[] = [
     causes: [
       'Decoys switched off (“None (no FDR)”): the search then has no FDR at all.',
       'The database’s decoys carry a marker the search did not recognise, so they were treated as targets.',
-      'A database with far fewer or far more decoys than targets: “Use the database’s, else generate” reuses a database’s decoys only at 0.5 to 2 per target. ProSE refuses others, so New search stops Start for them; click “Generate decoys” there.',
-      'A file marked “no FDR” in Overview › Files: its PSM FDR was not applied, so its PSMs have no q-value. The current ProSE applies a conservative estimate (1 / T for T target PSMs) even when no PSM of a file matched a decoy; a result of an earlier ProSE can show “no FDR” for such a file.',
+      'A database with far fewer or far more decoys than targets: “Use the database’s, else generate” reuses a database’s decoys only at 0.5 to 2 per target. VerSE refuses others, so New search stops Start for them; click “Generate decoys” there.',
+      'A file marked “no FDR” in Overview › Files: its PSM FDR was not applied, so its PSMs have no q-value. The current VerSE applies a conservative estimate (1 / T for T target PSMs) even when no PSM of a file matched a decoy; a result of an earlier ProSE can show “no FDR” for such a file.',
     ],
     fixes: [
-      'Leave Decoys on Generate, the default: ProSE removes the database’s recognised decoys (common markers such as rev_, DECOY_, as prefix or suffix) and makes one decoy per target itself.',
-      'To keep the database’s own decoys (e.g. when you must report how they were made), click “Use the database’s decoys” in the note, which sets Decoys to “Use the database’s, else generate”: ProSE then reuses them if there is about one per target, and refuses the database otherwise.',
-      'When all q-values of a file are 0, check before you trust its FDR. Without Percolator a short list can give this legitimately (ProSE’s q-values are then decoys ÷ targets, 0 above the best decoy). Otherwise look at the decoy count of the database summary; if the decoys were not recognised, use a target-only FASTA and let ProSE generate the decoys, then search again.',
+      'Leave Decoys on Generate, the default: VerSE removes the database’s recognised decoys (common markers such as rev_, DECOY_, as prefix or suffix) and makes one decoy per target itself.',
+      'To keep the database’s own decoys (e.g. when you must report how they were made), click “Use the database’s decoys” in the note, which sets Decoys to “Use the database’s, else generate”: VerSE then reuses them if there is about one per target, and refuses the database otherwise.',
+      'When all q-values of a file are 0, check before you trust its FDR. Without Percolator a short list can give this legitimately (VerSE’s q-values are then decoys ÷ targets, 0 above the best decoy). Otherwise look at the decoy count of the database summary; if the decoys were not recognised, use a target-only FASTA and let VerSE generate the decoys, then search again.',
       'Never report the results of a search without decoys, or of a file marked “no FDR”, as FDR-controlled.',
     ],
     checks: ['decoys-twice', 'decoy-ratio', 'no-decoys', 'all-q-zero'],
@@ -456,7 +456,7 @@ export const FAQ: FaqEntry[] = [
     symptoms: 'A count, a filtered subset (e.g. the phosphopeptides) or a single protein is read as “1 % wrong”, or counts differ between tools or searches.',
     causes: [
       'The FDR is a property of a list, not of one match: at 1 % PSM FDR about one in a hundred reported PSMs is expected to be wrong, and you cannot tell which.',
-      'The levels differ: ProSE controls PSMs (PSM FDR) and proteins (picked-protein FDR); peptide counts come from the PSMs and are not FDR-controlled at the peptide level.',
+      'The levels differ: VerSE controls PSMs (PSM FDR) and proteins (picked-protein FDR); peptide counts come from the PSMs and are not FDR-controlled at the peptide level.',
       'A subset is not controlled separately: modified peptides or proteins with one peptide can have a much higher share of wrong matches than the whole list.',
       'A protein group is one result: proteins that share all their identified peptides cannot be told apart, so the group’s evidence is not evidence for each protein in it.',
       'Counts of different searches or tools differ in FDR level, cutoff, database and settings.',
@@ -477,8 +477,8 @@ export const FAQ: FaqEntry[] = [
     symptoms:
       'The line under the design table states the scope of the FDR, or notes that the files are fractions of one replicate per condition; protein counts change when the same files are split over several searches.',
     causes: [
-      'ProSE estimates the PSM FDR per file (with Percolator from its q-values; without it also per fragment-charge group, FDR:PSM_groups) and the protein FDR once over all files of the search.',
-      'With ten or more files, most of them with too few PSMs for an FDR of their own, ProSE computes the PSM FDR over all files together (FDR:PSM_scope auto). Overview › Files then says so; a single file can exceed the FDR.',
+      'VerSE estimates the PSM FDR per file (with Percolator from its q-values; without it also per fragment-charge group, FDR:PSM_groups) and the protein FDR once over all files of the search.',
+      'With ten or more files, most of them with too few PSMs for an FDR of their own, VerSE computes the PSM FDR over all files together (FDR:PSM_scope auto). Overview › Files then says so; a single file can exceed the FDR.',
       'Separate searches each control their own protein list; putting their lists together does not keep the 1 %.',
       'Fractions are parts of one sample, not replicates: a design with one replicate per condition has none to compare the conditions on.',
     ],
@@ -497,7 +497,7 @@ export const FAQ: FaqEntry[] = [
     group: 'results',
     question: 'Why is a run missing, or why do the spectrum counts not add up?',
     symptoms:
-      'Checks of the search says fewer runs came back than files were searched, or that ProSE counted more MS2 spectra in a file than its header lists spectra in all.',
+      'Checks of the search says fewer runs came back than files were searched, or that VerSE counted more MS2 spectra in a file than its header lists spectra in all.',
     causes: [
       'A file failed in the search: its Status in Overview › Files and the log say why.',
       'The file changed after it was added (overwritten, still being copied or converted).',
@@ -523,7 +523,7 @@ export const FAQ: FaqEntry[] = [
       'The precursor m/z was rounded or taken from the wrong scan in conversion.',
     ],
     fixes: [
-      'ProSE searches isotope errors of −2 to +1 by default (precursor:isotope_error_min/max), so some matches of this kind are normal; a large share means the precursor masses of the file are off.',
+      'VerSE searches isotope errors of −2 to +1 by default (precursor:isotope_error_min/max), so some matches of this kind are normal; a large share means the precursor masses of the file are off.',
       'Convert again with a current converter and monoisotopic precursor correction, or add the original .raw or .d.',
       'Do not hide it by widening the precursor tolerance: that adds wrong candidates without fixing the masses.',
     ],
@@ -547,15 +547,15 @@ export const FAQ: FaqEntry[] = [
   {
     id: 'faq-parameter-echo',
     group: 'results',
-    question: 'Why did ProSE use a different setting from the one I set?',
-    symptoms: 'Checks of the search says “ProSE used … = …, not … as set”; “What ProSE used” lists the setting in amber.',
+    question: 'Why did VerSE use a different setting from the one I set?',
+    symptoms: 'Checks of the search says “VerSE used … = …, not … as set”; “What VerSE used” lists the setting in amber.',
     causes: [
-      'ProSE changed or dropped a setting that does not fit the others (e.g. an FDR without decoys).',
-      'A setting written in a way ProSE reads differently (a modification name, a list).',
-      'A difference of form only (the same value written another way), or a fault of the app or ProSE.',
+      'VerSE changed or dropped a setting that does not fit the others (e.g. an FDR without decoys).',
+      'A setting written in a way VerSE reads differently (a modification name, a list).',
+      'A difference of form only (the same value written another way), or a fault of the app or VerSE.',
     ],
     fixes: [
-      'Open “What ProSE used” under Checks of the search and compare the setting with the one in New search (History › Settings opens the search’s settings there).',
+      'Open “What VerSE used” under Checks of the search and compare the setting with the one in New search (History › Settings opens the search’s settings there).',
       'Correct the setting, search again, and check that the difference is gone.',
       'If it stays and changes the meaning, report it with the search record (see the entry on reproducing and reporting).',
     ],
@@ -578,23 +578,23 @@ export const FAQ: FaqEntry[] = [
       'A mass shift is a mass difference: it neither identifies a modification nor shows where it sits.',
     ],
     checks: [],
-    outside: 'Site localisation of modifications needs a localisation tool or score, which ProSE does not provide.',
+    outside: 'Site localisation of modifications needs a localisation tool or score, which VerSE does not provide.',
   },
 
   // ---- Running, reproducing and reporting ----
   {
     id: 'faq-engine-resources',
     group: 'app',
-    question: 'ProSE will not run, is very slow, or runs out of memory: what can I do?',
-    symptoms: 'New search says ProSE cannot be run; or a search takes very long, fails with a memory error, or the computer becomes unresponsive.',
+    question: 'VerSE will not run, is very slow, or runs out of memory: what can I do?',
+    symptoms: 'New search says VerSE cannot be run; or a search takes very long, fails with a memory error, or the computer becomes unresponsive.',
     causes: [
-      'The ProSE tool of the app is missing or replaced (PROSE_BIN set to a file that does not exist).',
+      'The VerSE tool of the app is missing or replaced (VERSE_BIN set to a file that does not exist).',
       'A search space that is too large: many variable modifications (each is tried on and off; from four on, a search gets much slower and often less sensitive, and New search says so), an unspecific enzyme, wide peptide length and charge ranges.',
       'A very large or redundant database.',
       'Many large files at once, or other programs using the memory.',
     ],
     fixes: [
-      'Reinstall the app from its releases page; unset PROSE_BIN if you did not mean to use another ProSE.',
+      'Reinstall the app from its releases page; unset VERSE_BIN if you did not mean to use another VerSE.',
       'Keep only the variable modifications your sample needs; make complete chemistry fixed; use an unspecific digest only where it is needed (immunopeptidomics) and then limit length and charges.',
       'For a large database, set “Database chunk size” under “Advanced settings”: it bounds the memory of the fragment index, not of the spectra, and it cannot be combined with “Co-isolated precursors”.',
       'Lower Threads when other work needs the computer; test one complete file before the whole experiment.',
@@ -608,7 +608,7 @@ export const FAQ: FaqEntry[] = [
     question: 'How do I reproduce a search, or send what is needed for help?',
     symptoms: 'A search gives different results after an update or on another computer, a colleague cannot repeat it, or a problem needs reporting.',
     causes: [
-      'A different ProSE or app version, or different defaults.',
+      'A different VerSE or app version, or different defaults.',
       'Different settings, database, input files or design than remembered.',
       'A genuine change of behaviour between versions.',
     ],
@@ -616,12 +616,12 @@ export const FAQ: FaqEntry[] = [
       'Start from the search itself: History › Settings opens its files, design, database and settings in New search, History › Re-run starts it again. Either replaces what New search held; “Undo” there brings it back. A preset holds only settings (and a database), not the Percolator and PeptDeep switches.',
       'Keep with the results: the version and the methods section (Overview), the command line (“Copy command line” in Overview, “Command line” in History), the FASTA, and the input files.',
       'Compare two searches only at the same version, settings, database and FDR; if they differ when everything matches, report both records.',
-      'Save the search setup (File › Save Setup, or Save setup… in New search): a .prose-setup.json with the files’ paths and sizes, the design, the database, every setting and the state of the views. Open Setup sets the same search up again and names any file that moved or changed since; it opens the search in Results if History has it.',
-      'A results archive (.prose, Export › Results archive) holds the results and the search record for colleagues to view, but not the spectra, the full searched FASTA or the log (it keeps only the sequences of the proteins in the results): to repeat the search they need those too.',
-      'When reporting a problem, give the app and ProSE versions, the command line, the log, and, if you can, a small input that shows it.',
+      'Save the search setup (File › Save Setup, or Save setup… in New search): a .verse-setup.json with the files’ paths and sizes, the design, the database, every setting and the state of the views. Open Setup sets the same search up again and names any file that moved or changed since; it opens the search in Results if History has it.',
+      'A results archive (.verse, Export › Results archive) holds the results and the search record for colleagues to view, but not the spectra, the full searched FASTA or the log (it keeps only the sequences of the proteins in the results): to repeat the search they need those too.',
+      'When reporting a problem, give the app and VerSE versions, the command line, the log, and, if you can, a small input that shows it.',
     ],
     checks: [],
-    outside: 'Report problems of the app or of ProSE on the prose-gui GitHub issues page (github.com/timosachsenberg/prose-gui).',
+    outside: 'Report problems of the app or of VerSE on the VerSE GitHub issues page (github.com/okohlbacher/VerSE).',
   },
 ]
 

@@ -23,7 +23,7 @@ function memoryStorage(initial: Record<string, string> = {}): PresetStorage & { 
   }
 }
 
-// a few of ProSE's defaults (getDefaults().getEntries())
+// a few of VerSE's defaults (getDefaults().getEntries())
 const defaults: Record<string, unknown> = {
   enzyme: 'Trypsin',
   'peptide:missed_cleavages': 1,

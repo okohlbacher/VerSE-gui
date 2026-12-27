@@ -33,7 +33,7 @@ describe('the database', () => {
     expect(databaseChecks(summary({ decoys: 20000, decoyMarker: 'DECOY_…' }), 'auto', () => {})).toEqual([])
   })
 
-  test('a few decoys for many targets under auto: a block (ProSE refuses it) with Generate as the fix; one per target passes', () => {
+  test('a few decoys for many targets under auto: a block (VerSE refuses it) with Generate as the fix; one per target passes', () => {
     let set = ''
     const db = (proteins: number) => ({ path: '/db/x.fasta', proteins })
     const [c] = databaseChecks(summary({ decoys: 3, decoyMarker: 'DECOY_…' }), 'auto', (v) => (set = v), db(20003))

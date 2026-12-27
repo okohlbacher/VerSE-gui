@@ -1,5 +1,5 @@
 # Publishes a draft release from the web: run it from the Actions tab ("Publish release", Run workflow) with the
-# version, e.g. 0.1.0. It publishes the draft "ProSE desktop (native) <version>" that desktop.yml's release job made for the
+# version, e.g. 0.1.0. It publishes the draft "VerSE desktop (native) <version>" that desktop.yml's release job made for the
 # tag desktop-native-v<version> (see tag-release.yml), and marks it the latest release.
 #
 # It publishes only that: a draft of that tag, whose tag points at a commit of main, with the six packages the
@@ -75,8 +75,8 @@ jobs:
             *) echo "::error::There are several draft releases of $tag; delete all but the one with the packages, then run this again."; exit 1 ;;
           esac
           assets=$(jq -r '.[0].assets[]' <<<"$drafts")
-          for want in "ProSE_${VERSION}_amd64.AppImage" "ProSE_${VERSION}_amd64.deb" "ProSE_${VERSION}_aarch64.AppImage" \
-            "ProSE_${VERSION}_arm64.deb" "ProSE_${VERSION}_aarch64.dmg" "ProSE_${VERSION}_x64-setup.exe"; do
+          for want in "VerSE_${VERSION}_amd64.AppImage" "VerSE_${VERSION}_amd64.deb" "VerSE_${VERSION}_aarch64.AppImage" \
+            "VerSE_${VERSION}_arm64.deb" "VerSE_${VERSION}_aarch64.dmg" "VerSE_${VERSION}_x64-setup.exe"; do
             if ! grep -qxF "$want" <<<"$assets"; then
               echo "::error::The draft of $tag has no $want."
               exit 1

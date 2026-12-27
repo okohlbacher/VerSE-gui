@@ -39,7 +39,7 @@ describe('the start checks', () => {
       ],
       database: null,
       psmFdrMissing: true,
-      toolError: 'PROSE_BIN is not a file.',
+      toolError: 'VERSE_BIN is not a file.',
     })
     expect(all.map((c) => c.id)).toEqual(['file-problem', 'no-database', 'psm-fdr', 'tool'])
     expect(all[0]).toMatchObject({ level: 'block', message: 'a.mzML is cut off. Remove it to start the search.', files: ['/r/a.mzML'] })

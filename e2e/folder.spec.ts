@@ -1,13 +1,13 @@
 // Where the searches are saved: New search and History name the folder; "Change…" takes a folder of the user's (the
-// folder dialog answered by PROSE_TEST_FOLDER_DIALOG_PATH, e2e/app.sh) when it is empty or holds ProSE's searches only,
+// folder dialog answered by VERSE_TEST_FOLDER_DIALOG_PATH, e2e/app.sh) when it is empty or holds VerSE's searches only,
 // and says why not otherwise; a search then goes there, History lists it with those of the app's own folder, and
 // "Use the default folder" goes back with both still listed. The PSM view marks the precursor of the PSM.
-// Gated: the search runs only with PROSE_BIN set (the app inherits it).
+// Gated: the search runs only with VERSE_BIN set (the app inherits it).
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { appReady, clearSearches, dataHome, goTo, openFirstPsm, runExample, searchesDir, textOf } from './lib.ts'
 
-const enabled = Boolean(process.env.PROSE_BIN)
+const enabled = Boolean(process.env.VERSE_BIN)
 
 /** Waits until the element of `testid` holds `path` (its text: WebKit's WebDriver gives none of a truncated element). */
 async function expectPath(testid: string, path: string) {
@@ -40,7 +40,7 @@ describe('the searches folder', () => {
     await $('[data-testid="searches-folder-change"]').click()
     await expect($('[data-testid="searches-folder-problem"]')).toHaveText(expect.stringContaining('holds other files or folders ("notes.txt")'))
     await expectPath('searches-folder-path', searchesDir())
-    expect(existsSync(join(dataHome(), 'org.openms.prose.desktop', 'searches-folder.json'))).toBe(false)
+    expect(existsSync(join(dataHome(), 'org.openms.verse.desktop', 'searches-folder.json'))).toBe(false)
   })
 
   it('an empty folder is taken, kept, and named in History too', async () => {

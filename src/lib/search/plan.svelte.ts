@@ -1,5 +1,5 @@
 // What the New search form amounts to: the one-line plan, why the search cannot start yet, and starting
-// it: the form's values become the shim's search request (paths, ProSE's parameters by the names the
+// it: the form's values become the shim's search request (paths, VerSE's parameters by the names the
 // shim lets through, the rescoring switches, the threads).
 
 import type { SearchRequest } from '../desktop'
@@ -7,7 +7,7 @@ import { navigate } from '../route.svelte'
 import { unknownModifications } from '../settings/modifications'
 import { copyValues, requestParameters } from '../settings/parameters'
 import { DECOY_LABELS } from '../settings/labels'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import { boundsMessage, invertedRanges, outOfBounds, rangeMessage } from '../settings/ranges'
 import { keepsOpenResult, showFinished } from './finished'
 import { CRAP_PROTEINS, searchForm as form } from './form.svelte'
@@ -27,7 +27,7 @@ export const NO_FDR_HINT = `No FDR without decoys: choose “${DECOY_LABELS.auto
 function unknownMessage(names: string[]): string {
   return (
     `${names.length === 1 ? 'Unknown modification' : 'Unknown modifications'}: ${names.join(', ')}. ` +
-    `ProSE does not know ${names.length === 1 ? 'this name' : 'these names'}. Choose from the list instead.`
+    `VerSE does not know ${names.length === 1 ? 'this name' : 'these names'}. Choose from the list instead.`
   )
 }
 
@@ -56,17 +56,17 @@ function adviceChecks(): Check[] {
 }
 
 class SearchPlan {
-  /** PeptDeep features need Percolator and a ProSE with ONNX Runtime (unknown while the tool is asked). */
+  /** PeptDeep features need Percolator and a VerSE with ONNX Runtime (unknown while the tool is asked). */
   peptdeep = $derived(form.rescore && form.peptdeep && (toolState.info?.onnx ?? true))
 
   /**
-   * Without decoys (decoys 'ignore', the database card's "None") ProSE cannot estimate an FDR and would skip a PSM or
+   * Without decoys (decoys 'ignore', the database card's "None") VerSE cannot estimate an FDR and would skip a PSM or
    * protein FDR with only a warning in its log: the FDR fields are off and disabled then, and the request sends none
    * (`FDR_PARAMETERS`; the shim leaves them out too). The values stay for when the decoys come back.
    */
   fdrBlocked = $derived(form.value('decoys') === 'ignore')
 
-  /** ProSE looks for co-isolated precursors (chimeric:enabled) only without database chunks; it ignores the switch then. */
+  /** VerSE looks for co-isolated precursors (chimeric:enabled) only without database chunks; it ignores the switch then. */
   chimericBlocked = $derived(Number(form.value('database:chunk_size')) > 0)
 
   /** "6 files in 3 samples · 20,652 proteins + 116 cRAP + decoys" */
@@ -105,14 +105,14 @@ class SearchPlan {
           "the run is too small for a protein FDR. It has too few PSMs for Percolator's full model."
   })
 
-  /** Modification names ProSE does not know. */
-  unknownMods = $derived(unknownModifications(form.values, PROSE_PARAMETERS))
+  /** Modification names VerSE does not know. */
+  unknownMods = $derived(unknownModifications(form.values, VERSE_PARAMETERS))
 
   /** Ranges of the settings whose lowest value is above the highest (charges 5–2): marked, and the search waits. */
   inverted = $derived(invertedRanges(form.values))
 
-  /** Settings outside the bounds ProSE gives them (charges 1–20, ...): ProSE would refuse them, so the search waits. */
-  outside = $derived(outOfBounds(form.values, PROSE_PARAMETERS))
+  /** Settings outside the bounds VerSE gives them (charges 1–20, ...): VerSE would refuse them, so the search waits. */
+  outside = $derived(outOfBounds(form.values, VERSE_PARAMETERS))
 
   /** The red flags the user chose to search anyway (per check and file, kept on this computer: `checks.ts`). */
   accepted = $state<Set<string>>(loadAccepted())
@@ -191,7 +191,7 @@ export const searchPlan = new SearchPlan()
 
 /**
  * The shim's request for the form: the files and the database by path, the parameters that differ
- * from ProSE's defaults (by the names of the shim's allowlist), the rescoring switches and the threads
+ * from VerSE's defaults (by the names of the shim's allowlist), the rescoring switches and the threads
  * (0: all cores). Null without files or database.
  */
 export function searchRequest(): SearchRequest | null {
@@ -260,8 +260,8 @@ export function canSearchAgain(result: { design: { rows: { fileName: string }[] 
 
 /**
  * The parameters of a search to search it again: its `parameters`, with its PSM FDR `psmFdr` where they lack it. A
- * search made from a QPX folder (Open QPX folder…) has the parameters ProSE's provenance records, which are not the
- * app's FDR parameters: without this its PSM FDR would be ProSE's default (0, no cutoff), not the one it was searched
+ * search made from a QPX folder (Open QPX folder…) has the parameters VerSE's provenance records, which are not the
+ * app's FDR parameters: without this its PSM FDR would be VerSE's default (0, no cutoff), not the one it was searched
  * with. (A search without FDR has psmFdr 1, which is no cutoff to restore.)
  */
 export function parametersToSearchAgain(parameters: Record<string, unknown>, psmFdr: number | null | undefined): Record<string, unknown> {

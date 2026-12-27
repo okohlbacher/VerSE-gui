@@ -12,7 +12,7 @@ import type {
   PredictedSpectra,
   PeakAnnotationResult,
   PeakMatch,
-  ProSEFileSummary,
+  VerSEFileSummary,
   ResultTables,
   StoredSpectra,
 } from '../results/types'
@@ -68,17 +68,17 @@ export type PsmOptions = {
 
 export type Tolerance = { value: number; unit: 'ppm' | 'Da' }
 
-const PROSE_DEFAULTS: Record<string, unknown> = {
+const VERSE_DEFAULTS: Record<string, unknown> = {
   'fragment:mass_tolerance': 20,
   'fragment:mass_tolerance_unit': 'ppm',
   'peptdeep:instrument': 'QE',
 }
 
-/** A search parameter: the search's value, else the module's default, else ProSE's (as of 3.7). */
+/** A search parameter: the search's value, else the module's default, else VerSE's (as of 3.7). */
 function parameter(name: string, parameters: Record<string, unknown>, defaults: Record<string, unknown> = {}): unknown {
   if (name in parameters) return parameters[name]
   if (name in defaults) return defaults[name]
-  return PROSE_DEFAULTS[name]
+  return VERSE_DEFAULTS[name]
 }
 
 /** The fragment tolerance of the search, which the annotation uses too (`fragment:mass_tolerance[_unit]`). */
@@ -103,7 +103,7 @@ export const DEFAULT_NCE = 30
  * The NCE of the prediction: what PeptDeep used for the PSM's file in the search (calibrated when
  * `peptdeep:nce` was automatic, the default -1), else the spectrum's collision energy, else 30.
  */
-export function nceFor(file: ProSEFileSummary | undefined, collisionEnergy: number, parameters: Record<string, unknown>): NceChoice {
+export function nceFor(file: VerSEFileSummary | undefined, collisionEnergy: number, parameters: Record<string, unknown>): NceChoice {
   const label = (nce: number, what: string) => `NCE ${Number(nce.toFixed(1))} (${what})`
   const searched = file?.peptdeepNce
   if (typeof searched === 'number' && Number.isFinite(searched) && searched > 0) {
@@ -516,9 +516,9 @@ function parsePredictedIon(ion: string): { type: 'b' | 'y'; ordinal: number; cha
 }
 
 /**
- * PeptDeep's prediction of PSM `row` as ProSE wrote it (the PSM spectra sidecar, at the NCE of the
+ * PeptDeep's prediction of PSM `row` as VerSE wrote it (the PSM spectra sidecar, at the NCE of the
  * row's file), as the web app's `predictMS2` gave it: one `PredictedIon` per ion, by ascending m/z.
- * Empty when ProSE wrote none for the PSM.
+ * Empty when VerSE wrote none for the PSM.
  */
 export function predictedIons(predicted: PredictedSpectra, row: number): PredictedIon[] {
   if (row < 0 || row + 1 >= predicted.psmOffsets.length) return []

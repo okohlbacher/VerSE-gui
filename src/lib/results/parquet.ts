@@ -1,4 +1,4 @@
-// Reading ProSE's Parquet files (Arrow C++, Zstandard) with hyparquet.
+// Reading VerSE's Parquet files (Arrow C++, Zstandard) with hyparquet.
 //
 // hyparquet assembles nested columns into one JavaScript object per list element: for the psm file of a
 // large search (150,000 PSMs with ~30 scores and hundreds of peaks each) that is millions of objects and
@@ -17,7 +17,7 @@ import { getTreePath } from 'hyparquet/src/schema.js'
 import { decompress } from 'fzstd'
 import { ZSTDDecoder } from 'zstddec'
 
-// Zstandard, which ProSE's Parquet files use (hyparquet has Snappy only): zstd itself in WebAssembly
+// Zstandard, which VerSE's Parquet files use (hyparquet has Snappy only): zstd itself in WebAssembly
 // (zstddec), ten times as fast as the JavaScript port fzstd, which is the fallback where WebAssembly
 // cannot start (a Content-Security-Policy without 'wasm-unsafe-eval', or without data: for connect-src,
 // from where zstddec loads its module).

@@ -1,6 +1,6 @@
 // The state of History for the views: the saved searches, what became of the last save, and the actions
 // of the views (open from History, save and open a results archive, rename, delete). A search is saved here
-// automatically: its record as soon as ProSE has ended (before its results are read, so that a search
+// automatically: its record as soon as VerSE has ended (before its results are read, so that a search
 // whose results cannot be read stays in History and can be opened again), its proteins.fasta once its
 // results are read. Saving never breaks the results view, it only reports. A search that finished while it
 // was being cancelled has its folder removed at once.
@@ -222,7 +222,7 @@ async function writeRecord(id: string, record: string): Promise<boolean> {
 }
 
 /**
- * Saves the record of a search whose ProSE has just ended, before its results are read: from the request
+ * Saves the record of a search whose VerSE has just ended, before its results are read: from the request
  * and the target PSMs of its QPX run view (0 if that cannot be read). Never rejects: the outcome is
  * `history.save`.
  */
@@ -242,7 +242,7 @@ export function saveEnded(search: EndedSearch): Promise<void> {
 
 /**
  * Completes the save of a search whose results have been read in this session: its record, if it has none
- * yet (the save when ProSE ended failed, or a result opened otherwise), then its proteins.fasta, which
+ * yet (the save when VerSE ended failed, or a result opened otherwise), then its proteins.fasta, which
  * replaces the folder's database.fasta. Saves go one after the other; this never rejects: the outcome is
  * `history.save` (a failure of proteins.fasta alone is not reported: the search is saved, opens with its
  * database, and its next opening writes proteins.fasta).
@@ -446,9 +446,9 @@ export async function rerunWith(result: OpenResult, changes: Record<string, unkn
 }
 
 /**
- * "Open QPX folder…": the QPX output of a ProSE run outside the app (`-out_qpx <dir> -qpx_extended -keep_decoys`,
+ * "Open QPX folder…": the QPX output of a VerSE run outside the app (`-out_qpx <dir> -qpx_extended -keep_decoys`,
  * e.g. on a cluster) as a search in History, then opened in Results (survey F36). The record is made from the
- * run and provenance views: the inputs by their stems, the cutoffs and database as ProSE recorded them.
+ * run and provenance views: the inputs by their stems, the cutoffs and database as VerSE recorded them.
  * Resolves with false if the user cancelled.
  */
 export async function openQpxFolderFile(): Promise<boolean> {
@@ -457,7 +457,7 @@ export async function openQpxFolderFile(): Promise<boolean> {
     const chosen = await openQpxFolder()
     if (chosen === null) return false
     const meta = await readMeta(chosen.run, chosen.provenance)
-    // the inputs in ProSE's order (its run view), which the merged PSMs follow; the file names only where it has none
+    // the inputs in VerSE's order (its run view), which the merged PSMs follow; the file names only where it has none
     const runOrder = meta.runs.map((r) => r.run_accession)
     const stems = runOrder.every((s) => chosen.stems.includes(s)) && runOrder.length === chosen.stems.length ? runOrder : chosen.stems
     const names = stems.map((s) => `${s.replace(/^\d+__/, '')}`)
@@ -535,9 +535,9 @@ export function dismissSaveStatus(): void {
 }
 
 /**
- * The ProSE command line of search `id` (its `command.txt`, written by the shim; guidance G8), the parameters in
- * its `prose.ini`. The paths are placeholders (`<input 1>`, `<database>`, `<search folder>`); `withPaths` puts in
- * the inputs' paths (inputs.json: names only for an archive) and the user's database when ProSE searched it as it is
+ * The VerSE command line of search `id` (its `command.txt`, written by the shim; guidance G8), the parameters in
+ * its `verse.ini`. The paths are placeholders (`<input 1>`, `<database>`, `<search folder>`); `withPaths` puts in
+ * the inputs' paths (inputs.json: names only for an archive) and the user's database when VerSE searched it as it is
  * (database.json). With contaminants it searched the folder's copy with cRAP appended, which is not kept: `<database>`
  * stays, as the user's FASTA alone would be another search. Null for a search made before the app wrote it.
  */

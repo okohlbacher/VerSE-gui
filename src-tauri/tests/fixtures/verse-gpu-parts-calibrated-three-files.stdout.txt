@@ -1,0 +1,133 @@
+[VerSE] Loading /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/1__run1.mzML
+[VerSE] Loading /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/2__run2.mzML
+[VerSE] Part 4/4 of the database
+Generating peptides...
+Collapsed 16 repeated spans of 3369 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 131 repeated peptidoform occurrences.
+[VerSE] Plan: the database of 8272 proteins (incl. decoys) in 4 parts of up to 2500 for 3 files (database:chunk_size), the first one (52183 peptides, an index of about 0.0 GiB on the host) is searched on the GPU (Metal device 0). GPU fragment index not used: fragment:mass_tolerance 0.5 Da: a window can span 64 m/z bins (at most 854.492 ppm or 0.21875 Da); the counting kernel (peptideKernel, soft-fp64) generates the fragments of every peptide.
+[VerSE] Loading /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/3__run3.mzML
+[VerSE] Part 3/4 of the database
+Generating peptides...
+Collapsed 99 repeated spans of 11392 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 849 repeated peptidoform occurrences.
+[VerSE] Part 2/4 of the database
+Generating peptides...
+Collapsed 36 repeated spans of 11118 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 373 repeated peptidoform occurrences.
+[VerSE] Part 1/4 of the database
+Generating peptides...
+Collapsed 164 repeated spans of 11307 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 1202 repeated peptidoform occurrences.
+[VerSE] Calibration: scoring 10 / 139 spectra (top TIC per tenth of the run)...
+[VerSE] Calibration: scoring 10 / 139 spectra (top TIC per tenth of the run)...
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001719 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.00224 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001489 s, those of 0 scored there
+<[VerSE] Calibration: scoring 10 / 139 spectra (top TIC per tenth of the run)...> occurred 2 times
+[VerSE] Part 2/4 of the database
+Generating peptides...
+Collapsed 36 repeated spans of 11118 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 373 repeated peptidoform occurrences.
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006151 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006878 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.0018 s, those of 0 scored there
+[VerSE] Part 3/4 of the database
+Generating peptides...
+Collapsed 99 repeated spans of 11392 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 849 repeated peptidoform occurrences.
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005949 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006597 s, those of 0 scored there
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001556 s, those of 0 scored there
+[VerSE] Part 4/4 of the database
+Generating peptides...
+Collapsed 16 repeated spans of 3369 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 131 repeated peptidoform occurrences.
+[VerSE] [1/3] Searching /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/1__run1.mzML
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006164 s, those of 0 scored there
+[VerSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000221 s; 230 hits annotated in 5.4e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
+Computed the PIN features; 0 PSMs skipped (no evidence or unknown TD).
+Rescoring 230 PSMs in-process with 30 features.
+[VerSE] Closed search mode - per-file modification analysis skipped
+[VerSE] [2/3] Searching /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/2__run2.mzML
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.002213 s, those of 0 scored there
+[VerSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000181 s; 230 hits annotated in 5.9e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
+Computed the PIN features; 0 PSMs skipped (no evidence or unknown TD).
+Rescoring 230 PSMs in-process with 30 features.
+[VerSE] Closed search mode - per-file modification analysis skipped
+[VerSE] [3/3] Searching /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/3__run3.mzML
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Candidates of 139 of 139 spectra searched on the GPU in 0.002197 s, those of 0 scored there
+[VerSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[VerSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.00017 s; 230 hits annotated in 5.6e-05 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
+Computed the PIN features; 0 PSMs skipped (no evidence or unknown TD).
+Rescoring 230 PSMs in-process with 30 features.
+[VerSE] Closed search mode - per-file modification analysis skipped
+[VerSE] Percolator could not rescore any of the 3 input files on its own: 1__run1.mzML (Percolator's sanity check rejected the model learned on it alone), 2__run2.mzML (Percolator's sanity check rejected the model learned on it alone), 3__run3.mzML (Percolator's sanity check rejected the model learned on it alone)
+[VerSE] Rescoring 360 PSMs of all files together.
+Computed the PIN features; 0 PSMs skipped (no evidence or unknown TD).
+Rescoring 690 PSMs in-process with 30 features.
+[VerSE] Peptide-level q-values across the 3 inputs (on the PSMs' PEPs): 0 target peptides at q <= 0.01.
+Found score type q-value to be of type 5
+Found score type MS:1001493 to be of type 3
+Building graph on 360 spectra and 99 proteins.
+  Progress of 'Building graph...':
+  -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
+  Progress of 'Annotating indistinguishable proteins...':
+  -- done [took 0.00 s (CPU), 0.00 s (Wall)] -- 
+<Found score type MS:1001493 to be of type 3> occurred 2 times
+Found 97 connected components.
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/1__run1.mzML: reading spectra
+-qpx_extended: this OpenMS was built without ONNX Runtime, so PeptDeep cannot predict; the spectra are written and the predicted_* columns are null.
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/1__run1.mzML: 120 spectra of its PSMs, 31224 of 31224 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/1__run1.mzML: writing
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/2__run2.mzML: reading spectra
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/2__run2.mzML: 120 spectra of its PSMs, 31224 of 31224 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/2__run2.mzML: writing
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/3__run3.mzML: reading spectra
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/3__run3.mzML: 120 spectra of its PSMs, 31224 of 31224 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/3__run3.mzML: writing
+[VerSE] ===================== Search Report =====================
+[VerSE] Database     : /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/database.fasta  (4136 target + 4136 decoy proteins, decoys: generated)
+[VerSE] Config       : Trypsin, 1 MC | prec [-10, +10] ppm | frag 0.5 Da | z 2-5 | mode: closed | chunked
+[VerSE] Fragment idx : 550125 peptides / 0 fragments (build 0.2 s)
+[VerSE] -------------------------------------------------------------
+[VerSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[VerSE] 1__run1.mzML                 139      120   86.3%      104      99      19
+[VerSE] 2__run2.mzML                 139      120   86.3%      104      99      19
+[VerSE] 3__run3.mzML                 139      120   86.3%      104      99      19
+[VerSE] TOTAL                        417      360   86.3%        -       -      57
+[VerSE] Total time   : total 0.4s | search of the file(s) 0.3s | outputs 0.0s (of which -qpx_extended 0.0s)
+[VerSE] Percolator   : rescored 3 / 3 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   merged idXML    -> /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/merged.idXML
+[VerSE]   QPX parquet     -> /home/ana/.local/share/org.openms.verse.desktop/searches/7-0.partial/qpx
+[VerSE] ==============================================================
+VerSE took 0.36 s (wall), 1.25 s (CPU), 0.10 s (system), 1.15 s (user); Peak Memory Usage: 184 MB.

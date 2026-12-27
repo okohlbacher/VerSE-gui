@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PsmSpectra } from '../results/read'
-import type { ProSEMultiSummary } from '../results/types'
+import type { VerSEMultiSummary } from '../results/types'
 import type { OpenResult } from '../search/session.svelte'
 import { sampleDesign, sampleTables } from './fixtures'
 import { input } from '../design/fixtures'
@@ -33,7 +33,7 @@ function result(psmFdr = 0.01, proteinFdr = 0.01, rescored = false, proteinFdrAp
         decoyString: 'DECOY_',
         openSearch: false,
         modificationAnalysis: null,
-      } as unknown as ProSEMultiSummary,
+      } as unknown as VerSEMultiSummary,
     },
   }
 }

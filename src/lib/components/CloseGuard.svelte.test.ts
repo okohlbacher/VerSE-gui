@@ -17,7 +17,7 @@ vi.mock('$lib/desktop', () => ({
 }))
 // the setup of the window: its name, whether it has unsaved changes, and its Save (-> where; null: cancelled)
 const setupState = $state({ name: 'exp' as string | null, changed: false })
-let save: (ask: boolean) => Promise<string | null> = async () => '/setups/exp.prose-setup.json'
+let save: (ask: boolean) => Promise<string | null> = async () => '/setups/exp.verse-setup.json'
 vi.mock('$lib/setup/setup-file.svelte', () => ({
   setupFile: setupState,
   hasUnsavedChanges: () => setupState.changed,
@@ -31,7 +31,7 @@ let shown: Record<string, unknown> | null = null
 beforeEach(async () => {
   Object.assign(searchRun, { status: 'running', toolEnded: false })
   Object.assign(setupState, { name: 'exp', changed: false })
-  save = async () => '/setups/exp.prose-setup.json'
+  save = async () => '/setups/exp.verse-setup.json'
   shim.answers = []
   shim.unsavedTold = []
   shown = mount(CloseGuard, { target: document.body })
@@ -51,19 +51,19 @@ const click = (text: string) => {
 }
 
 describe('the close guard', () => {
-  it('asks while ProSE runs, and answers with the button', () => {
+  it('asks while VerSE runs, and answers with the button', () => {
     shim.ask!()
     flushSync()
     expect(guard()?.textContent).toMatch(/A search is running.*nothing from it is kept/s)
     expect(buttons()).toContain('Keep searching')
-    click('Close ProSE')
+    click('Close VerSE')
     expect(shim.answers).toEqual([true])
   })
 
   it('when the search finishes while it asks, answers "keep" at once and says that the search is saved', () => {
     shim.ask!()
     flushSync()
-    // ProSE ends; its results are read
+    // VerSE ends; its results are read
     searchRun.toolEnded = true
     flushSync()
     expect(shim.answers).toEqual([false])
@@ -74,7 +74,7 @@ describe('the close guard', () => {
     flushSync()
     expect(shim.answers).toEqual([false])
     // the user still wants to close
-    click('Close ProSE')
+    click('Close VerSE')
     expect(shim.answers).toEqual([false, true])
   })
 
@@ -85,7 +85,7 @@ describe('the close guard', () => {
     flushSync()
     expect(shim.answers).toEqual([false])
     expect(guard()?.textContent).toMatch(/The search has ended/)
-    click('Keep ProSE open')
+    click('Keep VerSE open')
     expect(shim.answers).toEqual([false, false])
   })
 

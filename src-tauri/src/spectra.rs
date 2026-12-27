@@ -2,7 +2,7 @@
 //! header (a peak-picking step among its data processing, the analyzer of each instrument configuration) and of
 //! its first MS2 spectra, read in one bounded pass (the MS level, the centroid or profile flag, the precursor's
 //! charge, the activation, the isolation window, the filter string). Flags only: the peaks are not looked at,
-//! so a spectrum flagged centroid is reported as "flagged", not verified (a mislabelled file passes; ProSE's own
+//! so a spectrum flagged centroid is reported as "flagged", not verified (a mislabelled file passes; VerSE's own
 //! inspector, `-inspect_out`, is to look at the peaks). `.mzML` and `.mzML.gz` only; the results are cached by
 //! path, size and modification time, so that a file is read once per session.
 
@@ -14,7 +14,7 @@ use std::path::Path;
 use std::sync::Mutex;
 use std::time::SystemTime;
 
-/// The MS2 spectra looked at: ProSE itself reads the first 8 MiB for activation terms; 1,000 spectra cover two or
+/// The MS2 spectra looked at: VerSE itself reads the first 8 MiB for activation terms; 1,000 spectra cover two or
 /// more cycles of a DIA method with up to 300 windows (Astral narrow-window DIA), and many duty cycles of DDA.
 pub const MAX_MS2: u64 = 1000;
 /// The most bytes read (decompressed): a profile MS1 spectrum takes up to a MiB, so the first MS2 can sit several
@@ -349,7 +349,7 @@ mod tests {
     #[test]
     fn gzip_cache_and_limits() {
         use std::io::Write;
-        let dir = std::env::temp_dir().join(format!("prose-spectra-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("verse-spectra-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         let gz = dir.join("a.mzML.gz");
         let mut enc = flate2::write::GzEncoder::new(

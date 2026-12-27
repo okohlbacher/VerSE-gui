@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
-  <!-- ProSE: the OpenMS mirrored spectrum (its gradient, orange to blue) seen through a search lens, on OpenMS ink -->
+  <!-- VerSE: the OpenMS mirrored spectrum (its gradient, orange to blue) seen through a search lens, on OpenMS ink -->
   <defs>
     <linearGradient id="g" gradientUnits="userSpaceOnUse" x1="40" x2="394" y1="0" y2="0">
       <stop offset="0" stop-color="#ffb401"/>
@@ -10,7 +10,7 @@
     </linearGradient>
     <clipPath id="lens"><circle cx="452" cy="452" r="232"/></clipPath>
   </defs>
-  <rect x="72" y="72" width="880" height="880" rx="196" fill="#231f20" stroke="#4a4547" stroke-width="16"/>
+  <rect x="64" y="64" width="896" height="896" rx="200" fill="#231f20"/>
   <!-- the mirror: peaks above the axis, the prediction below -->
   <g clip-path="url(#lens)" fill="url(#g)">
     <g transform="translate(235 0)">

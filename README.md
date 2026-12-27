@@ -1,33 +1,39 @@
-# ProSE desktop
+# VerSE desktop
 
-A desktop app for the ProSE search engine of OpenMS: [Tauri 2](https://tauri.app) around the OS webview, the
-native `ProSE` command-line tool as the only native code, and the screens of the ProSE web app (same theme,
-shadcn-svelte components and colours). Design and plan: `docs/superpowers/`.
+**VerSE: VERy fast peptide Search Engine**
 
-The packages come from CI (`.github/workflows/desktop.yml`); they bundle ProSE with its libraries and the PeptDeep
-models (`native/README.md`). Everything runs on the computer: the app makes no network connection except when you ask for one: a proteome download from UniProt, with an organism-name search at NCBI Taxonomy (New search › Protein database), and links you open from Help (ProSE's
+A desktop app for VerSE: [Tauri 2](https://tauri.app) around the OS webview, the native `VerSE` command-line tool as
+the only native code, and the screens of the ProSE web app (same theme, shadcn-svelte components and colours). Design
+and plan: `docs/superpowers/`.
+
+VerSE continues ProSE, the search engine of OpenMS; the app is based on ProSE desktop
+(https://github.com/timosachsenberg/prose-gui). What ProSE desktop saved opens here as well ("Files of ProSE desktop").
+
+The packages come from CI (`.github/workflows/desktop.yml`); they bundle VerSE with its libraries and the PeptDeep
+models (`native/README.md`). Everything runs on the computer: the app makes no network connection except when you ask for one: a proteome download from UniProt, with an organism-name search at NCBI Taxonomy (New search › Protein database), and links you open from Help (VerSE's
 update check is off, `native/README.md`).
 
 ## Install
 
-**macOS** 15 or later, Apple silicon (arm64; Intel Macs are not supported): the `.dmg`. Drag ProSE to
+**macOS** 15 or later, Apple silicon (arm64; Intel Macs are not supported): the `.dmg`. Drag VerSE to
 Applications, then, once, in Terminal:
 
 ```bash
-xattr -dr com.apple.quarantine /Applications/ProSE.app
+xattr -dr com.apple.quarantine /Applications/VerSE.app
 ```
 
 The app is signed ad hoc only (no Developer ID, not notarized), so macOS refuses to open it until then. The other
 way: open it once (it is refused), then System Settings > Privacy & Security > "Open Anyway".
 
-**Windows** 10 (1903 or later) or 11, x64: the installer `ProSE_<version>_x64-setup.exe`, for the current user,
+**Windows** 10 (1903 or later) or 11, x64: the installer `VerSE_<version>_x64-setup.exe`, for the current user,
 without administrator rights. It is not signed: SmartScreen asks once ("More info" > "Run anyway"). The app uses
 Microsoft Edge WebView2, which Windows 11 and an updated Windows 10 have (the installer fetches it otherwise).
 
 **Linux** x64 or arm64 (64-bit ARM: for example a Raspberry Pi 5 with a 64-bit system, ARM servers, ARM laptops),
 Ubuntu 22.04 or later (and other distributions with glibc 2.35 or later): the AppImage runs as it is
-(`chmod +x ProSE_<version>_amd64.AppImage`; on arm64 `ProSE_<version>_aarch64.AppImage`), or the `.deb` installs
-with `sudo apt install ./ProSE_<version>_amd64.deb` (on arm64 `ProSE_<version>_arm64.deb`; package `prose`). The
+(`chmod +x VerSE_<version>_amd64.AppImage`; on arm64 `VerSE_<version>_aarch64.AppImage`), or the `.deb` installs
+with `sudo apt install ./VerSE_<version>_amd64.deb` (on arm64 `VerSE_<version>_arm64.deb`; package
+`verse-desktop`: Debian and Ubuntu have another package `verse`). The
 AppImage needs one library of the system: OpenGL ES, `libGLESv2.so.2`, which desktop
 installations have (the `.deb` pulls it in with WebKitGTK). Without it the app exits at once with exit code 127
 ("Couldn't open libGLESv2.so.2"). Install it with `sudo apt install libgles2` (Ubuntu, Debian) or `sudo dnf install
@@ -35,21 +41,21 @@ libglvnd-gles` (Fedora).
 
 ## System requirements
 
-- A 64-bit processor and system as above; the packages take about 200 MB (ProSE and its libraries 173 MB, the
+- A 64-bit processor and system as above; the packages take about 200 MB (VerSE and its libraries 173 MB, the
   PeptDeep models among them).
-- A GPU is optional: with one, large searches finish many times sooner, with the same results. ProSE uses an NVIDIA card
+- A GPU is optional: with one, large searches finish many times sooner, with the same results. VerSE uses an NVIDIA card
   (Windows and Linux x64; tested with cards of 12 GB and more; no CUDA installation) or the GPU of a Mac with Apple
   silicon. The NVIDIA driver has to be 570 or later on Linux and 572 or later on Windows; on Linux its library
   `libcuda.so.1` has to be installed as well, which some distributions have in a package
-  of its own. By itself ProSE takes the GPU where it pays (open searches, and closed ones with
+  of its own. By itself VerSE takes the GPU where it pays (open searches, and closed ones with
   a large database or many files) and the processor otherwise (New search › Search settings › Advanced settings › GPU,
   `gpu`); the progress line says which. The Linux arm64 packages search on the processor only.
-- Memory as the search needs it: ProSE has no limit of its own. The example takes well under 1 GB; a semi-tryptic
-  TMT search of a 78 MB mzML against the human reference proteome (no database chunks) peaked at 7.1 GB. ProSE
+- Memory as the search needs it: VerSE has no limit of its own. The example takes well under 1 GB; a semi-tryptic
+  TMT search of a 78 MB mzML against the human reference proteome (no database chunks) peaked at 7.1 GB. VerSE
   splits a database whose index does not fit into memory; the size of the parts can be set (New search › Search settings
   › Advanced settings › Database chunk size, `database:chunk_size`). The results are read into the
   app's page: see "Known limitations".
-- Disk: each search keeps ProSE's QPX outputs, most of it the spectra of the PSMs (the QPX mz view of each input: the
+- Disk: each search keeps VerSE's QPX outputs, most of it the spectra of the PSMs (the QPX mz view of each input: the
   100 most intense peaks per 100 m/z and every annotated peak): about 3.6 MB per thousand PSMs of an Orbitrap HCD
   run with ~1,100 peaks per MS2 spectrum (2.8 MB the input's mz view, 0.5 MB its psm file with PeptDeep's
   predictions, 0.3 MB the merged psm file of all inputs), under 1 MB for the example. For many or large inputs,
@@ -57,21 +63,21 @@ libglvnd-gles` (Fedora).
 
 ## Where the data is
 
-- The searches (History): a folder per search, `<id>/`: ProSE's outputs, the record `search.json`, `proteins.fasta`
-  (the proteins of the result, so that the search opens without its database), `prose.ini` (the parameters ProSE was
-  given; ProSE's defaults of the recorded version for the rest), `command.txt` (its command line, the paths as
+- The searches (History): a folder per search, `<id>/`: VerSE's outputs, the record `search.json`, `proteins.fasta`
+  (the proteins of the result, so that the search opens without its database), `verse.ini` (the parameters VerSE was
+  given; VerSE's defaults of the recorded version for the rest), `command.txt` (its command line, the paths as
   placeholders: "Copy command line" in Overview and "Command line" in History copy it) and links to the inputs. They
   are in the searches folder, which New search and History show under their title: by default `searches/` in the
   app's data folder, which is
-  - Linux: `~/.local/share/org.openms.prose.desktop/` (`$XDG_DATA_HOME`)
-  - macOS: `~/Library/Application Support/org.openms.prose.desktop/`
-  - Windows: `%APPDATA%\org.openms.prose.desktop\` (on the system drive, C:)
+  - Linux: `~/.local/share/org.openms.verse.desktop/` (`$XDG_DATA_HOME`)
+  - macOS: `~/Library/Application Support/org.openms.verse.desktop/`
+  - Windows: `%APPDATA%\org.openms.verse.desktop\` (on the system drive, C:)
 - **Another searches folder** (e.g. on a drive with more room, before searching many files): "Change…" beside the
   folder, in New search or History, and choose an empty folder (the dialog can make a new one) or one that holds
-  ProSE's searches only. The searches to come, and results archives opened, go there; "Use the default folder" goes
+  VerSE's searches only. The searches to come, and results archives opened, go there; "Use the default folder" goes
   back. The searches saved so far stay where they are, and History keeps listing them (with their size, and Delete to
-  free the space). To move them as well, close ProSE and move their folders into the new folder: History finds them
-  there. ProSE keeps nothing but its searches in that folder, and never lists, deletes or cleans up anything else in
+  free the space). To move them as well, close VerSE and move their folders into the new folder: History finds them
+  there. VerSE keeps nothing but its searches in that folder, and never lists, deletes or cleans up anything else in
   it (`src-tauri/src/location.rs`; the choice is kept in the app's data folder, `searches-folder.json`).
 - The log of the last search that failed: `logs/last-failure.log` there (the error names it).
 - Proteomes downloaded from UniProt (New search › Protein database): `databases/UP…fasta` there.
@@ -80,6 +86,16 @@ libglvnd-gles` (Fedora).
 - The spectrum files (mzML, mzPeak, Thermo .raw, Bruker .d) and the FASTA are read where they are: never copied, and
   nothing is written beside them. Deleting a
   search in History removes its folder; uninstalling leaves the data folder, which can be deleted by hand.
+
+## Files of ProSE desktop
+
+- Results archives (`.prose`) open with File › Import Results Archive or in History, setup files (`.prose-setup.json`)
+  with File › Open Setup. New ones are `.verse` and `.verse-setup.json`; an opened setup file keeps its name when it is
+  saved again.
+- Its saved searches stay in its own data folder (`org.openms.prose.desktop` in place of `org.openms.verse.desktop` in
+  the paths above). To have them in History, choose its `searches` folder as the searches folder ("Another searches
+  folder", above); after "Use the default folder", History keeps listing them.
+- Overview and the methods text name the engine that searched, as the result files tell it: ProSE for these.
 
 ## Going through the results
 
@@ -119,36 +135,36 @@ charge), so they stay with the search in History and go with its results archive
 ## Menus
 
 The desktop app has native menus (Tauri's menu API, `src-tauri/src/menu.rs`): on macOS the menu bar with the app menu
-(About ProSE, Services, Hide, Hide Others, Show All, Quit); on Windows and Linux the same menus on the window, with Ctrl
+(About VerSE, Services, Hide, Hide Others, Show All, Quit); on Windows and Linux the same menus on the window, with Ctrl
 for ⌘, About under Help and Exit under File. **File**: New Search ⌘N (a new, unsaved setup: the window's setup file is let go,
 so the next Save asks for one, and the form is cleared as Start over clears it, with its Undo; unsaved changes to an
 opened setup file are asked about first), Open Setup… ⌘O, Open Recent (the last ten
 setup files, kept in `recent-setups.json` of the app's data folder), Save Setup ⌘S, Save Setup As… ⇧⌘S, Open QPX
-Folder…, Import Results Archive (.prose)…, Export ▸ (CSV, Excel, idXML, Methods section, Results archive; only with a result open,
+Folder…, Import Results Archive (.verse)…, Export ▸ (CSV, Excel, idXML, Methods section, Results archive; only with a result open,
 CSV and Excel only on a table), Close Window ⌘W. **Edit**: the system's Undo, Redo, Cut, Copy, Paste, Select All (Linux's menus have no predefined Undo and Redo: there Edit has none, and Window's Minimize and Maximize are the app's own).
 **View**: New Search, Results, History, Help (⇧⌘1–4), Theme ▸ System/Light/Dark, full screen. **Window**: Minimize,
-Zoom. **Help**: ProSE Help, Troubleshooting, Keyboard Shortcuts (⌘/), Report an Issue (the link opens in
+Zoom. **Help**: VerSE Help, Troubleshooting, Keyboard Shortcuts (⌘/), Report an Issue (the link opens in
 the browser). A click on an item is the event `menu://action` to the page (`src/lib/menu.svelte.ts`), which does what
 its own buttons do; the page's ⇧⌘1–4 handler leaves those keys to the menu in the desktop app and keeps them in the
 browser. Close Window and Exit close as the window's close button does: a running search, or unsaved changes to the opened
 setup (`set_setup_unsaved`, `CloseGuard.svelte`), asks first.
 
-## Search setups (`.prose-setup.json`)
+## Search setups (`.verse-setup.json`)
 
 A search setup is what New search holds (the files, their design, the database and the settings) and the state of
 the views as one JSON file (format and fields:
 `src/lib/setup/setup.ts`; schema 1). File › Save Setup (or Save setup… in New search) writes it where you
 choose (the save dialog is the Rust side's, `src-tauri/src/setup_file.rs`; Save writes the same file again, Save As
-asks; a name chosen without `.prose-setup.json` gets it, and Save asks before it replaces a file of that name);
-Open Setup, Open Recent or Open setup… in New search reads it (only `.prose-setup.json`, at most 4 MB), and asks
+asks; a name chosen without `.verse-setup.json` gets it, and Save asks before it replaces a file of that name);
+Open Setup, Open Recent or Open setup… in New search reads it (only `.verse-setup.json`, at most 4 MB), and asks
 first when the opened setup file has unsaved changes; a file that does not read as one changes nothing. It holds:
 
-- `format` `"prose-setup"`, `schema` `1`, `savedAt`, `appVersion`, `proseVersion`, `name`
+- `format` `"verse-setup"`, `schema` `1`, `savedAt`, `appVersion`, `verseVersion`, `name`
 - `inputs`: each spectrum file's absolute `path`, `name` and `size` (bytes), and its design fields (`condition`,
   `replicate`, `fraction`, `techReplicate`) as entered
 - `database` (`path`, `name`, `size`, `proteome`: the UniProt proteome id of a downloaded FASTA), `contaminants`,
   `decoys`
-- `presetId` and `parameters` (every ProSE `Search:` parameter the form sets), `rescore`, `peptdeep`, `threads`
+- `presetId` and `parameters` (every VerSE `Search:` parameter the form sets), `rescore`, `peptdeep`, `threads`
 - `search` (`id`, `name`: the History search it ran as, once it has run)
 - `ui`: the view, the Help page, the settings' toggles, and for Results the tab and per table (proteins, peptides,
   PSMs) the filters (with what the table is narrowed to), sort, hidden columns and selected row, the open protein,
@@ -161,15 +177,15 @@ that is no longer on disk is downloaded again and chosen (as Protein database �
 the download fails, the notices say to download it again). A newer schema is refused. A search setup is not a
 results archive: it holds paths and settings, no results.
 
-## Results archives (`.prose`)
+## Results archives (`.verse`)
 
-Export › Results archive (`.prose`) writes a search as one zip, which History › Import results archive opens on
+Export › Results archive (`.verse`) writes a search as one zip, which History › Import results archive opens on
 another computer (`src/lib/history/history.ts`, `src-tauri/src/archive.rs`).
-It holds the search's folder as the app keeps it: ProSE's outputs (the QPX Parquet files, the idXML, the
+It holds the search's folder as the app keeps it: VerSE's outputs (the QPX Parquet files, the idXML, the
 open-search tables), `search.json`, `proteins.fasta`, `curation.json` (if PSMs were curated), and `inputs.json` with the
-files' names only. Left out are ProSE's log, the database copy with the contaminants, `database.json` (the path of a
-database searched without them) and `database-source.json` (the path of one searched with them, for Re-run). **ProSE's
-outputs name folders of the computer that searched** (e.g. the database's path and all of ProSE's
+files' names only. Left out are VerSE's log, the database copy with the contaminants, `database.json` (the path of a
+database searched without them) and `database-source.json` (the path of one searched with them, for Re-run). **VerSE's
+outputs name folders of the computer that searched** (e.g. the database's path and all of VerSE's
 parameters in the QPX provenance view, the input and database paths in the idXML), and the archive carries them as they are: share it
 where that is fine. A search saved by an earlier version of the app (with `summary.yaml` and OpenMS' own Parquet
 files, or without the QPX run and provenance views) does not open in this one: History and Import results archive say so.
@@ -199,7 +215,7 @@ both.
   | 2,000,000 | 12 s | 1.1 GB | 34 s, 3.1 GB |
 
   Larger results were not measured with this version (app 0.5.0 took 2.1 GB per million PSMs, up to 8 million with
-  16.7 GB, on a 128-core machine). Two things make a real search take more than these files. ProSE writes
+  16.7 GB, on a 128-core machine). Two things make a real search take more than these files. VerSE writes
   `quantms.psm.parquet` in row groups of about a million rows, and a row group is decoded as a whole: about 0.7 GB
   more while one is read, whatever the size of the result (measured with the reader in a WebKitGTK page, batches of
   a million rows: a peak of 1.6 GB at one million PSMs, 1.7 GB at two). And the repeated rows share their native-ID
@@ -215,13 +231,13 @@ both.
 
 "Try the example" in New search loads OpenMS' example run `Ecoli_MS2_small.mzML` (E. coli, LTQ Orbitrap XL, CID,
 139 MS2 spectra, 1.2 MB) twice, as two replicates of one condition, and the 4,136 E. coli K-12 proteins (targets
-only: ProSE adds the decoys, the app the cRAP contaminants). The settings are the default preset with a fragment
+only: VerSE adds the decoys, the app the cRAP contaminants). The settings are the default preset with a fragment
 tolerance of 0.5 Da for the ion-trap fragments, a PSM FDR of 2 % and the protein FDR off: the run is too small for a
 protein FDR, so its proteins are listed without one (Overview says "not applied"). Leaving the
 example (other files or another database, Remove all, Start over) gives these settings back to the preset's, unless you
 changed them. The search takes a few seconds and finds 58 and 59 target PSMs in the two replicates (61 peptides, 61
 proteins), with a median precursor error of 3.9 ppm. Each replicate has too few PSMs for a Percolator model of its own,
-so ProSE rescores the two together (since OpenMS #11227) and gives each its own q-values, (decoys + 1) / targets: with
+so VerSE rescores the two together (since OpenMS #11227) and gives each its own q-values, (decoys + 1) / targets: with
 fewer than 100 target PSMs no file can reach 1 %, and the example finds none there. Two to nine runs of your own that
 are as small have the same limit: a PSM FDR of 2 to 5 %, or each run searched alone, then gives results. The example is also
 too small for the shared model: Percolator falls back to its best single feature
@@ -229,36 +245,36 @@ too small for the shared model: Percolator falls back to its best single feature
 
 ## Licence
 
-ProSE desktop is under OpenMS' licence (BSD-3-Clause, `LICENSE`). The packages list everything they bundle, with its
-licence, in `resources/notices/THIRD-PARTY-NOTICES.txt`; the ProSE tool's libraries come with theirs in
-`resources/prose/share/OpenMS/LICENSES`. The example is OpenMS example data. OpenMS logo © OpenMS Inc., used with
+VerSE desktop is under OpenMS' licence (BSD-3-Clause, `LICENSE`). The packages list everything they bundle, with its
+licence, in `resources/notices/THIRD-PARTY-NOTICES.txt`; the VerSE tool's libraries come with theirs in
+`resources/verse/share/OpenMS/LICENSES`. The example is OpenMS example data. OpenMS logo © OpenMS Inc., used with
 permission (the OpenMS Assets License, `src/assets/logo`).
 
 ## Develop (Linux, no root needed)
 
 Everything runs inside the user-space toolchain of `native/scripts/in-env.sh` (Rust, the WebKitGTK 4.1 sysroot,
-Node 24.19.0, `tauri-driver`); see `native/README.md` for how it is built and where it lives (`PROSE_TOOLS`).
+Node 24.19.0, `tauri-driver`); see `native/README.md` for how it is built and where it lives (`VERSE_TOOLS`).
 
 ```bash
 npm install
-native/scripts/in-env.sh npm run tauri:build:debug      # debug binary, no bundle: src-tauri/target/debug/prose-desktop
+native/scripts/in-env.sh npm run tauri:build:debug      # debug binary, no bundle: src-tauri/target/debug/verse-desktop
 native/scripts/in-env.sh npm run check                  # svelte-check and tsc
 native/scripts/in-env.sh e2e/run.sh [e2e/smoke.spec.ts] # WebdriverIO via tauri-driver + WebKitWebDriver, under xvfb-run
 native/scripts/in-env.sh e2e/run.sh e2e/screens.shot.ts # screenshots into docs/screens
 ```
 
-The OpenMS the app's ProSE is built from is pinned in `native/OPENMS_COMMIT` (a full commit hash) and
-`native/OPENMS_REPO` (its repository, `owner/name`): okohlbacher/OpenMS-prose-gpu, which is `develop` of OpenMS/OpenMS
-with the GPU version of ProSE. To move the pin, build and test the
+The OpenMS the app's VerSE is built from is pinned in `native/OPENMS_COMMIT` (a full commit hash) and
+`native/OPENMS_REPO` (its repository, `owner/name`): okohlbacher/VerSE, which is `develop` of OpenMS/OpenMS
+with VerSE in place of ProSE. To move the pin, build and test the
 new commit and make the parameter table and the fixtures again (`native/README.md`, "Moving the pin to another
 repository or commit").
 
 Packages and their smoke test (needs the OpenMS build of `native/scripts/build-openms.sh`):
 
 ```bash
-native/scripts/bundle-prose.sh <openms>/build src-tauri/resources/prose   # <openms>: the OpenMS checkout
+native/scripts/bundle-verse.sh <openms>/build src-tauri/resources/verse   # <openms>: the OpenMS checkout
 native/scripts/package-linux.sh                                    # .deb and AppImage
-native/scripts/smoke-appimage.sh src-tauri/target/release/bundle/appimage/ProSE_0.2.0_amd64.AppImage \
+native/scripts/smoke-appimage.sh src-tauri/target/release/bundle/appimage/VerSE_0.2.0_amd64.AppImage \
   --hide-openms <openms>/build
 ```
 
@@ -279,18 +295,18 @@ npm run test:ui                   # starts Vite on port 5179 itself
 `e2e/run.sh` builds the debug binary first (`E2E_SKIP_BUILD=1` skips that) and enters `in-env.sh` itself if it
 is not in it.
 
-The specs that run searches need the tool: `PROSE_BIN=/path/to/ProSE` (without it they skip; `e2e/archive.spec.ts`, a
+The specs that run searches need the tool: `VERSE_BIN=/path/to/VerSE` (without it they skip; `e2e/archive.spec.ts`, a
 results archive written and opened by the app from a saved search of the reader's fixtures, needs none); the bundled one,
-`src-tauri/resources/prose/bin/ProSE`, is the one with PeptDeep (its build manifest says so, see `native/README.md`). Each spec file
+`src-tauri/resources/verse/bin/VerSE`, is the one with PeptDeep (its build manifest says so, see `native/README.md`). Each spec file
 gets an app of its own with its own data folder (`XDG_DATA_HOME`, made per run, removed at its end), and
 `tauri-driver` runs for the whole run in a process group of its own; port 4444 must be free (a leftover
-`tauri-driver` stops the run with a message). Debug builds read `PROSE_TEST_DIALOG_PATH` in place of the
+`tauri-driver` stops the run with a message). Debug builds read `VERSE_TEST_DIALOG_PATH` in place of the
 system's save and open dialogs (`e2e/app.sh` sets it), since WebDriver cannot reach a dialog. The large search
-(`e2e/big.spec.ts`) runs only with `PROSE_BIG=1`; it logs its time and ProSE's peak memory. The measurement of
-large results (`e2e/large.spec.ts`, "Known limitations") runs only with `PROSE_LARGE_DIR`, the folder of the
+(`e2e/big.spec.ts`) runs only with `VERSE_BIG=1`; it logs its time and VerSE's peak memory. The measurement of
+large results (`e2e/large.spec.ts`, "Known limitations") runs only with `VERSE_LARGE_DIR`, the folder of the
 synthetic searches that `src/lib/results/read.test.ts` writes on demand (both headers say how).
 
-Host tools of the e2e specs: `xvfb-run`, and for `closing the window ends ProSE` (a window-manager close request
+Host tools of the e2e specs: `xvfb-run`, and for `closing the window ends VerSE` (a window-manager close request
 sent to the app's window) `xwininfo`, `xprop` and `python3` with libX11 (`e2e/close-window.py`); without them that
 test skips with a message. Run one test of a spec with
 `native/scripts/in-env.sh e2e/run.sh e2e/paths.spec.ts --mochaOpts.grep 'mzML.gz'`.

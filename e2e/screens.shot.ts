@@ -1,6 +1,6 @@
 // Screenshots of the app for docs/screens, at the web app's screenshot size (1440×900), to compare
 // with the web app's (docs/screens/compare.html). Not part of the e2e run (the name has no `.spec.`):
-//   PROSE_BIN=… e2e/run.sh e2e/screens.shot.ts
+//   VERSE_BIN=… e2e/run.sh e2e/screens.shot.ts
 // Runs the example as the web app's screenshots did (PeptDeep on), then the views (14: the PSM view's Measure and
 // Label in use, 15: the same in the dark theme); removes its search folder at the end.
 import { mkdirSync, writeFileSync } from 'node:fs'

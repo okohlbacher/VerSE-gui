@@ -1,6 +1,6 @@
 // A search as it ends, through the session's real flow with a fake shim and History on a disk in memory:
-// its record is saved as soon as ProSE has ended (before the results are read), proteins.fasta once they
-// are read; a search whose results cannot be read stays in History and opens again; Cancel after ProSE's
+// its record is saved as soon as VerSE has ended (before the results are read), proteins.fasta once they
+// are read; a search whose results cannot be read stays in History and opens again; Cancel after VerSE's
 // end does not lose the search; a record that cannot be written is listed as not saved and saved again.
 
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -69,7 +69,7 @@ beforeEach(async () => {
 const settle = () => new Promise((r) => setTimeout(r, 0))
 const text = (bytes: Uint8Array | undefined) => new TextDecoder().decode(bytes)
 
-/** The search `id` started in the fake shim, its folder as ProSE leaves it; `finish` sends its done. */
+/** The search `id` started in the fake shim, its folder as VerSE leaves it; `finish` sends its done. */
 function started(id: string) {
   disk.addFolder(id, fixture)
   let finish!: () => void
@@ -79,7 +79,7 @@ function started(id: string) {
 }
 
 describe('a search as it ends', () => {
-  it('is saved to History as soon as ProSE has ended, from the request and the footer of its QPX psm file; proteins.fasta follows the read', async () => {
+  it('is saved to History as soon as VerSE has ended, from the request and the footer of its QPX psm file; proteins.fasta follows the read', async () => {
     const search = started('30-0')
     let atRead: { record: boolean; proteins: boolean; listed: boolean } | null = null
     fake.read.mockImplementationOnce(async (files: SearchFiles) => {
@@ -107,7 +107,7 @@ describe('a search as it ends', () => {
     expect(history.entries.find((e) => e.id === '30-0')).toMatchObject({ psms: 117, error: null })
   })
 
-  it('cannot be cancelled once ProSE has ended (the done won): it is saved and opened, its folder kept', async () => {
+  it('cannot be cancelled once VerSE has ended (the done won): it is saved and opened, its folder kept', async () => {
     const search = started('31-0')
     const run = runSearch(request, meta)
     await settle()

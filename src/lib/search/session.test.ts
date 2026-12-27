@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SearchProgress, SearchRequest } from '../desktop'
 
 // The run of a search in the session, against a fake shim: its progress, the result read from its
-// folder, a failure with ProSE's stage and file, and a cancel (also one that races the end).
+// folder, a failure with VerSE's stage and file, and a cancel (also one that races the end).
 
 const fake = vi.hoisted(() => ({
   start: vi.fn(),
@@ -99,7 +99,7 @@ describe('runSearch', () => {
     await settle()
     expect(searchRun.status).toBe('running')
     expect(searchRun.files).toEqual(['a.mzML', 'b.mzML.gz'])
-    expect(searchProgress.label).toBe('Starting ProSE…')
+    expect(searchProgress.label).toBe('Starting VerSE…')
     expect(searchProgress.threads).toBe('all threads')
     expect(searchProgress.device).toBe('')
     search.progress({ label: 'Searching b.mzML.gz (2 of 2)...', file: 1, fraction: 0.5, device: 'gpu' })
@@ -152,7 +152,7 @@ describe('runSearch', () => {
     expect(openResult.current?.id).toBe('22-0')
   })
 
-  it('a failure says where: the stage and the file ProSE was at', async () => {
+  it('a failure says where: the stage and the file VerSE was at', async () => {
     const search = started()
     const run = runSearch(request, meta)
     await settle()
@@ -163,13 +163,13 @@ describe('runSearch', () => {
     expect(searchRun.failure?.summary).toBe('Error: Unable to read file (broken)')
   })
 
-  it('a crash leads with how ProSE ended, with its last lines and the kept log', async () => {
+  it('a crash leads with how VerSE ended, with its last lines and the kept log', async () => {
     const search = started()
     const run = runSearch(request, meta)
     await settle()
     search.done.reject(
       new (SearchFailed as unknown as new (...a: unknown[]) => Error)('Reading b.mzML.gz ...', 'Searching b.mzML.gz (2 of 2)...', 1, {
-        ended: 'ProSE crashed (signal 11, SIGSEGV)',
+        ended: 'VerSE crashed (signal 11, SIGSEGV)',
         detail: 'Reading b.mzML.gz ...',
         log: '/data/logs/last-failure.log',
       }),
@@ -177,7 +177,7 @@ describe('runSearch', () => {
     expect(await run).toBeNull()
     expect(searchRun.failure).toEqual({
       context: 'While searching file 2 of 2 (b.mzML.gz)',
-      summary: 'ProSE crashed (signal 11, SIGSEGV): Reading b.mzML.gz ...',
+      summary: 'VerSE crashed (signal 11, SIGSEGV): Reading b.mzML.gz ...',
       detail: 'Reading b.mzML.gz ...',
       log: '/data/logs/last-failure.log',
     })
@@ -292,7 +292,7 @@ describe('runSearch', () => {
     expect(searchRun.failure).toEqual({ context: 'While reading the results', summary: 'qpx/runs/1__a.psm.parquet: not a Parquet file', detail: null, searchId: '17-0' })
   })
 
-  it('once ProSE has ended, Cancel does nothing: the done won, and the search is read and opened', async () => {
+  it('once VerSE has ended, Cancel does nothing: the done won, and the search is read and opened', async () => {
     const search = started('24-0')
     const read = deferred<unknown>()
     fake.read.mockReturnValueOnce(read.promise)

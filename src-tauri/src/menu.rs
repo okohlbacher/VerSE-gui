@@ -25,6 +25,9 @@ use tauri::{AppHandle, Emitter, Manager, Runtime};
 pub const MENU_EVENT: &str = "menu://action";
 /// The prefix of the recent setups' ids.
 pub const RECENT_PREFIX: &str = "recent:";
+/// The text of About VerSE: the name in full, and what VerSE and the app come from.
+const ABOUT: &str = "VERy fast peptide Search Engine\n\nVerSE continues ProSE, the search engine of OpenMS; the app is \
+     based on ProSE desktop (https://github.com/timosachsenberg/prose-gui).";
 const CLEAR_RECENT: &str = "recent-clear";
 const CLOSE_WINDOW: &str = "close-window";
 const FULLSCREEN: &str = "fullscreen";
@@ -67,12 +70,14 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<(Menu<R>, MenuHand
     let mac = cfg!(target_os = "macos");
     let about = PredefinedMenuItem::about(
         app,
-        Some("About ProSE"),
+        Some("About VerSE"),
         Some(AboutMetadata {
-            name: Some("ProSE".into()),
+            name: Some("VerSE".into()),
             version: Some(app.package_info().version.to_string()),
-            comments: Some("The OpenMS search engine for bottom-up proteomics".into()),
-            website: Some("https://github.com/timosachsenberg/prose-gui".into()),
+            // (Windows and Linux show the comments and the website, macOS the credits)
+            comments: Some(ABOUT.into()),
+            credits: Some(ABOUT.into()),
+            website: Some("https://github.com/okohlbacher/VerSE-gui".into()),
             license: Some("BSD-3-Clause".into()),
             ..Default::default()
         }),
@@ -96,7 +101,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<(Menu<R>, MenuHand
         .item(&item(
             app,
             "export-archive",
-            "Results archive (.prose)…",
+            "Results archive (.verse)…",
             None,
         )?)
         .enabled(false)
@@ -123,7 +128,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<(Menu<R>, MenuHand
         .item(&item(
             app,
             "import-results",
-            "Import Results Archive (.prose)…",
+            "Import Results Archive (.verse)…",
             None,
         )?)
         .item(&export)
@@ -217,7 +222,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<(Menu<R>, MenuHand
 
     // Help
     let mut help = SubmenuBuilder::new(app, "Help")
-        .item(&item(app, "help", "ProSE Help", None)?)
+        .item(&item(app, "help", "VerSE Help", None)?)
         .item(&item(app, "help-troubleshooting", "Troubleshooting", None)?)
         .item(&item(
             app,
@@ -234,7 +239,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<(Menu<R>, MenuHand
 
     let menu = Menu::new(app)?;
     if mac {
-        let app_menu = SubmenuBuilder::new(app, "ProSE")
+        let app_menu = SubmenuBuilder::new(app, "VerSE")
             .item(&about)
             .separator()
             .services()

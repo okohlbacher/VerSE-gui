@@ -4,16 +4,16 @@
 mod common;
 
 use common::{set_folder_modified, TempDir};
-use prose_desktop_lib::history::{
+use std::fs;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::{Duration, SystemTime};
+use verse_desktop_lib::history::{
     chosen_archive, delete, finish_partial, folder_files, frame, import, import_archive,
     import_qpx, list, lock_partial, qpx_stems, remove_partial, rename, save_curation,
     save_proteins, save_record, sweep, with_backoff, BACKOFF_TRIES, LOCK_FILE, NOT_A_SEARCH,
     NO_RECORD, SWEEP_GRACE,
 };
-use std::fs;
-use std::io;
-use std::path::{Path, PathBuf};
-use std::time::{Duration, SystemTime};
 
 fn record(id: &str, name: &str) -> String {
     format!(
@@ -157,7 +157,7 @@ fn history_lists_an_incomplete_folder_with_its_message() {
     assert!(get("2-0").error.as_ref().unwrap().contains("search.json"));
     let newer = get("4-0").error.as_ref().unwrap();
     assert!(
-        newer.contains("newer version of ProSE") && newer.contains("schema 3"),
+        newer.contains("newer version of VerSE") && newer.contains("schema 3"),
         "{newer}"
     );
     // the good one first, the broken ones after
@@ -176,7 +176,7 @@ fn history_lists_an_incomplete_folder_with_its_message() {
 }
 
 fn get_error<'a>(
-    entries: &'a [prose_desktop_lib::history::HistoryEntry],
+    entries: &'a [verse_desktop_lib::history::HistoryEntry],
     id: &str,
 ) -> Option<&'a str> {
     entries.iter().find(|e| e.id == id)?.error.as_deref()
@@ -456,7 +456,7 @@ fn import_needs_a_record_of_this_schema() {
     // a newer schema: refused, with a message
     let err = import(&dir, &frame(&[("search.json", br#"{"schema":3}"#)])).unwrap_err();
     assert!(
-        err.contains("newer version of ProSE") && err.contains("schema 3"),
+        err.contains("newer version of VerSE") && err.contains("schema 3"),
         "{err}"
     );
     // schema 0 is no schema of the app's
@@ -496,22 +496,22 @@ fn frames_have_a_fixed_layout() {
 #[test]
 fn chosen_archive_takes_any_regular_file() {
     let tmp = TempDir::new("archive");
-    let good = tmp.write("a.prose", "zip");
+    let good = tmp.write("a.verse", "zip");
     assert_eq!(chosen_archive(&good).unwrap(), 3);
-    let upper = tmp.write("B.PROSE", "zip");
+    let upper = tmp.write("B.VERSE", "zip");
     assert!(chosen_archive(&upper).is_ok());
     // any name: what the file holds is checked as it is read
-    for name in ["a.zip", "archive", "a.prose.zip", "Ergebnis ü.txt"] {
+    for name in ["a.zip", "archive", "a.verse.zip", "Ergebnis ü.txt"] {
         assert_eq!(chosen_archive(&tmp.write(name, "zip")).unwrap(), 3);
     }
     assert!(
-        chosen_archive(Path::new("a.prose")).is_err(),
+        chosen_archive(Path::new("a.verse")).is_err(),
         "absolute paths only"
     );
-    assert!(chosen_archive(&tmp.path().join("absent.prose")).is_err());
-    fs::create_dir_all(tmp.path().join("dir.prose")).unwrap();
-    assert!(chosen_archive(&tmp.path().join("dir.prose")).is_err());
-    assert!(chosen_archive(&tmp.write("empty.prose", ""))
+    assert!(chosen_archive(&tmp.path().join("absent.verse")).is_err());
+    fs::create_dir_all(tmp.path().join("dir.verse")).unwrap();
+    assert!(chosen_archive(&tmp.path().join("dir.verse")).is_err());
+    assert!(chosen_archive(&tmp.write("empty.verse", ""))
         .unwrap_err()
         .contains("empty"));
 }
@@ -521,7 +521,7 @@ fn chosen_archive_takes_any_regular_file() {
 fn chosen_archive_does_not_follow_a_link() {
     let tmp = TempDir::new("archive-link");
     let secret = tmp.write("secret.txt", "not an archive");
-    let link = tmp.path().join("x.prose");
+    let link = tmp.path().join("x.verse");
     std::os::unix::fs::symlink(&secret, &link).unwrap();
     let err = chosen_archive(&link).unwrap_err();
     assert!(err.contains("not a regular file"), "{err}");
@@ -536,7 +536,7 @@ fn the_sweep_removes_what_an_interrupted_search_left_and_no_finished_search() {
     saved(&dir, "1-0", "kept");
     // a partial folder of an interrupted search of an older version (no lock file)
     fs::create_dir_all(dir.join("2-0.partial/qpx")).unwrap();
-    fs::write(dir.join("2-0.partial/prose.log"), "x").unwrap();
+    fs::write(dir.join("2-0.partial/verse.log"), "x").unwrap();
     // a finished folder that never got its record (the app ended as the search finished): the user's
     fs::create_dir_all(dir.join("3-0")).unwrap();
     fs::write(dir.join("3-0/inputs.json"), "x").unwrap();
@@ -571,11 +571,11 @@ fn a_live_partial_folder_survives_the_sweep() {
     fs::create_dir_all(&live).unwrap();
     // the owner (a search or import of this or another app instance) holds the lock
     let lock = lock_partial(&live).unwrap();
-    fs::write(live.join("prose.log"), "x").unwrap();
+    fs::write(live.join("verse.log"), "x").unwrap();
     // however long ago it was written
     let much_later = SystemTime::now() + SWEEP_GRACE * 1000;
     assert!(sweep(&dir, much_later, SWEEP_GRACE).is_empty());
-    assert!(live.join("prose.log").exists());
+    assert!(live.join("verse.log").exists());
     drop(lock);
 }
 
@@ -586,7 +586,7 @@ fn a_partial_folder_whose_owner_is_gone_is_removed() {
     fs::create_dir_all(&stale).unwrap();
     // locked, then released (the owner ended; the system releases the lock of a process that died)
     drop(lock_partial(&stale).unwrap());
-    fs::write(stale.join("prose.log"), "x").unwrap();
+    fs::write(stale.join("verse.log"), "x").unwrap();
     // a lock file that is brand new is not taken for a stale one (the owner may be about to lock it)
     assert!(sweep(&dir, SystemTime::now(), SWEEP_GRACE).is_empty());
     assert!(stale.exists());
@@ -630,14 +630,14 @@ fn the_sweep_spares_an_old_partial_folder_that_was_just_written() {
     // a partial folder of an older version (no lock file) whose own time is old but whose log was written a
     // moment ago (a long search of another instance that is still running)
     fs::create_dir_all(dir.join("3-0.partial")).unwrap();
-    fs::write(dir.join("3-0.partial/prose.log"), "x").unwrap();
+    fs::write(dir.join("3-0.partial/verse.log"), "x").unwrap();
     let old = SystemTime::now() - Duration::from_secs(3600);
     set_folder_modified(&dir.join("3-0.partial"), old);
     assert!(sweep(&dir, SystemTime::now(), SWEEP_GRACE).is_empty());
     // and one whose log is old too goes
     fs::File::options()
         .write(true)
-        .open(dir.join("3-0.partial/prose.log"))
+        .open(dir.join("3-0.partial/verse.log"))
         .unwrap()
         .set_modified(old)
         .unwrap();

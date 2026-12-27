@@ -2,13 +2,13 @@
 //!
 //! - [`read_search_file`]: a file of one search's folder (`<searches>/<id>/`), by its name relative to
 //!   the folder (all of it, its last bytes, or a byte range), or the database that the search's `database.json` records (the shim
-//!   writes it when ProSE reads the user's FASTA as it is). Names are checked as text
+//!   writes it when VerSE reads the user's FASTA as it is). Names are checked as text
 //!   (no `..`, `.`, empty parts, other absolute paths) and the file's canonical path must lie inside
 //!   the canonical folder, so no symlink leads out of it: the shim's input links (`<n>__<name>`, to the
 //!   user's files) are not readable through this. A file that does not exist rejects with
 //!   `{ notFound: true, message }`, which the results reader takes for a missing output.
 //! - [`inspect`]: what the New search page shows of an input it was given by path (size, the spectrum
-//!   count of an mzML's header, the proteins and residues of a FASTA, and what in them ProSE cannot search:
+//!   count of an mzML's header, the proteins and residues of a FASTA, and what in them VerSE cannot search:
 //!   `content`): numbers and short messages, never contents, and only of absolute paths with the suffixes
 //!   the shim searches (`.mzML`, `.mzML.gz`, `.fasta`, `.fa`, `.faa`); any other path is refused before
 //!   the disk is asked.
@@ -286,11 +286,11 @@ pub struct FileFacts {
     pub residues: Option<u64>,
     /// Why the file cannot be used (not absolute, missing, a folder, unreadable).
     pub error: Option<String>,
-    /// Why ProSE cannot search the file, which is there and readable (`content`): an mzML that is not one, is
+    /// Why VerSE cannot search the file, which is there and readable (`content`): an mzML that is not one, is
     /// cut off or has no spectra; a FASTA without entries, with an accession twice, a protein too long to index,
     /// ... New search does not start with it. Sentences, the file named.
     pub problem: Option<String>,
-    /// What ProSE may mishandle (a FASTA's byte-order mark, lowercase residues): shown, not blocking.
+    /// What VerSE may mishandle (a FASTA's byte-order mark, lowercase residues): shown, not blocking.
     pub warnings: Vec<String>,
     /// An mzML's instrument model (for an SDRF's comment[instrument]).
     pub instrument: Option<content::Instrument>,
@@ -386,7 +386,7 @@ pub fn inspect(path: &str) -> FileFacts {
             facts.fasta = Some(f.summary);
         })
     } else if suffix_start(&name, ".mzml").is_none() && suffix_start(&name, ".mzml.gz").is_none() {
-        // ponytail: mzPeak and vendor files are not looked into here; ProSE says what it cannot read
+        // ponytail: mzPeak and vendor files are not looked into here; VerSE says what it cannot read
         Ok(())
     } else {
         let mzml = if suffix_start(&name, ".gz").is_some() {
@@ -431,7 +431,7 @@ pub fn inspect_all(paths: &[String]) -> Vec<FileFacts> {
 
 /// The bundled example: OpenMS' example run `share/OpenMS/examples/ID/Ecoli_MS2_small.mzML` (LTQ Orbitrap XL, CID,
 /// 139 MS2 spectra) and the E. coli K-12 proteins of OpenMS' `target_decoy_Ecoli_K12_TaxID_83333.proteomes.fasta`
-/// without its decoys (ProSE generates its own).
+/// without its decoys (VerSE generates its own).
 pub const EXAMPLE_RUN: &str = "Ecoli_MS2_small.mzML";
 pub const EXAMPLE_FASTA: &str = "Ecoli_K12_proteome.fasta";
 /// The run is searched twice, as two replicates, under these names.

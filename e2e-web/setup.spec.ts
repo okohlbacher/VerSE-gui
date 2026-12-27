@@ -1,4 +1,4 @@
-// Search setups (.prose-setup.json) in the browser: Save setup downloads the file (the desktop app's save dialog is the
+// Search setups (.verse-setup.json) in the browser: Save setup downloads the file (the desktop app's save dialog is the
 // browser's download here), Open setup reads one with the browser's file picker (the open dialog's stand-in). The
 // browser reads no file, so every input of an opened setup is reported as missing; its search, in the in-memory
 // History of the fixture, opens in Results with the saved tab and filter.
@@ -12,9 +12,9 @@ test('Save setup downloads the setup as JSON', async ({ page }) => {
   const download = page.waitForEvent('download')
   await page.getByTestId('save-setup').click()
   const file = await download
-  expect(file.suggestedFilename()).toBe('search.prose-setup.json')
+  expect(file.suggestedFilename()).toBe('search.verse-setup.json')
   const setup = JSON.parse(await readFile((await file.path())!, 'utf8'))
-  expect(setup).toMatchObject({ format: 'prose-setup', schema: 1, inputs: [], database: null, ui: { view: 'search' } })
+  expect(setup).toMatchObject({ format: 'verse-setup', schema: 1, inputs: [], database: null, ui: { view: 'search' } })
   expect(setup.presetId).toMatch(/ion-?trap/i)
   expect(typeof setup.appVersion).toBe('string')
   await expect(page.getByTestId('setup-name')).toHaveText('Setup: search')
@@ -23,7 +23,7 @@ test('Save setup downloads the setup as JSON', async ({ page }) => {
 test('Open setup restores New search, names the missing files, and opens its search in Results', async ({ page }) => {
   await openFixture(page)
   const setup = {
-    format: 'prose-setup',
+    format: 'verse-setup',
     schema: 1,
     name: 'exp',
     inputs: [
@@ -53,7 +53,7 @@ test('Open setup restores New search, names the missing files, and opens its sea
   await page.getByRole('link', { name: 'New search' }).click()
   const chooser = page.waitForEvent('filechooser')
   await page.getByTestId('open-setup').click()
-  await (await chooser).setFiles({ name: 'exp.prose-setup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(setup)) })
+  await (await chooser).setFiles({ name: 'exp.verse-setup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(setup)) })
   // its search opens in Results, on the tab and with the filter it was saved with
   await expect(page).toHaveURL(/#\/results\/100-0$/)
   await expect(page.getByRole('tab', { name: /^Peptides/ })).toHaveAttribute('aria-selected', 'true')
@@ -68,10 +68,10 @@ test('Open setup restores New search, names the missing files, and opens its sea
   await expect(page.getByTestId('setup-name')).toHaveText('Setup: exp')
 })
 
-test('a setup of a newer ProSE is refused with a message', async ({ page }) => {
+test('a setup of a newer VerSE is refused with a message', async ({ page }) => {
   await page.goto('/#/search')
   const chooser = page.waitForEvent('filechooser')
   await page.getByTestId('open-setup').click()
-  await (await chooser).setFiles({ name: 'new.prose-setup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'prose-setup', schema: 99, inputs: [] })) })
-  await expect(page.getByTestId('setup-error')).toContainText('saved by a newer ProSE (setup schema 99')
+  await (await chooser).setFiles({ name: 'new.verse-setup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ format: 'verse-setup', schema: 99, inputs: [] })) })
+  await expect(page.getByTestId('setup-error')).toContainText('saved by a newer VerSE (setup schema 99')
 })

@@ -1,92 +1,92 @@
-//! ProSE's log lines as progress.
+//! VerSE's log lines as progress.
 //!
-//! ProSE reports no numeric progress on the command line: its progress logger is silent there, and the
+//! VerSE reports no numeric progress on the command line: its progress logger is silent there, and the
 //! tool prints log lines to stdout (line by line, as it goes). The tracker reads those lines and turns
 //! the ones that mark a step into `{label, file, fraction}`, the shape of the web app's progress
 //! (`progressMapper`, `app/src/lib/engine/core.ts`), with the web app's labels where it has one.
 //!
-//! The mapping (the lines are from the pinned ProSE; `tests/fixtures/` holds real runs):
+//! The mapping (the lines are from the pinned VerSE; `tests/fixtures/` holds real runs):
 //!
-//! | ProSE line (stdout)                                     | label                                           | position in the file's share |
+//! | VerSE line (stdout)                                     | label                                           | position in the file's share |
 //! | ------------------------------------------------------- | ----------------------------------------------- | ---------------------------- |
-//! | `[ProSE] [i/n] Searching <path>`                        | `Searching <name> (i of n)...`                  | 0 (starts the file)          |
+//! | `[VerSE] [i/n] Searching <path>`                        | `Searching <name> (i of n)...`                  | 0 (starts the file)          |
 //! | `Generating peptides...` (first file only)              | `Building the fragment index...`                | 0.05                         |
 //! | `Fragment index built!`                                 | `Searching <name> (i of n)...`                  | 0.15                         |
-//! | `[ProSE] Calibration: scoring ...`                      | `Running calibration pass...`                   | 0.2                          |
+//! | `[VerSE] Calibration: scoring ...`                      | `Running calibration pass...`                   | 0.2                          |
 //! | `[PeptDeepRescoring] ...` (first of the file's search)  | `Adding PeptDeep rescoring features...`         | 0.4                          |
-//! | `[ProSE] Protein mapping ...`                           | `Mapping peptides to proteins...`               | 0.6                          |
-//! | `[ProSE] Rescoring the PSMs with Percolator...`         | `Rescoring with Percolator...`                  | 0.7                          |
-//! | `[ProSE] Running detailed modification analysis ...`    | `Analysing modifications...`                    | 0.9                          |
-//! | `[ProSE] Closed search mode - per-file modification analysis skipped` | (the file is done)                | 1                            |
-//! | `[ProSE] Running aggregate modification analysis ...` (open search, several files) | (the last file is done) | 1                    |
-//! | `[ProSE] ===== Search Report =====`                     | `Writing the results...`                        | (see "The bar")              |
+//! | `[VerSE] Protein mapping ...`                           | `Mapping peptides to proteins...`               | 0.6                          |
+//! | `[VerSE] Rescoring the PSMs with Percolator...`         | `Rescoring with Percolator...`                  | 0.7                          |
+//! | `[VerSE] Running detailed modification analysis ...`    | `Analysing modifications...`                    | 0.9                          |
+//! | `[VerSE] Closed search mode - per-file modification analysis skipped` | (the file is done)                | 1                            |
+//! | `[VerSE] Running aggregate modification analysis ...` (open search, several files) | (the last file is done) | 1                    |
+//! | `[VerSE] ===== Search Report =====`                     | `Writing the results...`                        | (see "The bar")              |
 //!
 //! `<name>` is the user's file name (the shim searches links named `<n>__<name>`; the tracker is given
 //! the original names). `file` is the 0-based input of the step, -1 outside the files.
 //!
 //! # Chunked searches (`database:chunk_size`)
 //!
-//! With a chunk size ProSE searches chunk-major, for one input as well as for several: it prints no
-//! `Searching` line, but (real runs in `tests/fixtures/prose-chunked-*.stdout.txt`)
+//! With a chunk size VerSE searches chunk-major, for one input as well as for several: it prints no
+//! `Searching` line, but (real runs in `tests/fixtures/verse-chunked-*.stdout.txt`)
 //!
-//! | ProSE line (stdout)                                  | label                                       | file | fraction                          |
+//! | VerSE line (stdout)                                  | label                                       | file | fraction                          |
 //! | ---------------------------------------------------- | ------------------------------------------- | ---- | --------------------------------- |
-//! | `[ProSE] Loading <path>`                             | `Reading the spectra...`                    | -1   | 0                                 |
-//! | `[ProSE] Chunk-major multi-file: P proteins, N chunks, M files.` | (sets N and M)                  |      |                                   |
-//! | `[ProSE] Chunk k/N (…)`                              | `Searching database chunk k of N...`        | -1   | (k-1)/N of the chunks' part       |
+//! | `[VerSE] Loading <path>`                             | `Reading the spectra...`                    | -1   | 0                                 |
+//! | `[VerSE] Chunk-major multi-file: P proteins, N chunks, M files.` | (sets N and M)                  |      |                                   |
+//! | `[VerSE] Chunk k/N (…)`                              | `Searching database chunk k of N...`        | -1   | (k-1)/N of the chunks' part       |
 //! | `[PeptDeepRescoring] …` (first before a mapping)     | `Adding PeptDeep rescoring features...`     | j    | file j's part of the rest         |
 //! | `Mapping n peptides to p proteins.`                  | `Mapping peptides to proteins...`           | j    | (j = the mappings seen before)    |
-//! | `[ProSE] Rescoring the PSMs with Percolator...`      | `Rescoring with Percolator...`              | j    |                                   |
+//! | `[VerSE] Rescoring the PSMs with Percolator...`      | `Rescoring with Percolator...`              | j    |                                   |
 //!
 //! The rescoring of the files comes after all chunks, file by file, so those steps are attributed to
 //! file 0, 1, … by counting the mapping lines; they share the second half of the files' part of the bar. The index lines of the
 //! chunks (`Generating peptides...`, `Fragment index built!`) are not reported. Whatever the mode, a line
 //! that is not in the tables gives no event, and the fraction never goes back.
 //!
-//! # A database in parts (ProSE with GPU support)
+//! # A database in parts (VerSE with GPU support)
 //!
-//! Such a ProSE searches the database in parts with `database:chunk_size`, and by itself when the memory (of the GPU or
-//! the computer) does not hold the index of the whole one. The lines (real runs in `tests/fixtures/prose-gpu-*.stdout.txt`):
-//! `[ProSE] Part k/N of the database` for each part, which take the chunks' share of the bar (`Searching database chunk k
-//! of N...`, file -1), then `[ProSE] [i/n] Searching <path>` for each file as in a search of the whole database.
-//! With calibration and up to 8 parts ProSE goes through them twice: first downwards, from the last one to part 2, for
+//! Such a VerSE searches the database in parts with `database:chunk_size`, and by itself when the memory (of the GPU or
+//! the computer) does not hold the index of the whole one. The lines (real runs in `tests/fixtures/verse-gpu-*.stdout.txt`):
+//! `[VerSE] Part k/N of the database` for each part, which take the chunks' share of the bar (`Searching database chunk k
+//! of N...`, file -1), then `[VerSE] [i/n] Searching <path>` for each file as in a search of the whole database.
+//! With calibration and up to 8 parts VerSE goes through them twice: first downwards, from the last one to part 2, for
 //! the calibration only (`Calibrating on database chunk k of N...`), then from part 1 on; the 2N-1 passes share the bar
 //! equally. (With more parts it calibrates on a sample of the database.) If the memory does not hold the spectra of all
 //! files, a group of them is searched after the other, each with its own passes; the last part is then still indexed for
 //! the next group, whose calibration begins with part N-1. `Loading` lines between the parts (the files are read next to
 //! the first one) give no event.
 //!
-//! `[ProSE] … The search starts again.` (the memory of the GPU does not hold the index after all, or the GPU is lost and
+//! `[VerSE] … The search starts again.` (the memory of the GPU does not hold the index after all, or the GPU is lost and
 //! the main memory does not hold it): all files are searched again, from the first line on; the bar stays where it is.
 //!
-//! # Where the search runs (ProSE with GPU support)
+//! # Where the search runs (VerSE with GPU support)
 //!
-//! `[ProSE] Plan: … is searched on the GPU (…)…` or `… on the CPU (…)…` says it once the index is planned; an open search's
-//! plan can leave it open (`on the GPU, if …`), and `[ProSE] Candidates of n of m spectra searched on the GPU …` tells
+//! `[VerSE] Plan: … is searched on the GPU (…)…` or `… on the CPU (…)…` says it once the index is planned; an open search's
+//! plan can leave it open (`on the GPU, if …`), and `[VerSE] Candidates of n of m spectra searched on the GPU …` tells
 //! then. The loss of the GPU is a warning, on stderr: `[FragmentIndex] … searching on the CPU …`, `… continuing on the
 //! CPU.` or `… indexing the fragments on the CPU …` ([`ProgressTracker::feed_stderr`]). The spectra searched on the GPU
-//! before are still reported after it, so only the next plan or part, for which ProSE tries the GPU again, ends the loss.
-//! The updates carry where the search runs as `device` ("gpu", "cpu"; none before the plan, or from a ProSE without GPU
+//! before are still reported after it, so only the next plan or part, for which VerSE tries the GPU again, ends the loss.
+//! The updates carry where the search runs as `device` ("gpu", "cpu"; none before the plan, or from a VerSE without GPU
 //! support).
 //!
 //! # Overlapped searches
 //!
 //! Since OpenMS #11279 a search of several files without PeptDeep on 12 threads or more post-processes a file (from its
-//! protein mapping on) while it searches the next one, and says so first: `[ProSE] The post-processing of a file runs
-//! next to the search of the next one, …` (a real run in `tests/fixtures/prose-overlapped-three-files.stdout.txt`).
+//! protein mapping on) while it searches the next one, and says so first: `[VerSE] The post-processing of a file runs
+//! next to the search of the next one, …` (a real run in `tests/fixtures/verse-overlapped-three-files.stdout.txt`).
 //! A post-processing line is then that of the file whose mapping line came last (one per file, in input order): while
 //! a later file is searched it gives no event, as the bar is at the later file. The index, which such a search builds
 //! once for all files, may be built after the next files have started: its step is no file's (file -1).
 //!
 //! # The spectrum view (`-qpx_extended`)
 //!
-//! After the last file's search ProSE prepares the spectrum view of each input, in input order: it reads the
+//! After the last file's search VerSE prepares the spectrum view of each input, in input order: it reads the
 //! input's spectra again, selects PeptDeep's NCE for it if the search did not (PeptDeep rescoring on a copy of
 //! its PSMs, which prints `[PeptDeepRescoring]` lines: no rescoring of the search), predicts the spectra of its
-//! PSMs and builds its mz view. The lines (real runs in `tests/fixtures/prose-qpx-*.stdout.txt`, of the pinned ProSE in
-//! `tests/fixtures/prose-develop-*.stdout.txt`):
+//! PSMs and builds its mz view. The lines (real runs in `tests/fixtures/verse-qpx-*.stdout.txt`, of the pinned VerSE in
+//! `tests/fixtures/verse-develop-*.stdout.txt`):
 //!
-//! | ProSE line (stdout)                                                       | position in the file's share |
+//! | VerSE line (stdout)                                                       | position in the file's share |
 //! | ------------------------------------------------------------------------- | ---------------------------- |
 //! | (the last file's end, or any `-qpx_extended:` line)                       | 0 (file 1 starts)            |
 //! | `-qpx_extended: selecting the NCE of <path> with PeptDeep rescoring ...`  | 0.26                         |
@@ -94,7 +94,7 @@
 //! | `[PeptDeepRescoring] ...` (the selection's end)                           | 0.67                         |
 //! | `-qpx_extended: <path>: PeptDeep predictions of N peptide(s) at NCE x (…)`| 0.97                         |
 //! | `-qpx_extended: <path>: N spectra of its PSMs, … peaks kept …`            | 1 (the next file starts)     |
-//! | `-qpx_extended: <path>: <step>`, step reading/loading, selecting, predicting, writing (the phase lines of the pinned ProSE, OpenMS #10715: `reading spectra`, `selecting NCE`, `predicting N peptides at NCE x (selected` or `from PeptDeep rescoring)`, the peaks-kept line, `writing`) | 0, 0.26, 0.67, 0.97 |
+//! | `-qpx_extended: <path>: <step>`, step reading/loading, selecting, predicting, writing (the phase lines of the pinned VerSE, OpenMS #10715: `reading spectra`, `selecting NCE`, `predicting N peptides at NCE x (selected` or `from PeptDeep rescoring)`, the peaks-kept line, `writing`) | 0, 0.26, 0.67, 0.97 |
 //!
 //! The label is `Preparing the spectrum view (file i of n)...` (one input: `Preparing the spectrum view...`),
 //! file -1. The input of a line is its link `<n>__<name>` in the path (else the user's name in it); a line of
@@ -107,7 +107,7 @@
 //! The files' search takes [0, 0.35] of the bar (file i of n the part [i/n, (i+1)/n] of it; in a chunked
 //! search the chunks the first half of it and the files' rescoring the rest), the spectrum views
 //! [0.35, 0.95] (each input an equal part), the pooled protein inference and FDR of several files
-//! (`[ProSE] Protein inference on …`, before OpenMS #10707 `[ProSE] Merged protein inference …`:
+//! (`[VerSE] Protein inference on …`, before OpenMS #10707 `[ProSE] Merged protein inference …`:
 //! `Pooling the files...`) 0.95, and the search report (`Writing the results...`) 0.97. Measured with the
 //! iPRG2015 runs (16 threads, the yeast database with contaminants, AppImage with ONNX Runtime), the part after
 //! the files' search is: with the default settings (PeptDeep off, so each input's NCE is selected) 87 % of the
@@ -135,7 +135,7 @@ const VIEW_WRITING: f64 = 0.97;
 
 pub const POOLING: &str = "Pooling the files...";
 pub const WRITING: &str = "Writing the results...";
-pub const STARTING: &str = "Starting ProSE...";
+pub const STARTING: &str = "Starting VerSE...";
 
 /// One step to report.
 #[derive(Debug, Clone, PartialEq)]
@@ -144,7 +144,7 @@ pub struct ProgressUpdate {
     /// The 0-based input of the step; -1 outside the files.
     pub file: i32,
     pub fraction: f64,
-    /// Where the spectra are searched: "gpu" or "cpu", once ProSE has said it.
+    /// Where the spectra are searched: "gpu" or "cpu", once VerSE has said it.
     pub device: Option<&'static str>,
 }
 
@@ -192,7 +192,13 @@ fn basename(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
 }
 
-/// `[i/n] Searching <path>` after the `[ProSE] ` tag: (i, n, path).
+/// What follows the tool's tag `[VerSE] ` in a line (`[ProSE] ` in the logs of ProSE, which VerSE continues).
+fn after_tag(line: &str) -> Option<&str> {
+    line.strip_prefix("[VerSE] ")
+        .or_else(|| line.strip_prefix("[ProSE] "))
+}
+
+/// `[i/n] Searching <path>` after the `[VerSE] ` tag: (i, n, path).
 fn parse_searching(rest: &str) -> Option<(usize, usize, &str)> {
     let rest = rest.strip_prefix('[')?;
     let (position, path) = rest.split_once("] Searching ")?;
@@ -232,7 +238,8 @@ fn parse_part(rest: &str) -> Option<(usize, usize)> {
 
 /// Where a line of stdout says the spectra are searched, if it does (see "Where the search runs").
 fn device_of(line: &str) -> Option<&'static str> {
-    if let Some(plan) = line.strip_prefix("[ProSE] Plan: ") {
+    let rest = after_tag(line)?;
+    if let Some(plan) = rest.strip_prefix("Plan: ") {
         return if plan.contains(" searched on the GPU (") {
             Some("gpu")
         } else if plan.contains(" searched on the CPU") {
@@ -241,8 +248,7 @@ fn device_of(line: &str) -> Option<&'static str> {
             None
         };
     }
-    (line.starts_with("[ProSE] Candidates of ") && line.contains(" searched on the GPU "))
-        .then_some("gpu")
+    (rest.starts_with("Candidates of ") && rest.contains(" searched on the GPU ")).then_some("gpu")
 }
 
 /// Whether a line of stderr says that the GPU is no longer used. (A batch whose spectra go to the CPU is not the end of
@@ -522,7 +528,7 @@ impl ProgressTracker {
             self.peptdeep_seen = false;
             return Some(self.chunked_step("Mapping peptides to proteins...", file, 0.6));
         }
-        let rest = line.strip_prefix("[ProSE] ")?;
+        let rest = after_tag(line)?;
         if let Some((k, n)) = parse_chunk(rest) {
             let share = (k.saturating_sub(1)) as f64 / n.max(chunks).max(1) as f64
                 * CHUNKS_PART
@@ -573,7 +579,7 @@ impl ProgressTracker {
         )
     }
 
-    /// Reads one line of ProSE's stderr, where it warns that the GPU is no longer used; returns the change of the device.
+    /// Reads one line of VerSE's stderr, where it warns that the GPU is no longer used; returns the change of the device.
     pub fn feed_stderr(&mut self, line: &str) -> Option<ProgressUpdate> {
         if !loses_gpu(line) {
             return None;
@@ -583,7 +589,7 @@ impl ProgressTracker {
         self.report_at(self.label.clone(), self.file, self.fraction)
     }
 
-    /// Reads one line of ProSE's stdout; returns the progress it marks, if any.
+    /// Reads one line of VerSE's stdout; returns the progress it marks, if any.
     pub fn feed(&mut self, line: &str) -> Option<ProgressUpdate> {
         let line = line.trim_end();
         if let Some(rest) = line.strip_prefix("-qpx_extended:") {
@@ -592,7 +598,7 @@ impl ProgressTracker {
         if let Some(update) = self.feed_views(line) {
             return update;
         }
-        if line.starts_with("[ProSE] ") && line.ends_with(" The search starts again.") {
+        if after_tag(line).is_some() && line.ends_with(" The search starts again.") {
             self.current = None;
             self.peptdeep_seen = false;
             self.chunks = None;
@@ -602,7 +608,7 @@ impl ProgressTracker {
             self.overlapped = false;
             return None;
         }
-        let planned = line.starts_with("[ProSE] Plan: ");
+        let planned = after_tag(line).is_some_and(|rest| rest.starts_with("Plan: "));
         if planned {
             self.gpu_lost = false;
         }
@@ -640,7 +646,7 @@ impl ProgressTracker {
             self.peptdeep_seen = true;
             return self.step("Adding PeptDeep rescoring features...", 0.4);
         }
-        let rest = line.strip_prefix("[ProSE] ")?;
+        let rest = after_tag(line)?;
         // the pooled protein inference with its protein FDR (with several files only the pooled set has one)
         if (rest.starts_with("Protein inference on")
             || rest.starts_with("Merged protein inference"))
@@ -773,10 +779,10 @@ mod tests {
 
     #[test]
     fn the_spectrum_views_of_three_files_take_most_of_the_bar() {
-        // real output of the pinned ProSE (the AppImage's, with ONNX Runtime): iPRG2015, three inputs, Percolator
+        // real output of the pinned VerSE (the AppImage's, with ONNX Runtime): iPRG2015, three inputs, Percolator
         // on, PeptDeep off, so -qpx_extended selects each input's NCE with PeptDeep rescoring on a copy of its PSMs
         let steps = steps(
-            include_str!("../tests/fixtures/prose-qpx-three-files.stdout.txt"),
+            include_str!("../tests/fixtures/verse-qpx-three-files.stdout.txt"),
             &THREE,
         );
         let l = labels(&steps);
@@ -823,10 +829,10 @@ mod tests {
 
     #[test]
     fn an_overlapped_search_reports_the_post_processing_of_the_last_file_only() {
-        // real output of the pinned ProSE: the example's run as three inputs, Percolator on, PeptDeep off, 16 threads
+        // real output of the pinned VerSE: the example's run as three inputs, Percolator on, PeptDeep off, 16 threads
         let names = ["Ecoli_1.mzML", "Ecoli_2.mzML", "Ecoli_3.mzML"];
         let steps = steps(
-            include_str!("../tests/fixtures/prose-overlapped-three-files.stdout.txt"),
+            include_str!("../tests/fixtures/verse-overlapped-three-files.stdout.txt"),
             &names,
         );
         assert_eq!(
@@ -858,7 +864,7 @@ mod tests {
     fn peptdeep_rescoring_is_reported_in_the_search_only() {
         // real output: one input, PeptDeep on (its NCE is known, so the spectrum view predicts without selecting)
         let steps = steps(
-            include_str!("../tests/fixtures/prose-qpx-one-file-peptdeep.stdout.txt"),
+            include_str!("../tests/fixtures/verse-qpx-one-file-peptdeep.stdout.txt"),
             &THREE[..1],
         );
         assert_eq!(
@@ -885,12 +891,12 @@ mod tests {
     }
 
     #[test]
-    fn the_phase_lines_of_the_pinned_prose_move_each_spectrum_view() {
-        // real output of the pinned ProSE (bundled, with ONNX Runtime): the app's example as two inputs, Percolator on,
+    fn the_phase_lines_of_the_pinned_verse_move_each_spectrum_view() {
+        // real output of the pinned VerSE (bundled, with ONNX Runtime): the app's example as two inputs, Percolator on,
         // PeptDeep off, so -qpx_extended reads each input's spectra, selects its NCE, predicts and writes, saying so in
         // `-qpx_extended: <file>: <step>` lines (the peaks-kept line comes before "writing")
         let steps = steps(
-            include_str!("../tests/fixtures/prose-develop-two-files-nce.stdout.txt"),
+            include_str!("../tests/fixtures/verse-develop-two-files-nce.stdout.txt"),
             &["Ecoli_1.mzML", "Ecoli_2.mzML"],
         );
         let l = labels(&steps);
@@ -948,7 +954,7 @@ mod tests {
 
     fn steps_of_one_peptdeep() -> Vec<Step> {
         steps(
-            include_str!("../tests/fixtures/prose-develop-one-file-peptdeep.stdout.txt"),
+            include_str!("../tests/fixtures/verse-develop-one-file-peptdeep.stdout.txt"),
             &["Ecoli_1.mzML"],
         )
     }
@@ -958,7 +964,7 @@ mod tests {
         // real output: three inputs, chunks, open search, PeptDeep off; the views' [PeptDeepRescoring] lines came
         // after the last file and were reported as file 3's "Adding PeptDeep rescoring features..."
         let steps = steps(
-            include_str!("../tests/fixtures/prose-qpx-chunked-open-three-files.stdout.txt"),
+            include_str!("../tests/fixtures/verse-qpx-chunked-open-three-files.stdout.txt"),
             &["a.mzML", "a.mzML", "valid.mzML.gz"],
         );
         let l = labels(&steps);
@@ -993,19 +999,19 @@ mod tests {
 
     #[test]
     fn a_single_open_search_without_an_end_marker_starts_its_view_on_the_qpx_line() {
-        // the pinned ProSE's lines of one open input, PeptDeep off: no line ends the file's search, the views'
+        // the pinned VerSE's lines of one open input, PeptDeep off: no line ends the file's search, the views'
         // NCE selection follows its modification analysis
-        let lines = "[ProSE] [1/1] Searching /s/1-0.partial/1__a.mzML
+        let lines = "[VerSE] [1/1] Searching /s/1-0.partial/1__a.mzML
 Fragment index built!
-[ProSE] Rescoring the PSMs with Percolator...
-[ProSE] Running detailed modification analysis for /s/1-0.partial/1__a.mzML
+[VerSE] Rescoring the PSMs with Percolator...
+[VerSE] Running detailed modification analysis for /s/1-0.partial/1__a.mzML
 -qpx_extended: selecting the NCE of /s/1-0.partial/1__a.mzML with PeptDeep rescoring on a copy of its PSMs
 Progress of 'Selecting collision energy...':
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:03': NCE 29 selected from a grid centred on 35 (median cosine 0.82)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:03': NCE 29 selected from a grid centred on 35 (median cosine 0.82)
 [PeptDeepRescoring] Predicted features added: 69 / 69 PSMs (ms2_cosine, ms2_spectral_angle), NCE=29
 -qpx_extended: /s/1-0.partial/1__a.mzML: PeptDeep predictions of 56 peptide(s) at NCE 29 (selected)
 -qpx_extended: /s/1-0.partial/1__a.mzML: 69 spectra of its PSMs, 19796 of 19796 peaks kept
-[ProSE] ===================== Search Report =====================";
+[VerSE] ===================== Search Report =====================";
         let steps = steps(lines, &["a.mzML"]);
         assert_eq!(
             labels(&steps),
@@ -1036,18 +1042,18 @@ Progress of 'Selecting collision energy...':
 
     #[test]
     fn explicit_phase_lines_move_the_view_of_their_input() {
-        // the phase lines of a later ProSE, `-qpx_extended: <file>: <step>`, worded loosely; Windows paths too
-        let lines = r"[ProSE] Closed search mode - per-file modification analysis skipped
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\1__a b.mzML: reading the spectra
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\1__a b.mzML: Selecting the NCE
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\1__a b.mzML: predicting the spectra of 120 PSMs at the selected NCE 27
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\1__a b.mzML: writing the psm and mz views
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\2__c.mzML: Loading spectra
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\1__a b.mzML: writing (late line of an earlier input)
--qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.prose.desktop\searches\5-1.partial\2__c.mzML: writing";
+        // the phase lines of a later version, `-qpx_extended: <file>: <step>`, worded loosely; Windows paths too
+        let lines = r"[VerSE] Closed search mode - per-file modification analysis skipped
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\1__a b.mzML: reading the spectra
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\1__a b.mzML: Selecting the NCE
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\1__a b.mzML: predicting the spectra of 120 PSMs at the selected NCE 27
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\1__a b.mzML: writing the psm and mz views
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\2__c.mzML: Loading spectra
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\1__a b.mzML: writing (late line of an earlier input)
+-qpx_extended: C:\Users\Ana\AppData\Roaming\org.openms.verse.desktop\searches\5-1.partial\2__c.mzML: writing";
         let mut tracker = ProgressTracker::new(vec!["a b.mzML".into(), "c.mzML".into()]);
         // the last file's search: file 2 of 2
-        tracker.feed("[ProSE] [2/2] Searching C:\\x\\2__c.mzML");
+        tracker.feed("[VerSE] [2/2] Searching C:\\x\\2__c.mzML");
         let steps: Vec<Step> = lines
             .lines()
             .filter_map(|line| tracker.feed(line))
@@ -1114,7 +1120,7 @@ Progress of 'Selecting collision energy...':
     #[test]
     fn a_qpx_line_without_an_input_starts_the_views() {
         let mut tracker = ProgressTracker::new(vec!["a.mzML".into(), "b.mzML".into()]);
-        tracker.feed("[ProSE] [1/2] Searching /s/1__a.mzML");
+        tracker.feed("[VerSE] [1/2] Searching /s/1__a.mzML");
         let p = tracker
             .feed("-qpx_extended: this OpenMS was built without ONNX Runtime, so PeptDeep cannot predict; the spectra are written")
             .unwrap();
@@ -1122,10 +1128,10 @@ Progress of 'Selecting collision energy...':
         assert!((p.fraction - SEARCH_SHARE).abs() < 1e-9);
         // the files' search lines are not reported again
         assert!(tracker
-            .feed("[ProSE] [2/2] Searching /s/2__b.mzML")
+            .feed("[VerSE] [2/2] Searching /s/2__b.mzML")
             .is_none());
         assert!(tracker
-            .feed("[ProSE] Rescoring the PSMs with Percolator...")
+            .feed("[VerSE] Rescoring the PSMs with Percolator...")
             .is_none());
         assert!(tracker
             .feed("[PeptDeepRescoring] Predicted features added: 1 / 1 PSMs")

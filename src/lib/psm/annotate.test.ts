@@ -2,7 +2,7 @@
 // The fragment annotation against the web app: fixtures/annotations.json is the web app's annotatePeaks
 // (its 32-bit WebAssembly module, scripts/annotation-golden.mjs) of PSMs of the results reader's
 // fixtures (read here with readSearch, as the app reads them), of spectra made for the tie rules (in
-// the file) and of edge cases, with the option sets of the PSM view and others. And against ProSE's own
+// the file) and of edge cases, with the option sets of the PSM view and others. And against VerSE's own
 // fragment annotation of its scoring (QPX ion_type_array).
 
 import { fileURLToPath } from 'node:url'
@@ -206,22 +206,22 @@ describe('annotatePeaks', () => {
     })
   })
 
-  // ProSE's annotation of its scoring: b and y ions of charges 1 to min(charge − 1, 2), the first prefix ion
-  // included, no losses, matched with the search's fragment tolerance by SpectrumAlignment (ProSEAlgorithm, the PSM
+  // VerSE's annotation of its scoring: b and y ions of charges 1 to min(charge − 1, 2), the first prefix ion
+  // included, no losses, matched with the search's fragment tolerance by SpectrumAlignment (VerSEAlgorithm, the PSM
   // annotations), named 'b3+', 'y5++'; QPX mz_array has the matched peaks' m/z.
-  // - the web app's example (Orbitrap HCD, 20 ppm): ProSE matches against the deisotoped spectrum (fragment:deisotope
+  // - the web app's example (Orbitrap HCD, 20 ppm): VerSE matches against the deisotoped spectrum (fragment:deisotope
   //   'auto', on at 20 ppm): a peak one 13C spacing (charge 1, as these fragments) above another, within the
-  //   tolerance, is taken as that peak's isotope and removed. Such a peak can carry one of our ions that ProSE's
+  //   tolerance, is taken as that peak's isotope and removed. Such a peak can carry one of our ions that VerSE's
   //   lacks; every other ion is the same, on the same peak.
-  // - the app's example (LTQ Orbitrap CID, ion-trap fragments at 0.5 Da): no deisotoping (above 0.1 Da ProSE skips
-  //   it), but ProSE scores against its peak list, which at 0.5 Da keeps about the 80 most intense peaks and 20 per
+  // - the app's example (LTQ Orbitrap CID, ion-trap fragments at 0.5 Da): no deisotoping (above 0.1 Da VerSE skips
+  //   it), but VerSE scores against its peak list, which at 0.5 Da keeps about the 80 most intense peaks and 20 per
   //   100 Da (peaks:keep_n, peaks:window_top): its ions are ours, on the same peaks or (where the list left out the
   //   nearest peak) on a peak further from the ion than ours; ours besides are on peaks that list left out. The PSM
   //   view annotates every stored peak.
   test.each([
     { fixture: 'suitability', input: '1__DatabaseSuitability_1', tolerance: 20, unit: 'ppm' as const, minIons: 5000, minRows: 800 },
     { fixture: 'example', input: '1__Ecoli_1', tolerance: 0.5, unit: 'Da' as const, minIons: 500, minRows: 50 },
-  ])("agrees with ProSE's own annotations for b/y ($fixture, $tolerance $unit)", { timeout: 60_000 }, async ({ fixture, input, tolerance, unit, minIons, minRows }) => {
+  ])("agrees with VerSE's own annotations for b/y ($fixture, $tolerance $unit)", { timeout: 60_000 }, async ({ fixture, input, tolerance, unit, minIons, minRows }) => {
     const r = await search(fixture)
     const bytes = readFileSync(join(results, `${fixture}/qpx/runs/${input}.psm.parquet`))
     const file = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
@@ -249,28 +249,28 @@ describe('annotatePeaks', () => {
       const { mz, intensity } = await psmPeaks(r, row)
       const maxCharge = charge >= 2 ? Math.min(charge - 1, 2) : 1
       const ours = annotatePeaks(mz, intensity, peptide, charge, { tolerance, unit, maxCharge, ions: ['b', 'y'] })
-      const prose = (q.ion_type_array ?? []).map((name, k) => ({ ion: name.replace(/^([a-z]\d+)\+$/, '$1'), mz: Math.fround(q.mz_array![k]) }))
+      const verse = (q.ion_type_array ?? []).map((name, k) => ({ ion: name.replace(/^([a-z]\d+)\+$/, '$1'), mz: Math.fround(q.mz_array![k]) }))
       const mine = ours.matches.map((m) => ({ ion: m.ion, mz: mz[m.peak] }))
-      ions += prose.length
-      if (JSON.stringify(mine) === JSON.stringify(prose)) {
+      ions += verse.length
+      if (JSON.stringify(mine) === JSON.stringify(verse)) {
         same++
         continue
       }
       if (unit === 'Da') {
-        // each of ProSE's ions is ours, on its peak or on one at least as near to the ion's m/z
-        const missing = prose.filter((p) => {
+        // each of VerSE's ions is ours, on its peak or on one at least as near to the ion's m/z
+        const missing = verse.filter((p) => {
           const m = ours.matches.find((o) => o.ion === p.ion)
           return !m || (mz[m.peak] !== p.mz && Math.abs(mz[m.peak] - m.theoreticalMz) > Math.abs(p.mz - m.theoreticalMz))
         })
-        if (missing.length > 0) differences.push(`row ${row} ${peptide}/${charge}: ProSE's ${JSON.stringify(missing)} not ours (${JSON.stringify(mine)})`)
-        extra += mine.length - prose.length
+        if (missing.length > 0) differences.push(`row ${row} ${peptide}/${charge}: VerSE's ${JSON.stringify(missing)} not ours (${JSON.stringify(mine)})`)
+        extra += mine.length - verse.length
         continue
       }
-      // ProSE's ions are ours, in order and on the same peaks; ours besides are on isotope peaks
-      const rest = mine.filter((m) => !prose.some((p) => p.ion === m.ion))
-      const shared = mine.filter((m) => prose.some((p) => p.ion === m.ion))
-      if (JSON.stringify(shared) !== JSON.stringify(prose) || !rest.every((m) => isotopeOfAnother(mz, m.mz))) {
-        differences.push(`row ${row} ${peptide}/${charge}: ${JSON.stringify(mine)}, ProSE ${JSON.stringify(prose)}`)
+      // VerSE's ions are ours, in order and on the same peaks; ours besides are on isotope peaks
+      const rest = mine.filter((m) => !verse.some((p) => p.ion === m.ion))
+      const shared = mine.filter((m) => verse.some((p) => p.ion === m.ion))
+      if (JSON.stringify(shared) !== JSON.stringify(verse) || !rest.every((m) => isotopeOfAnother(mz, m.mz))) {
+        differences.push(`row ${row} ${peptide}/${charge}: ${JSON.stringify(mine)}, VerSE ${JSON.stringify(verse)}`)
       }
       extra += rest.length
     }
@@ -278,6 +278,6 @@ describe('annotatePeaks', () => {
     expect(differences, `${differences.length} of ${rows.length} PSMs differ:\n${differences.slice(0, 10).join('\n')}`).toEqual([])
     // at 20 ppm nearly all PSMs agree ion for ion
     if (unit === 'ppm') expect(same).toBeGreaterThan(0.95 * rows.length)
-    console.info(`ProSE's b/y annotation (${fixture}): ${same} of ${rows.length} PSMs the same, ${ions} ions; ${extra} ions more of ${rows.length - same} PSMs`)
+    console.info(`VerSE's b/y annotation (${fixture}): ${same} of ${rows.length} PSMs the same, ${ions} ions; ${extra} ions more of ${rows.length - same} PSMs`)
   })
 })

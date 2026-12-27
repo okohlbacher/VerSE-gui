@@ -1,5 +1,5 @@
 // Presets of the search settings: the built-in ones and those the user saved ("Save as preset", kept
-// in localStorage). A preset holds only the parameters it sets; everything else is ProSE's default.
+// in localStorage). A preset holds only the parameters it sets; everything else is VerSE's default.
 
 import { copyValues, SWITCH_PARAMETERS } from './parameters'
 
@@ -22,7 +22,7 @@ export type Preset = {
 }
 
 /** Where the user presets are kept. */
-export const PRESETS_KEY = 'prose.presets'
+export const PRESETS_KEY = 'verse.presets'
 
 /** What the presets need of localStorage (an in-memory one in the tests). */
 export type PresetStorage = Pick<Storage, 'getItem' | 'setItem'>
@@ -58,7 +58,7 @@ export const BUILTIN_PRESETS: Preset[] = [
     },
   },
   {
-    // Orbitrap Astral: Orbitrap MS1, Astral MS2 (HCD); ProSE estimates about 4 ppm precursor and 8 ppm fragment
+    // Orbitrap Astral: Orbitrap MS1, Astral MS2 (HCD); VerSE estimates about 4 ppm precursor and 8 ppm fragment
     // error on a 15 min LFQ run, the tolerances leave room for other runs
     id: 'astral-tryptic',
     name: 'Orbitrap Astral · tryptic',
@@ -166,7 +166,7 @@ export function loadPresets(storage: PresetStorage | null = appStorage()): Prese
 }
 
 /**
- * Saves `parameters` (the values that differ from ProSE's defaults) as a user preset. A user preset of
+ * Saves `parameters` (the values that differ from VerSE's defaults) as a user preset. A user preset of
  * the same name is replaced. The switch parameters are left out: they are not preset settings.
  */
 export function savePreset(
@@ -221,7 +221,7 @@ export function deletePreset(id: string, storage: PresetStorage | null = appStor
   return true
 }
 
-/** The values of a preset: ProSE's defaults with the preset's parameters on top (copies). */
+/** The values of a preset: VerSE's defaults with the preset's parameters on top (copies). */
 export function applyPreset(preset: Preset, defaults: Record<string, unknown>): Record<string, unknown> {
   return copyValues({ ...defaults, ...preset.parameters })
 }

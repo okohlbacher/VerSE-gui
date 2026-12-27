@@ -1,19 +1,19 @@
 #!/bin/bash
-# Bundles the native ProSE tool for the desktop app (Linux, macOS, Windows): the executable, its
+# Bundles the native VerSE tool for the desktop app (Linux, macOS, Windows): the executable, its
 # shared-library closure, the OpenMS share/ data it reads, the PeptDeep models and the licences, plus a
 # build manifest.
 #
-#   bundle-prose.sh <openms-build> <out>
+#   bundle-verse.sh <openms-build> <out>
 #
 # <openms-build> is a build directory made by build-openms.sh; <out> is normally
-# src-tauri/resources/prose (tauri.conf.json bundles that folder). <out> is emptied first. The layout:
+# src-tauri/resources/verse (tauri.conf.json bundles that folder). <out> is emptied first. The layout:
 #
-#   Linux    bin/ProSE                RPATH $ORIGIN/../lib
+#   Linux    bin/VerSE                RPATH $ORIGIN/../lib
 #            lib/*.so*                the closure, RPATH $ORIGIN; system libraries left out (below)
-#   macOS    bin/ProSE                LC_RPATH @loader_path/../lib, ad-hoc signed
+#   macOS    bin/VerSE                LC_RPATH @loader_path/../lib, ad-hoc signed
 #            lib/*.dylib              the closure (one libomp), ids and references @rpath/<name>,
 #                                     LC_RPATH @loader_path, ad-hoc signed; /usr/lib and /System left out
-#   Windows  bin/ProSE.exe, bin/*.dll the closure beside the exe (Windows has no RPATH; the exe's folder
+#   Windows  bin/VerSE.exe, bin/*.dll the closure beside the exe (Windows has no RPATH; the exe's folder
 #                                     is searched first), with the Visual C++ runtime and vcomp140 (the one
 #                                     OpenMP runtime); the DLLs of Windows left out
 #   share/OpenMS/{CHEMISTRY,CV,MAPPING,SCHEMAS,TOOLS}
@@ -22,7 +22,7 @@
 #   share/OpenMS/LICENSES/...         OpenMS, its vendored code, the vcpkg ports, the bundled system libraries
 #   bin/managed/                      the Thermo RAW reader's .NET assemblies (builds WITH_THERMO_RAW only)
 #   dotnet/                           Microsoft's .NET 10 runtime for them (Microsoft.NETCore.App; the app sets
-#                                     DOTNET_ROOT to it, tool.rs), downloaded once into PROSE_DOTNET_CACHE
+#                                     DOTNET_ROOT to it, tool.rs), downloaded once into VERSE_DOTNET_CACHE
 #   build.json                        the manifest the app reads (tool.rs): withOnnx, gpu, the OpenMS commit
 #
 # Runs on the host toolchain (outside in-env.sh; LD_LIBRARY_PATH is ignored for the closure). Needs
@@ -30,7 +30,7 @@
 # libraries); on macOS otool, install_name_tool, strip, codesign (Xcode's command line tools) and
 # Homebrew's libomp; on Windows Git Bash in a Visual Studio developer environment (VCToolsRedistDir, for
 # the Visual C++ runtime). The closure on macOS and Windows is bundle_closure.py's. Environment:
-# ALLOW_PIN_MISMATCH=1 bundles a build whose source is not at native/OPENMS_COMMIT; PROSE_DOTNET_CACHE is
+# ALLOW_PIN_MISMATCH=1 bundles a build whose source is not at native/OPENMS_COMMIT; VERSE_DOTNET_CACHE is
 # the folder the .NET runtime archive is kept in (curl downloads it the first time).
 set -euo pipefail
 
@@ -52,15 +52,15 @@ BUILD=$(native "$(cd "$1" && pwd -P)")
 OUT=$(native "$(cd "$2" && pwd -P)")
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 CACHE=$BUILD/CMakeCache.txt
-EXE=$BUILD/bin/ProSE
-[ "$PLATFORM" = windows ] && EXE=$BUILD/bin/ProSE.exe
+EXE=$BUILD/bin/VerSE
+[ "$PLATFORM" = windows ] && EXE=$BUILD/bin/VerSE.exe
 # (Windows has python, not always python3)
 PY=python3
 "$PY" -c '' 2>/dev/null || PY=python
 
 die() { echo "error: $*" >&2; exit 1; }
 [ -f "$CACHE" ] || die "$BUILD is not a CMake build directory (no CMakeCache.txt)"
-[ -x "$EXE" ] || die "$EXE is missing (build the ProSE target)"
+[ -x "$EXE" ] || die "$EXE is missing (build the VerSE target)"
 case $PLATFORM in
   linux) tools=(patchelf strip ldd) ;;
   macos) tools=(otool install_name_tool strip codesign) ;;
@@ -98,7 +98,7 @@ fi
 # release build is made on ubuntu-22.04, so it needs glibc 2.35, which every Ubuntu 22.04+ has).
 # Everything else is bundled, including
 # - the GCC runtime (libstdc++, libgcc_s): OpenMS needs GCC 13 (C++23), newer than Ubuntu 22.04's own
-#   runtime (GCC 12), and ProSE runs in a process of its own, so its libstdc++ cannot clash with the app's;
+#   runtime (GCC 12), and VerSE runs in a process of its own, so its libstdc++ cannot clash with the app's;
 # - libgomp, one OpenMP runtime, the one the build linked.
 EXCLUDE='^(linux-vdso\.so\.1|ld-linux-x86-64\.so\.2|libc\.so\.6|libm\.so\.6|libmvec\.so\.1|libdl\.so\.2|libpthread\.so\.0|librt\.so\.1|libutil\.so\.1|libresolv\.so\.2|libanl\.so\.1|libnsl\.so\.1|libnss_[a-z]+\.so\.2|libBrokenLocale\.so\.1|libthread_db\.so\.1)$'
 OPENMP='^lib(gomp|omp|iomp5|omp5)\.so'
@@ -123,16 +123,16 @@ closure_linux() {
   done <<<"$closure"
   [ "${#omp[@]}" -eq 1 ] && [ "${omp[0]}" = libgomp.so.1 ] \
     || die "expected exactly one OpenMP runtime, libgomp.so.1; the closure has: ${omp[*]:-none}"
-  cp "$EXE" "$OUT/bin/ProSE"
-  chmod 0755 "$OUT/bin/ProSE"
+  cp "$EXE" "$OUT/bin/VerSE"
+  chmod 0755 "$OUT/bin/VerSE"
   chmod 0644 "$OUT"/lib/*
 
   # Symbol tables are not needed at run time; strip before patchelf (strip can undo patchelf's layout).
-  strip --strip-unneeded "$OUT/bin/ProSE" "$OUT"/lib/*
+  strip --strip-unneeded "$OUT/bin/VerSE" "$OUT"/lib/*
 
   # DT_RPATH (not RUNPATH): it is searched before LD_LIBRARY_PATH, so a library path set around the app
   # (the AppImage runtime, a user's environment) cannot swap in a different libarrow or libOpenMS.
-  patchelf --force-rpath --set-rpath '$ORIGIN/../lib' "$OUT/bin/ProSE"
+  patchelf --force-rpath --set-rpath '$ORIGIN/../lib' "$OUT/bin/VerSE"
   for lib in "$OUT"/lib/*; do
     patchelf --force-rpath --set-rpath '$ORIGIN' "$lib"
   done
@@ -209,12 +209,12 @@ closure_windows() {
 # as Microsoft ships it (signed by Microsoft on macOS; nothing in it is rewritten). The bridge of OpenMS finds
 # hostfxr through DOTNET_ROOT (thermo_bridge.cpp: get_hostfxr_path with dotnet_root, then
 # hostfxr_initialize_for_runtime_config with the same root), which the app sets to this folder when it starts
-# ProSE (tool.rs, bundled_dotnet); without it ProSE falls back to a .NET 8+ of the system.
+# VerSE (tool.rs, bundled_dotnet); without it VerSE falls back to a .NET 8+ of the system.
 # ThermoWrapperManaged.runtimeconfig.json asks for Microsoft.NETCore.App 8.0.0 (rollForward Major), so the
 # bundled .NET 10 (LTS, supported until 2028-11-14; .NET 8 ends 2026-11-10) runs it.
 # The archives come from Microsoft's dotnet builds server and are checked against the SHA-512 Microsoft
 # publishes (release-metadata/10.0/releases.json, the same in checksums/<version>-sha.txt), pinned here. They
-# are kept in PROSE_DOTNET_CACHE (default ~/.cache/prose-gui/dotnet), so a rebundle downloads nothing.
+# are kept in VERSE_DOTNET_CACHE (default ~/.cache/verse-gui/dotnet), so a rebundle downloads nothing.
 DOTNET_VERSION=10.0.14
 dotnet_sha512() {
   case $1 in
@@ -245,7 +245,7 @@ bundle_dotnet() {
   sha=$(dotnet_sha512 "$rid") || die "no .NET runtime for $rid"
   file=dotnet-runtime-$DOTNET_VERSION-$rid.$ext
   url=https://builds.dotnet.microsoft.com/dotnet/Runtime/$DOTNET_VERSION/$file
-  cache=${PROSE_DOTNET_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/prose-gui/dotnet}
+  cache=${VERSE_DOTNET_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/verse-gui/dotnet}
   mkdir -p "$cache"
   archive=$cache/$file
   if [ ! -f "$archive" ] || [ "$(sha512_of "$archive")" != "$sha" ]; then
@@ -279,7 +279,7 @@ system_libs=()
 "closure_$PLATFORM"
 
 # --- share/OpenMS ---------------------------------------------------------------------------------
-# What ProSE reads (checked with strace on the example, with and without PeptDeep): CHEMISTRY (unimod,
+# What VerSE reads (checked with strace on the example, with and without PeptDeep): CHEMISTRY (unimod,
 # enzymes, modifications, PSI-MOD, XLMOD), CV (psi-ms and the obo files it imports), MAPPING
 # (ms-mapping.xml), the TOOLS registry; SCHEMAS for the mzML/mzIdentML readers. The metabolomics HMDB
 # tables (49 MB) and the examples are left out.
@@ -292,7 +292,7 @@ models=()
 if [ "$WITH_ONNX" = true ]; then
   model_dir=$(cache_value OPENMS_PEPTDEEP_MODEL_DIR)
   mkdir -p "$share/models"
-  # the two ProSE uses (peptdeep:ms2_model, peptdeep:rt_model); the CCS model is for ion mobility
+  # the two VerSE uses (peptdeep:ms2_model, peptdeep:rt_model); the CCS model is for ion mobility
   for model in peptdeep_ms2_dynamic.onnx peptdeep_rt_dynamic.onnx; do
     [ -f "$model_dir/$model" ] || die "$model_dir/$model is missing (the configure step downloads it)"
     cp "$model_dir/$model" "$share/models/"
@@ -393,7 +393,7 @@ done
 "$PY" -I - "$OUT/build.json" "$COMMIT" "$WITH_ONNX" "$TRIPLET" "$dotnet_version" ${models[@]+"${models[@]}"} <<'PY'
 import json, sys
 path, commit, onnx, triplet, dotnet, *models = sys.argv[1:]
-manifest = {"tool": "ProSE", "openmsCommit": commit, "withOnnx": onnx == "true", "triplet": triplet, "models": models}
+manifest = {"tool": "VerSE", "openmsCommit": commit, "withOnnx": onnx == "true", "triplet": triplet, "models": models}
 if dotnet:
     manifest["dotnetRuntime"] = dotnet
 with open(path, "w") as f:
@@ -423,7 +423,7 @@ run_empty() { env -i "$@"; }
 case $PLATFORM in
   linux)
     for env_path in "" "$BUILD/lib:$BUILD/vcpkg_installed/$TRIPLET/lib"; do
-      resolved=$(env -i LD_LIBRARY_PATH="$env_path" ldd "$OUT/bin/ProSE")
+      resolved=$(env -i LD_LIBRARY_PATH="$env_path" ldd "$OUT/bin/VerSE")
       if grep -q 'not found' <<<"$resolved"; then die "unresolved in the bundle:"$'\n'"$resolved"; fi
       while read -r name arrow path _; do
         [ "$arrow" = "=>" ] || continue
@@ -455,17 +455,17 @@ if [ -n "$dotnet_version" ]; then
 fi
 tool=$OUT/bin/$(basename "$EXE")
 version=$(run_empty "$tool" --help 2>&1 | sed -n 's/^ *Version: *\([^ ]*\).*/\1/p' | head -n 1)
-[ -n "$version" ] || die "the bundled ProSE does not run: $(run_empty "$tool" --help 2>&1 | tail -n 5)"
+[ -n "$version" ] || die "the bundled VerSE does not run: $(run_empty "$tool" --help 2>&1 | tail -n 5)"
 # the GPU backend goes into the manifest if the bundled tool has the parameter of the GPU search
 if [ -n "$GPU" ]; then
   ini=$(native "$(mktemp)")
   run_empty OPENMS_DISABLE_UPDATE_CHECK=ON "$tool" -write_ini "$ini" >/dev/null 2>&1 || true
-  grep -q '<ITEM name="gpu" ' "$ini" || die "the build has WITH_$(tr '[:lower:]' '[:upper:]' <<<"$GPU"), but the bundled ProSE has no parameter Search:gpu"
+  grep -q '<ITEM name="gpu" ' "$ini" || die "the build has WITH_$(tr '[:lower:]' '[:upper:]' <<<"$GPU"), but the bundled VerSE has no parameter Search:gpu"
   rm -f "$ini"
   manifest_add gpu "$GPU"
 fi
 
-echo "bundled ProSE $version (OpenMS $COMMIT, ONNX: $WITH_ONNX, GPU: ${GPU:-none}) into $OUT"
+echo "bundled VerSE $version (OpenMS $COMMIT, ONNX: $WITH_ONNX, GPU: ${GPU:-none}) into $OUT"
 [ "${#excluded[@]}" -gt 0 ] && echo "  left out (system): ${excluded[*]}"
 libs=$OUT/lib
 [ "$PLATFORM" = windows ] && libs=$OUT/bin

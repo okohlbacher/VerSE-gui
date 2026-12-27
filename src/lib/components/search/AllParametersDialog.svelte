@@ -1,6 +1,6 @@
 <script lang="ts">
-  // "All N parameters" (the web app's dialog): every ProSE parameter the app may set, from the pinned tool's
-  // list made at build time (`PROSE_PARAMETERS`, src/lib/settings/prose.ts), by section, with ProSE's own
+  // "All N parameters" (the web app's dialog): every VerSE parameter the app may set, from the pinned tool's
+  // list made at build time (`VERSE_PARAMETERS`, src/lib/settings/verse.ts), by section, with VerSE's own
   // descriptions. The parameters of the Rescoring card (rescore, PeptDeep's switch, models and instrument) have
   // their controls there and are not repeated here. Changes apply at once to the same settings as the page's
   // fields, so presets save them.
@@ -47,7 +47,7 @@
   /** Why a parameter cannot be used with the other settings, as on the page (the request leaves it out then). */
   const blockedReason = (name: string) =>
     name === 'chimeric:enabled' && searchPlan.chimericBlocked
-      ? 'ProSE looks for co-isolated precursors only without database chunks. Set database:chunk_size to 0 to use it.'
+      ? 'VerSE looks for co-isolated precursors only without database chunks. Set database:chunk_size to 0 to use it.'
       : (FDR_PARAMETERS as readonly string[]).includes(name) && searchPlan.fdrBlocked
         ? NO_FDR_HINT
         : null
@@ -61,7 +61,7 @@
     <Dialog.Header class="gap-1 border-b px-5 pt-5 pb-3">
       <Dialog.Title>All {entries.length} parameters</Dialog.Title>
       <Dialog.Description class="text-xs">
-        ProSE's parameters with their defaults and descriptions. Changes apply to this search right away. The common
+        VerSE's parameters with their defaults and descriptions. Changes apply to this search right away. The common
         ones are also on the page. The switches for Percolator and PeptDeep, and PeptDeep's instrument, are in the
         Rescoring card.
       </Dialog.Description>

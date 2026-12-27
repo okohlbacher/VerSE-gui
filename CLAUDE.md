@@ -1,6 +1,6 @@
-# ProSE desktop
+# VerSE desktop
 
-A Tauri 2 desktop app around OpenMS' ProSE search engine: the Rust shim in `src-tauri/`, the Svelte 5 front end in
+VerSE: VERy fast peptide Search Engine. A Tauri 2 desktop app around the program VerSE: the Rust shim in `src-tauri/`, the Svelte 5 front end in
 `src/`, OpenMS built and bundled by `native/scripts/` in CI (`.github/workflows/desktop.yml`). Building and packaging:
 `native/README.md`; developing and testing: `README.md`, "Develop".
 
@@ -15,9 +15,9 @@ cd src-tauri && cargo test && cargo clippy --all-targets && cargo fmt --check
 
 `check-paths.mjs` fails when a file names a folder of someone's machine or of an internal server (scripts' defaults,
 examples in documentation, fixtures recorded from a real run). The repository is public: write a placeholder
-(`<openms>/build`), an environment variable (`PROSE_TOOLS`) or a neutral folder (`/data/...`), and no host names.
+(`<openms>/build`), an environment variable (`VERSE_TOOLS`) or a neutral folder (`/data/...`), and no host names.
 
-The end-to-end specs that search need the real ProSE: `PROSE_BIN=/path/to/ProSE e2e/run.sh` (without it they skip;
+The end-to-end specs that search need the real VerSE: `VERSE_BIN=/path/to/VerSE e2e/run.sh` (without it they skip;
 README, "Develop"). OpenMS is not built locally; CI builds it (the packaging jobs take minutes with warm caches, an
 hour or more without).
 
@@ -38,8 +38,8 @@ asked to make a release, e.g. 0.2.0:
    makes the draft release with the six packages), waits for it, and publishes the draft as the latest release
    (`publish-release.yml`). With `publish: false` the release stays a draft for the user to look at; publish it later
    with "Publish release" (`publish-release.yml`, input `version`) or on GitHub.
-4. **Report** the release's URL (`https://github.com/timosachsenberg/prose-gui/releases/tag/desktop-native-v0.2.0`)
-   and its six packages: `ProSE_<version>_amd64.AppImage`, `_amd64.deb`, `_aarch64.AppImage`, `_arm64.deb`,
+4. **Report** the release's URL (`https://github.com/okohlbacher/VerSE-gui/releases/tag/desktop-native-v0.2.0`)
+   and its six packages: `VerSE_<version>_amd64.AppImage`, `_amd64.deb`, `_aarch64.AppImage`, `_arm64.deb`,
    `_aarch64.dmg`, `_x64-setup.exe`.
 
 Why the workflows: sessions can push only their own branch, not tags, and a tag pushed with a workflow's own token

@@ -28,7 +28,7 @@ export function proteomeLabel(fileName: string): string | null {
 }
 
 /** The organisms of proteomes found by name and downloaded (kept on this computer: the file names only the id). */
-const REMEMBERED = 'prose.proteomes'
+const REMEMBERED = 'verse.proteomes'
 function remembered(): Record<string, string> {
   try {
     return JSON.parse(localStorage.getItem(REMEMBERED) ?? '{}') as Record<string, string>

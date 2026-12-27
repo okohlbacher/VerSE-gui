@@ -1,16 +1,16 @@
-// Generates the settings form's table of ProSE's parameters from the pinned ProSE tool
+// Generates the settings form's table of VerSE's parameters from the pinned VerSE tool
 // (native/OPENMS_COMMIT), at build time, not at run time:
 //
-//   node scripts/prose-parameters.mjs [<ProSE binary>]      (default: $PROSE_BIN)
+//   node scripts/verse-parameters.mjs [<VerSE binary>]      (default: $VERSE_BIN)
 //
-// It runs `ProSE -write_ini` into a temporary folder and keeps the `Search:` parameters that the shim
+// It runs `VerSE -write_ini` into a temporary folder and keeps the `Search:` parameters that the shim
 // lets through (`PARAMETERS` of src-tauri/src/args.rs), in the shape of the web app's
-// `ParamEntry` (name without `Search:`, value = ProSE's default, type, description, allowed values,
+// `ParamEntry` (name without `Search:`, value = VerSE's default, type, description, allowed values,
 // limits). Writes:
 //
-// - src/lib/settings/prose-parameters.json: the entries, without the modification names;
+// - src/lib/settings/verse-parameters.json: the entries, without the modification names;
 // - src/lib/settings/modifications.json: the allowed values of `modifications:fixed` and
-//   `modifications:variable` (one list: ProSE gives both the same), e.g. "Oxidation (M)".
+//   `modifications:variable` (one list: VerSE gives both the same), e.g. "Oxidation (M)".
 //
 // The web app read the same from the WebAssembly module at run time (`getDefaults().getEntries()`).
 
@@ -21,17 +21,17 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const tool = process.argv[2] ?? process.env.PROSE_BIN
+const tool = process.argv[2] ?? process.env.VERSE_BIN
 if (!tool) {
-  console.error('usage: node scripts/prose-parameters.mjs <ProSE binary>   (or set PROSE_BIN)')
+  console.error('usage: node scripts/verse-parameters.mjs <VerSE binary>   (or set VERSE_BIN)')
   process.exit(2)
 }
 
-const dir = mkdtempSync(join(tmpdir(), 'prose-ini-'))
+const dir = mkdtempSync(join(tmpdir(), 'verse-ini-'))
 let ini
 try {
-  execFileSync(tool, ['-write_ini', join(dir, 'prose.ini')], { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] })
-  ini = readFileSync(join(dir, 'prose.ini'), 'utf8')
+  execFileSync(tool, ['-write_ini', join(dir, 'verse.ini')], { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] })
+  ini = readFileSync(join(dir, 'verse.ini'), 'utf8')
 } finally {
   rmSync(dir, { recursive: true, force: true })
 }
@@ -42,7 +42,7 @@ const list = /pub const PARAMETERS: &\[\(&str, Kind\)\] = &\[([\s\S]*?)\];/.exec
 if (!list) throw new Error('PARAMETERS not found in src-tauri/src/args.rs')
 const allowed = new Set([...list.matchAll(/\("([^"]+)",\s*\w+\)/g)].map((m) => m[1]))
 
-// (numeric references: ProSE writes characters beyond ASCII as e.g. &#8212; since OpenMS #11046)
+// (numeric references: VerSE writes characters beyond ASCII as e.g. &#8212; since OpenMS #11046)
 const unescape = (s) =>
   s.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_, n) => String.fromCodePoint(Number(/^x/i.test(n) ? `0${n}` : n))).replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
 const attr = (tag, name) => {
@@ -77,7 +77,7 @@ for (const m of ini.matchAll(token)) {
   }
   const tag = m[2] ?? m[3]
   const name = attr(tag, 'name')
-  // ProSE:1:Search:<...>:<name> (not the tool's own options, e.g. threads: the form has its own field)
+  // VerSE:1:Search:<...>:<name> (not the tool's own options, e.g. threads: the form has its own field)
   const inner = path.slice(2)
   if (inner[0] !== 'Search') continue
   const key = [...inner.slice(1), name].join(':')
@@ -113,9 +113,9 @@ for (const m of ini.matchAll(token)) {
 }
 
 const missing = [...allowed].filter((n) => !entries.some((e) => e.name === n))
-if (missing.length > 0) throw new Error(`not in ProSE's parameters: ${missing.join(', ')}`)
+if (missing.length > 0) throw new Error(`not in VerSE's parameters: ${missing.join(', ')}`)
 if (!modifications || modifications.length === 0) throw new Error('no modification names')
 
-writeFileSync(join(root, 'src/lib/settings/prose-parameters.json'), JSON.stringify(entries, null, 1) + '\n')
+writeFileSync(join(root, 'src/lib/settings/verse-parameters.json'), JSON.stringify(entries, null, 1) + '\n')
 writeFileSync(join(root, 'src/lib/settings/modifications.json'), JSON.stringify(modifications) + '\n')
 console.log(`${entries.length} parameters, ${modifications.length} modification names`)

@@ -144,7 +144,7 @@ mod tests {
             .map(|a| a.to_string_lossy().into_owned())
             .collect();
         assert_eq!(args[..4], ["--proto", PROTO, "--proto-redir", PROTO]);
-        let dir = std::env::temp_dir().join(format!("prose-net-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("verse-net-{}", std::process::id()));
         assert!(fetch("ftp://x/y", &dir.join("y.partial"), 0, |_| {})
             .unwrap_err()
             .contains("HTTPS"));
@@ -154,7 +154,7 @@ mod tests {
     #[test]
     #[ignore]
     fn live_uniprot_over_https() {
-        let dir = std::env::temp_dir().join(format!("prose-net-live-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("verse-net-live-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let partial = dir.join("p.fasta.partial");
         let url = "https://rest.uniprot.org/uniprotkb/stream?compressed=false&format=fasta&query=accession%3AP02768";

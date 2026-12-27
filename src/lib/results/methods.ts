@@ -1,7 +1,7 @@
 // The methods section of a search, for a publication: what was searched, how, and how the results were filtered, in
 // the past tense and with numbered references, to copy into a manuscript (Overview › Methods section, Export ›
-// Methods section). The settings are those ProSE recorded in its provenance view (what it actually used), else
-// those the search was started with on ProSE's defaults. It states only what ProSE applied: a Percolator run or a
+// Methods section). The settings are those VerSE recorded in its provenance view (what it actually used), else
+// those the search was started with on VerSE's defaults. It states only what VerSE applied: a Percolator run or a
 // PSM FDR that a file skipped, a protein FDR that was off and the missing peptide-level FDR are said as such. No
 // local paths. What the app cannot know (the database release, the acquisition) is left to the author: `notes`.
 
@@ -9,18 +9,20 @@ import { percentNumber } from '$lib/format/fdr'
 import { baseName } from './model'
 import { psmFdrSkipped } from './overview'
 import { qpxParameters } from './summary'
-import type { ProSEMultiSummary } from './types'
+import type { VerSEMultiSummary } from './types'
 import type { AcceptedCheck } from '../search/checks'
 import { ORGANISMS } from '../settings/organisms'
 
 export type MethodsInput = {
-  summary: ProSEMultiSummary
+  summary: VerSEMultiSummary
   settings: { database: string; contaminants: boolean; fixedMods: string[]; parameters: Record<string, unknown>; rescore: boolean; peptdeep: boolean }
-  /** ProSE's parameter defaults (the parameter table of the app's ProSE), for what the provenance does not record. */
+  /** VerSE's parameter defaults (the parameter table of the app's VerSE), for what the provenance does not record. */
   defaults: Record<string, unknown>
-  /** ProSE's parameters as its provenance view records them (`SearchResult.provenance`). */
+  /** VerSE's parameters as its provenance view records them (`SearchResult.provenance`). */
   provenance?: Record<string, string>
-  /** The version of ProSE that searched; '' if unknown. */
+  /** The search engine that searched (`SearchResult.toolName`: VerSE, or ProSE for an older result); absent: VerSE. */
+  tool?: string
+  /** Its version; '' if unknown. */
   version: string
   /** The app's version. */
   appVersion: string
@@ -52,10 +54,10 @@ const REFERENCES = {
 } as const
 
 /**
- * The red flags the text names when the search confirmed them (ProSE reports the same about the files): a flag the
+ * The red flags the text names when the search confirmed them (VerSE reports the same about the files): a flag the
  * search did not confirm was a false alarm and is left out.
  */
-const CONFIRMED: Record<string, { held: (s: ProSEMultiSummary) => boolean; text: string }> = {
+const CONFIRMED: Record<string, { held: (s: VerSEMultiSummary) => boolean; text: string }> = {
   'profile-ms2': {
     held: (s) => s.files.some((f) => (f.profileSpectra ?? 0) > 0),
     text: 'Some MS2 spectra were recorded in profile mode and were searched as they were, without centroiding.',
@@ -72,7 +74,7 @@ const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eig
 const leading = (n: number, noun: string) => (n <= 10 ? `${WORDS[n]} ${noun}` : `A total of ${count(n)} ${noun}`)
 /** "the run", "both runs", "all 5 runs", "2 of 5 runs": `n` of the `files` runs. */
 /**
- * ProSE's warnings about a run's rescoring (ProSEPooling.cpp, ProSERescoring.cpp): the run was scored with a model of
+ * VerSE's warnings about a run's rescoring (VerSEPooling.cpp, VerSERescoring.cpp): the run was scored with a model of
  * the other runs; with one model of all runs; its PSM FDR was computed over all runs (FDR:PSM_scope auto: many small
  * runs); the check of the learned model rejected it, or only the models of some folds.
  */
@@ -123,8 +125,8 @@ function databaseOf(file: string): { text: string; placeholder: boolean } {
 }
 
 export function methodsSection(input: MethodsInput): MethodsSection {
-  const { summary: s, settings, version, accepted = [] } = input
-  // the settings: what ProSE recorded, else what the search was started with, else ProSE's defaults
+  const { summary: s, settings, tool: engine = 'VerSE', version, accepted = [] } = input
+  // the settings: what VerSE recorded, else what the search was started with, else VerSE's defaults
   const recorded = input.provenance ? qpxParameters(new Map(Object.entries(input.provenance))) : {}
   const prov = (key: string) => input.provenance?.[key]
   // (an empty list is recorded as '', which qpxParameters skips: none, not the default)
@@ -149,8 +151,8 @@ export function methodsSection(input: MethodsInput): MethodsSection {
   const db = databaseOf(baseName(settings.database))
   if (db.placeholder) notes.push('Fill in the UniProt release of the proteome (the bracketed part); UniProt shows it in the proteome’s download.')
   else notes.push(`Name the source and version of ${baseName(settings.database)} (e.g. the UniProt release or the genome annotation it was made from).`)
-  const tool = version ? `ProSE (OpenMS ${version}) ${cite('openms')}` : `ProSE (OpenMS [version]) ${cite('openms')}`
-  if (!version) notes.push('The version of ProSE that searched is not recorded: fill it in.')
+  const tool = `${engine} (OpenMS ${version || '[version]'}) ${cite('openms')}`
+  if (!version) notes.push(`The version of ${engine} that searched is not recorded: fill it in.`)
   search.push(`${runs} ${files === 1 ? 'was' : 'were'} searched with ${tool} against ${db.text}.`)
   const targets = s.search.targetProteins
   if (settings.contaminants) {
@@ -168,8 +170,8 @@ export function methodsSection(input: MethodsInput): MethodsSection {
     const keepTermini = String(p['decoy_method'] ?? 'reverse') === 'keep_termini' && specificity === 'full'
     search.push(
       keepTermini
-        ? `Decoy sequences were generated by ProSE: within each enzymatic peptide, the terminal residues, the residues at which the enzyme cleaves and every P were kept in place and the other residues reversed, so that each target peptide had a decoy of the same length, mass and cleavage sites ${cite('targetDecoy')}.`
-        : `Decoy sequences were generated by ProSE by reversing each enzymatic peptide except its C-terminal residue ${cite('targetDecoy')}.`,
+        ? `Decoy sequences were generated by ${engine}: within each enzymatic peptide, the terminal residues, the residues at which the enzyme cleaves and every P were kept in place and the other residues reversed, so that each target peptide had a decoy of the same length, mass and cleavage sites ${cite('targetDecoy')}.`
+        : `Decoy sequences were generated by ${engine} by reversing each enzymatic peptide except its C-terminal residue ${cite('targetDecoy')}.`,
     )
   } else if (decoyMode === 'external') {
     search.push(`The decoy sequences contained in the database${s.decoyString ? ` (marked ${s.decoyString})` : ''} were used ${cite('targetDecoy')}.`)
@@ -225,11 +227,11 @@ export function methodsSection(input: MethodsInput): MethodsSection {
   else if (variable.length > 0) search.push(`No fixed modifications were set; ${variableText}.`)
   else search.push('No modifications were searched.')
   if (flag(prov('calibration') ?? p['calibration:enabled'])) {
-    // (ProSE narrows the fragment tolerance to the errors it measures, the precursor window only where
+    // (VerSE narrows the fragment tolerance to the errors it measures, the precursor window only where
     // calibration:precursor_sigma_factor is set, and never beyond the tolerances set; with too few confident matches
     // it keeps them. The m/z values are corrected only with calibration:recalibrate.)
     const recalibrate = String(p['calibration:recalibrate'] ?? 'none')
-    // ProSE fits the curve only with a ppm fragment tolerance and the peaks as measured (fragment:query_spectrum 'raw',
+    // VerSE fits the curve only with a ppm fragment tolerance and the peaks as measured (fragment:query_spectrum 'raw',
     // which 'auto' is up to 100 ppm), otherwise a line
     const ppm = String(p['fragment:mass_tolerance_unit'] ?? 'Da') === 'ppm'
     const query = String(p['fragment:query_spectrum'] ?? 'auto')
@@ -264,12 +266,12 @@ export function methodsSection(input: MethodsInput): MethodsSection {
     const auto = numberOf(p['peptdeep:nce'], -1) < 0
     const model = [instrument ? `MS2 model for ${instrument} instruments` : '', nces.length > 0 ? `NCE ${nces.join(', ')}${auto ? ', chosen from the spectra' : ''}` : ''].filter(Boolean)
     filtering.push(
-      `PSMs were rescored with Percolator ${cite('percolator')} as implemented in OpenMS, on ProSE's PSM features` +
+      `PSMs were rescored with Percolator ${cite('percolator')} as implemented in OpenMS, on ${engine}'s PSM features` +
         (peptdeep ? ` and the fragment-intensity and retention-time predictions of AlphaPeptDeep ${cite('peptdeep')}${model.length > 0 ? ` (${model.join(', ')})` : ''}` : '') +
         (rescored.length < files ? `, for ${ofRuns(rescored.length, files)}` : '') +
         '.',
     )
-    // what ProSE did for the runs that Percolator could not rescore on their own (its warnings): a model of the other
+    // what VerSE did for the runs that Percolator could not rescore on their own (its warnings): a model of the other
     // runs, or one model of all runs; and whether the model that scored the PSMs is the best single feature
     const warned = (pattern: RegExp) => rescored.filter((f) => pattern.test(f.percolator?.warning ?? ''))
     const transferred = warned(TRANSFERRED_MODEL)
@@ -292,19 +294,19 @@ export function methodsSection(input: MethodsInput): MethodsSection {
     }
   }
   const notRescored = s.files.filter((f) => f.percolator && !f.percolator.applied)
-  if (notRescored.length > 0) filtering.push(`Percolator was not applied to ${ofRuns(notRescored.length, files)}, whose PSMs kept ProSE's score.`)
+  if (notRescored.length > 0) filtering.push(`Percolator was not applied to ${ofRuns(notRescored.length, files)}, whose PSMs kept ${engine}'s score.`)
   const fdrSkipped = s.psmFdr === 0 ? [] : psmFdrSkipped(s)
   if (s.psmFdr === 0 || s.search.decoyProteins === 0) {
     filtering.push('No false discovery rate was estimated: the PSMs are not FDR-controlled.')
   } else if (fdrSkipped.length === files) {
-    filtering.push('ProSE reported the PSM-level FDR filter as not applied (no decoy PSMs), so the PSMs are not FDR-controlled.')
+    filtering.push(`${engine} reported the PSM-level FDR filter as not applied (no decoy PSMs), so the PSMs are not FDR-controlled.`)
   } else {
     const groups = rescored.length === 0 && String(p['FDR:PSM_groups'] ?? '') === 'scored_charges' ? ', separately for PSMs scored with different numbers of fragment charges' : ''
     const source = rescored.length > 0 ? 'Percolator q-values' : `q-values from target-decoy competition ${cite('targetDecoy')}${groups}`
     const pooled = rescored.some((f) => POOLED_PSM_FDR.test(f.percolator?.warning ?? '')) || (rescored.length > 0 && String(p['FDR:PSM_scope'] ?? '') === 'pooled')
     const perRun = pooled ? ', estimated over the PSMs of all runs together' : s.proteinFdrApplied ? '' : ', estimated for each run separately'
     filtering.push(`PSMs were filtered at ${percent(s.psmFdr)} PSM-level FDR (${source}${perRun}).`)
-    if (fdrSkipped.length > 0) filtering.push(`For ${ofRuns(fdrSkipped.length, files)}, ProSE reported the PSM FDR as not applied (no decoy PSMs), so their PSMs are not FDR-controlled.`)
+    if (fdrSkipped.length > 0) filtering.push(`For ${ofRuns(fdrSkipped.length, files)}, ${engine} reported the PSM FDR as not applied (no decoy PSMs), so their PSMs are not FDR-controlled.`)
     filtering.push('No peptide-level FDR was applied; peptide counts are therefore not FDR-controlled at the peptide level.')
   }
   if (s.proteinFdrApplied) {
@@ -317,11 +319,11 @@ export function methodsSection(input: MethodsInput): MethodsSection {
   }
   for (const id of new Set(accepted.map((a) => a.id))) if (CONFIRMED[id]?.held(s)) filtering.push(CONFIRMED[id].text)
   // (also a search run outside the app and opened as a QPX folder: so not "run with")
-  filtering.push(`The results were inspected with the ProSE desktop app ${input.appVersion} (github.com/timosachsenberg/prose-gui).`)
+  filtering.push(`The results were inspected with the VerSE desktop app ${input.appVersion} (github.com/okohlbacher/VerSE-gui).`)
 
   notes.push(
     'The liquid chromatography, the acquisition and the sample preparation are not known to the app: describe them in their own paragraphs.',
-    'Settings that ProSE does not record in its results (decoy method, isotope errors, variable modifications per peptide, fragment charges) are given as the search was started with them, on the defaults of the app’s ProSE.',
+    `Settings that ${engine} does not record in its results (decoy method, isotope errors, variable modifications per peptide, fragment charges) are given as the search was started with them, on the defaults of the app’s VerSE.`,
   )
   return { paragraphs: [search.join(' '), filtering.join(' ')], references: order.map((k) => REFERENCES[k]), notes }
 }

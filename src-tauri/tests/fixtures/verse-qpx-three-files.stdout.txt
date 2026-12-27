@@ -1,4 +1,4 @@
-[ProSE] [1/3] Searching /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML
+[VerSE] [1/3] Searching /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -42,12 +42,12 @@ Collapsed 120013 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
-[ProSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
 Merge took: 0.00 s (wall), 0.04 s (CPU), 0.00 s (system), 0.04 s (user)
 Memory usage (Aho-Corasick): 26 MB (working set delta), 28 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -82,8 +82,8 @@ Protein statistics
   matched decoy proteins : 1258 (25 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 10003 + 10127 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.104248 s; 23750 hits annotated in 0.014374 s; peak lists 5053695 peaks of 49514 spectra, 26.3645 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 10003 + 10127 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.104248 s; 23750 hits annotated in 0.014374 s; peak lists 5053695 peaks of 49514 spectra, 26.3645 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 23750 PSMs in-process with 31 features.
 Features:
@@ -139,14 +139,14 @@ Learned normalized SVM weights for the 3 cross-validation splits:
  0.2647	 0.2799	 0.3591	ion_prior_explained
  2.8669	 2.6101	 2.9431	m0
 Found 20961 test set PSMs with q<0.01.
-[ProSE] Closed search mode - per-file modification analysis skipped
-[ProSE] [2/3] Searching /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML
-[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
-[ProSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
+[VerSE] Closed search mode - per-file modification analysis skipped
+[VerSE] [2/3] Searching /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
 Merge took: 0.00 s (wall), 0.04 s (CPU), 0.00 s (system), 0.04 s (user)
 Memory usage (Aho-Corasick): 12 MB (working set delta), 13 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -181,8 +181,8 @@ Protein statistics
   matched decoy proteins : 1220 (24 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 10273 + 10543 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.100216 s; 24361 hits annotated in 0.014926 s; peak lists 5120997 peaks of 49633 spectra, 26.6908 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 10273 + 10543 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.100216 s; 24361 hits annotated in 0.014926 s; peak lists 5120997 peaks of 49633 spectra, 26.6908 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 24361 PSMs in-process with 31 features.
 Features:
@@ -238,14 +238,14 @@ Learned normalized SVM weights for the 3 cross-validation splits:
  0.0818	 0.1143	 0.1817	ion_prior_explained
  2.8697	 2.4500	 2.4846	m0
 Found 21730 test set PSMs with q<0.01.
-[ProSE] Closed search mode - per-file modification analysis skipped
-[ProSE] [3/3] Searching /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML
-[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
-[ProSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
+[VerSE] Closed search mode - per-file modification analysis skipped
+[VerSE] [3/3] Searching /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
 Merge took: 0.00 s (wall), 0.03 s (CPU), 0.00 s (system), 0.03 s (user)
 Memory usage (Aho-Corasick): 2 MB (working set delta), 0 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -280,8 +280,8 @@ Protein statistics
   matched decoy proteins : 1313 (26 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 9234 + 9466 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.087203 s; 22607 hits annotated in 0.013463 s; peak lists 5162238 peaks of 49334 spectra, 26.8738 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 9234 + 9466 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.087203 s; 22607 hits annotated in 0.013463 s; peak lists 5162238 peaks of 49334 spectra, 26.8738 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 22607 PSMs in-process with 31 features.
 Features:
@@ -337,7 +337,7 @@ Learned normalized SVM weights for the 3 cross-validation splits:
  0.2642	 0.0527	-0.0314	ion_prior_explained
  2.7646	 2.5552	 2.8171	m0
 Found 19616 test set PSMs with q<0.01.
-[ProSE] Closed search mode - per-file modification analysis skipped
+[VerSE] Closed search mode - per-file modification analysis skipped
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
     16.06 %                   42.07 %                   68.23 %                   96.87 %                 -- done [took 3.82 s (CPU), 3.82 s (Wall)] -- 
@@ -350,7 +350,7 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.03 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 01:01 m (CPU), 6.95 s (Wall) @ 195.6 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML with PeptDeep rescoring on a copy of its PSMs
 
 
 
@@ -966,11 +966,11 @@ Progress of 'Selecting collision energy...':
   14.29 %                 28.57 %                 42.86 %                 57.14 %                 71.43 %                 85.71 %                 100.00 %               -- done [took 01:48 m (CPU), 6.77 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
   50.00 %                 100.00 %               -- done [took 02:39 m (CPU), 9.98 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:09': NCE 21 selected from a grid centred on 27 (median cosine 0.966192)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:09': retention-time calibration (b_spline) on 10482 PSMs, median residual 84.9134 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:09': NCE 21 selected from a grid centred on 27 (median cosine 0.966192)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:09': retention-time calibration (b_spline) on 10482 PSMs, median residual 84.9134 s
 [PeptDeepRescoring] Predicted features added: 21174 / 21174 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=21
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML: PeptDeep predictions of 20095 peptide(s) at NCE 21 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML: 21174 spectra of its PSMs, 13345689 of 23838945 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML: PeptDeep predictions of 20095 peptide(s) at NCE 21 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/1__JD_06232014_sample1_A.mzML: 21174 spectra of its PSMs, 13345689 of 23838945 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
     0.10 %                   23.11 %                   47.78 %                   72.74 %                 -- done [took 3.99 s (CPU), 3.99 s (Wall)] -- 
@@ -983,16 +983,16 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
     100.00 %                 -- done [took 0.03 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 01:01 m (CPU), 7.02 s (Wall) @ 194.5 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML with PeptDeep rescoring on a copy of its PSMs
 Progress of 'Selecting collision energy...':
   14.29 %                 28.57 %                 42.86 %                 57.14 %                 71.43 %                 85.71 %                 100.00 %               -- done [took 01:52 m (CPU), 7.03 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
   50.00 %                 100.00 %               -- done [took 02:54 m (CPU), 10.91 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:12': NCE 21 selected from a grid centred on 27 (median cosine 0.967821)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:12': retention-time calibration (b_spline) on 10869 PSMs, median residual 91.8073 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:12': NCE 21 selected from a grid centred on 27 (median cosine 0.967821)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:12': retention-time calibration (b_spline) on 10869 PSMs, median residual 91.8073 s
 [PeptDeepRescoring] Predicted features added: 21955 / 21955 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=21
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML: PeptDeep predictions of 20897 peptide(s) at NCE 21 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML: 21955 spectra of its PSMs, 14161783 of 25352697 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML: PeptDeep predictions of 20897 peptide(s) at NCE 21 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/2__JD_06232014_sample1_B.mzML: 21955 spectra of its PSMs, 14161783 of 25352697 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
     11.57 %                   35.12 %                   59.28 %                   84.99 %                 -- done [took 4.09 s (CPU), 4.10 s (Wall)] -- 
@@ -1005,16 +1005,16 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.02 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 01:00 m (CPU), 6.98 s (Wall) @ 202.5 MiB/s] -- 
--qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML with PeptDeep rescoring on a copy of its PSMs
+-qpx_extended: selecting the NCE of /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML with PeptDeep rescoring on a copy of its PSMs
 Progress of 'Selecting collision energy...':
   14.29 %                 42.86 %                 57.14 %                 71.43 %                 85.71 %                 100.00 %               -- done [took 01:49 m (CPU), 6.82 s (Wall)] -- 
 Progress of 'Predicting fragment intensities and retention times...':
   50.00 %                 100.00 %               -- done [took 02:30 m (CPU), 9.42 s (Wall)] -- 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:19': NCE 21 selected from a grid centred on 27 (median cosine 0.96401)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:47:19': retention-time calibration (b_spline) on 9808 PSMs, median residual 103.915 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:19': NCE 21 selected from a grid centred on 27 (median cosine 0.96401)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:47:19': retention-time calibration (b_spline) on 9808 PSMs, median residual 103.915 s
 [PeptDeepRescoring] Predicted features added: 19813 / 19813 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=21
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML: PeptDeep predictions of 18787 peptide(s) at NCE 21 (selected)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML: 19813 spectra of its PSMs, 12324924 of 22461653 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML: PeptDeep predictions of 18787 peptide(s) at NCE 21 (selected)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/3__JD_06232014_sample1_C.mzML: 19813 spectra of its PSMs, 12324924 of 22461653 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Found score type q-value to be of type 5
 Found score type MS:1001493 to be of type 3
 Building graph on 70718 spectra and 6930 proteins.
@@ -1024,25 +1024,25 @@ Progress of 'Annotating indistinguishable proteins...':
 -- done [took 0.29 s (CPU), 0.02 s (Wall)] -- 
 <Found score type MS:1001493 to be of type 3> occurred 2 times
 Found 6377 connected components.
-[ProSE] Protein inference on 70718 PSMs (7776 of them up to FDR:protein_inference_PSM, not reported), protein score PEP: 4418 target and 2512 decoy proteins.
-[ProSE] Protein inference + picked-protein FDR: 3553 proteins at 1% FDR.
+[VerSE] Protein inference on 70718 PSMs (7776 of them up to FDR:protein_inference_PSM, not reported), protein score PEP: 4418 target and 2512 decoy proteins.
+[VerSE] Protein inference + picked-protein FDR: 3553 proteins at 1% FDR.
 Omitted writing of 7776 peptide identifications due to empty hits.
 
-[ProSE] ===================== Search Report =====================
-[ProSE] Database     : /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/database.fasta  (6744 target + 6744 decoy proteins, decoys: generated)
-[ProSE] Config       : Trypsin/P, 2 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5 | mode: closed
-[ProSE] Fragment idx : 2032895 peptides / 48749218 fragments (build 0.6 s)
-[ProSE] -------------------------------------------------------------
-[ProSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
-[ProSE] ...32014_sample1_A.mzML    49514    21174   42.8%    18030    3405     209
-[ProSE] ...32014_sample1_B.mzML    49633    21955   44.2%    18855    3510     217
-[ProSE] ...32014_sample1_C.mzML    49334    19813   40.2%    16883    3248     196
-[ProSE] TOTAL                     148481    62942   42.4%        -       -     622
-[ProSE] Total time   : 143.5 s
-[ProSE] Percolator   : rescored 3 / 3 file(s)
-[ProSE] ------------------------- Outputs ----------------------------
-[ProSE]   merged idXML    -> /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/merged.idXML
-[ProSE]   QPX parquet     -> /home/user/.local/share/org.openms.prose.desktop/searches/1792835225426-16.partial/qpx
-[ProSE] ==============================================================
+[VerSE] ===================== Search Report =====================
+[VerSE] Database     : /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/database.fasta  (6744 target + 6744 decoy proteins, decoys: generated)
+[VerSE] Config       : Trypsin/P, 2 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5 | mode: closed
+[VerSE] Fragment idx : 2032895 peptides / 48749218 fragments (build 0.6 s)
+[VerSE] -------------------------------------------------------------
+[VerSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[VerSE] ...32014_sample1_A.mzML    49514    21174   42.8%    18030    3405     209
+[VerSE] ...32014_sample1_B.mzML    49633    21955   44.2%    18855    3510     217
+[VerSE] ...32014_sample1_C.mzML    49334    19813   40.2%    16883    3248     196
+[VerSE] TOTAL                     148481    62942   42.4%        -       -     622
+[VerSE] Total time   : 143.5 s
+[VerSE] Percolator   : rescored 3 / 3 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   merged idXML    -> /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/merged.idXML
+[VerSE]   QPX parquet     -> /home/user/.local/share/org.openms.verse.desktop/searches/1792835225426-16.partial/qpx
+[VerSE] ==============================================================
 
-ProSE took 02:23 m (wall), 24:55 m (CPU), 7.97 s (system), 24:47 m (user); Peak Memory Usage: 2897 MB.
+VerSE took 02:23 m (wall), 24:55 m (CPU), 7.97 s (system), 24:47 m (user); Peak Memory Usage: 2897 MB.

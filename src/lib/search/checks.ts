@@ -3,7 +3,7 @@
 // comes from and, where there is one, what fixes it. The plan line, the badges of the design table and the
 // diagnosis of a result read them from here, so that one problem is worded once.
 //
-// Levels: `block` stops Start (a file ProSE cannot read, no database, a setting ProSE refuses); a red flag is
+// Levels: `block` stops Start (a file VerSE cannot read, no database, a setting VerSE refuses); a red flag is
 // a block the user may override ("Search anyway": profile MS2 spectra, no MS2 spectra, DIA), remembered per file
 // and version of it (size and modification time) on this computer and recorded with the search; `warn` and `info`
 // never stop it and are recorded with the search too. A preset can mark checks as expected (`Preset.expected`): an
@@ -100,7 +100,7 @@ export function startChecks(s: StartState): Check[] {
   if (s.outside) block('range-outside', 'settings', s.outside)
   if (s.psmFdrMissing) block('psm-fdr', 'settings', 'Set a PSM FDR above 0 %.')
   if (s.unknownMods) block('unknown-modification', 'settings', s.unknownMods)
-  if (s.toolError) block('tool', 'tool', `ProSE cannot be run: ${s.toolError}`)
+  if (s.toolError) block('tool', 'tool', `VerSE cannot be run: ${s.toolError}`)
   return out
 }
 
@@ -150,7 +150,7 @@ export const warnedOf = (checks: Check[]): AcceptedCheck[] => checks.filter((c) 
 export type AcceptedStorage = Pick<Storage, 'getItem' | 'setItem'>
 
 /** Where the accepted red flags are kept: per file and check, on this computer, so that the user is asked once. */
-export const ACCEPTED_KEY = 'prose.accepted-checks'
+export const ACCEPTED_KEY = 'verse.accepted-checks'
 
 function appStorage(): AcceptedStorage | null {
   try {
@@ -212,7 +212,7 @@ export const ION_TRAP_MODELS = /^(LCQ\b.*|LXQ|LTQ|LTQ XL|LTQ Velos|Velos Pro|ama
 export const ION_TRAP_FRAGMENT_DA = 0.5
 
 /**
- * The advice for files measured in an ion trap with a ppm fragment tolerance (guidance G3): ProSE then matches
+ * The advice for files measured in an ion trap with a ppm fragment tolerance (guidance G3): VerSE then matches
  * almost no fragments. `instrument` is the header's model name, `ms2Analyzer` the inspector's (e.g. 'ion trap').
  */
 export function ionTrapPpm(
@@ -231,7 +231,7 @@ export function ionTrapPpm(
     files: trap.map((f) => f.path),
     message:
       `${which} ${trap.length === 1 && files.length === 1 ? 'was' : 'were'} measured with ion-trap MS2 (low-resolution fragments), but the fragment ` +
-      `tolerance is in ppm: ProSE would match few fragments. Ion-trap fragments need about ${ION_TRAP_FRAGMENT_DA} Da.`,
+      `tolerance is in ppm: VerSE would match few fragments. Ion-trap fragments need about ${ION_TRAP_FRAGMENT_DA} Da.`,
     action: { label: `Use ${ION_TRAP_FRAGMENT_DA} Da`, run: setDa },
   }
 }

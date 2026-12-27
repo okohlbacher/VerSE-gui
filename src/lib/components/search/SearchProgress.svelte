@@ -1,6 +1,6 @@
 <script lang="ts">
   // The progress of the running search: its step (with the file), a bar that is indeterminate while the
-  // fraction does not move, the percentage, the elapsed time, where it runs (GPU or CPU, once ProSE has said it) and the
+  // fraction does not move, the percentage, the elapsed time, where it runs (GPU or CPU, once VerSE has said it) and the
   // threads. `compact`: for the top bar.
   import { Progress } from '$lib/components/ui/progress'
   import { searchProgress as p } from '$lib/search/session.svelte'

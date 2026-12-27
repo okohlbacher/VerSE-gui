@@ -1,6 +1,6 @@
 <script lang="ts">
   // The Overview tab: what was searched and how (the settings that matter for reading the numbers, and
-  // the engine: the ProSE tool's version), a table of the searched files with what the search reports
+  // the engine: the VerSE tool's version), a table of the searched files with what the search reports
   // of each, the methods section for a publication, and, for an open search, the mass shifts the PSMs carry. The
   // key figures open it (they are of the search as a whole; the tabs carry the counts on every other tab).
   import FaqLink from '$lib/components/help/FaqLink.svelte'
@@ -49,14 +49,15 @@
     return settings.peptdeep && applied > 0 ? `${percolator} with PeptDeep predictions` : percolator
   })
 
-  // the tool that searched: ProSE's version as the result's provenance records it, else that of the stored search or
+  // the tool that searched: VerSE's version as the result's provenance records it, else that of the stored search or
   // of this session's tool ('unknown': History did not know it)
   const version = $derived(searchVersion(result))
   const engine = $derived.by(() => {
+    const tool = result.outcome.toolName ?? 'VerSE'
     const short = /^\d+\.\d+/.exec(version)?.[0] ?? version
     return {
-      value: short ? `ProSE ${short}` : 'ProSE',
-      title: `ProSE${version ? ` ${version}` : ''}${toolState.info && !result.stored ? ` (${toolState.info.path})` : ''}`,
+      value: short ? `${tool} ${short}` : tool,
+      title: `${tool}${version ? ` ${version}` : ''}${toolState.info && !result.stored ? ` (${toolState.info.path})` : ''}`,
     }
   })
 
@@ -71,7 +72,7 @@
     { name: 'Engine', ...engine },
   ])
 
-  // the mass accuracy that ProSE measured per file, and the tolerances it recommends from it (advisory)
+  // the mass accuracy that VerSE measured per file, and the tolerances it recommends from it (advisory)
   const accuracy = $derived(summary.files.filter((f) => f.precursorError || f.fragmentError))
   // what the errors say about the windows (guidance G3), with re-runs that cannot make them worse
   const findings = $derived(
@@ -204,7 +205,7 @@
     <section aria-labelledby="overview-accuracy" data-testid="mass-accuracy">
       <h2 id="overview-accuracy" class="mb-1 text-[13px] font-semibold">Mass accuracy<span class="text-xs font-normal text-muted-foreground"><FaqLink faq="faq-mass-errors" label="Help ›" /></span></h2>
       <p class="mb-2 text-xs text-muted-foreground">
-        Measured by ProSE on the PSMs that passed the FDR (median ± MAD, ppm). The recommended tolerances are advisory: they rest on
+        Measured by VerSE on the PSMs that passed the FDR (median ± MAD, ppm). The recommended tolerances are advisory: they rest on
         passing PSMs only.
       </p>
       <div class="mb-2"><GuidanceNotices {result} items={findings} testid="tolerance-findings" /></div>
@@ -246,7 +247,7 @@
       <CommandLine id={result.id} />
     </div>
     <p class="mb-2 max-w-[60rem] text-xs text-muted-foreground">
-      For the methods of a publication: the search as ProSE ran it, with references. Copy pastes the paragraphs and the
+      For the methods of a publication: the search as VerSE ran it, with references. Copy pastes the paragraphs and the
       references as plain text; Export › Methods section saves them.
     </p>
     <div class="max-w-[60rem] rounded-lg border bg-background px-3 py-2 text-xs leading-relaxed select-text" data-testid="methods-text">

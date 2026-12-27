@@ -22,12 +22,12 @@ fn searches_dir(app: &AppHandle) -> Result<PathBuf, String> {
     Ok(Locations::load(&data_dir(app)?).current)
 }
 
-/// The file that the end-to-end specs choose in place of the system's dialogs (`PROSE_TEST_DIALOG_PATH`):
+/// The file that the end-to-end specs choose in place of the system's dialogs (`VERSE_TEST_DIALOG_PATH`):
 /// WebDriver cannot reach a dialog of the system. Debug builds only; a release build has no such way
 /// (this is `None` there), and the page never names a path in either.
 #[cfg(debug_assertions)]
 fn test_dialog_path() -> Option<PathBuf> {
-    std::env::var_os("PROSE_TEST_DIALOG_PATH")
+    std::env::var_os("VERSE_TEST_DIALOG_PATH")
         .filter(|p| !p.is_empty())
         .map(PathBuf::from)
 }
@@ -38,10 +38,10 @@ fn test_dialog_path() -> Option<PathBuf> {
 }
 
 /// The folder that the end-to-end specs choose in place of the system's folder dialog of the searches folder
-/// (`PROSE_TEST_FOLDER_DIALOG_PATH`). Debug builds only, as [`test_dialog_path`].
+/// (`VERSE_TEST_FOLDER_DIALOG_PATH`). Debug builds only, as [`test_dialog_path`].
 #[cfg(debug_assertions)]
 fn test_folder_dialog_path() -> Option<PathBuf> {
-    std::env::var_os("PROSE_TEST_FOLDER_DIALOG_PATH")
+    std::env::var_os("VERSE_TEST_FOLDER_DIALOG_PATH")
         .filter(|p| !p.is_empty())
         .map(PathBuf::from)
 }

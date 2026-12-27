@@ -1,6 +1,6 @@
 // The search of this session: its progress while it runs, its error, and the result it opened. Kept
 // outside the views, so that a search goes on (with its progress in the footer, or in the top bar on
-// other views) while the user looks elsewhere. The search runs in the ProSE tool through the shim
+// other views) while the user looks elsewhere. The search runs in the VerSE tool through the shim
 // (desktop.ts); when it is done, its folder is read into the web app's result types (results/read.ts).
 
 import type { DesignResolution } from '../design/model'
@@ -22,7 +22,7 @@ import type { AcceptedCheck } from './checks'
 
 /** What a search gave: the reader's result and how long the search took. */
 export type SearchOutcome = SearchResult & {
-  /** The time from the start of ProSE to its end (s). */
+  /** The time from the start of VerSE to its end (s). */
   seconds: number
 }
 
@@ -47,7 +47,7 @@ export type OpenResult = {
   /** Set for a result opened from History or a results archive: its name there and who made it. */
   stored?: { name: string; appVersion: string; moduleVersion: string }
   settings: {
-    /** The parameters that differ from ProSE's defaults. */
+    /** The parameters that differ from VerSE's defaults. */
     parameters: Record<string, unknown>
     /** The fixed modifications of the search (OpenMS names), which the tables do not mark. */
     fixedMods: string[]
@@ -61,11 +61,11 @@ export type OpenResult = {
 }
 
 /**
- * A search whose ProSE has ended successfully, before its results are read: History saves its record from
+ * A search whose VerSE has ended successfully, before its results are read: History saves its record from
  * this at once (history.svelte.ts), so that a search whose results then cannot be read is not lost.
  */
 export type EndedSearch = Omit<OpenResult, 'outcome' | 'stored'> & {
-  /** The time from the start of ProSE to its end (s). */
+  /** The time from the start of VerSE to its end (s). */
   seconds: number
 }
 
@@ -82,16 +82,16 @@ export const searchRun = $state<{
   fraction: number
   /** The threads the search runs with ("all cores" or a number). */
   threads: number
-  /** Where ProSE searches the spectra (null: it has not said it). */
+  /** Where VerSE searches the spectra (null: it has not said it). */
   device: Device | null
   /** When the fraction last moved, when the search started, and now (performance.now(); ticks while running). */
   movedAt: number
   startedAt: number
   now: number
-  /** What went wrong: the stage and file, the message, ProSE's raw text. */
+  /** What went wrong: the stage and file, the message, VerSE's raw text. */
   failure: Failure | null
   /**
-   * ProSE has ended (successfully) and the results are being read: the search is complete and saved, so it
+   * VerSE has ended (successfully) and the results are being read: the search is complete and saved, so it
    * can no longer be cancelled (Cancel is hidden).
    */
   toolEnded: boolean
@@ -113,14 +113,14 @@ export const searchRun = $state<{
 /** No move of the fraction for this long: the progress turns indeterminate (Percolator sends no progress). */
 export const STALL_MS = 2000
 
-/** "16 threads", "all threads" (0: all cores, as ProSE's -threads 0). */
+/** "16 threads", "all threads" (0: all cores, as VerSE's -threads 0). */
 export function threadsLabel(threads: number): string {
   return threads > 0 ? `${threads} ${threads === 1 ? 'thread' : 'threads'}` : 'all threads'
 }
 
 class ProgressView {
   running = $derived(searchRun.status === 'running')
-  /** Indeterminate while the fraction does not move: starting ProSE, Percolator, reading the results. */
+  /** Indeterminate while the fraction does not move: starting VerSE, Percolator, reading the results. */
   indeterminate = $derived(
     this.running && (searchRun.fraction === 0 || searchRun.now - searchRun.movedAt > STALL_MS),
   )
@@ -139,7 +139,7 @@ class ProgressView {
   })
   /** "16 threads", "all threads". */
   threads = $derived(threadsLabel(searchRun.threads))
-  /** "GPU", "CPU", or "" while ProSE has not said where it searches. */
+  /** "GPU", "CPU", or "" while VerSE has not said where it searches. */
   device = $derived(searchRun.device?.toUpperCase() ?? '')
 }
 
@@ -198,13 +198,13 @@ export function closeResult(id: string): boolean {
 }
 
 /**
- * Called with every search of this session whose ProSE has ended successfully, before its results are read;
+ * Called with every search of this session whose VerSE has ended successfully, before its results are read;
  * the read waits for the listeners (History writes the search's record).
  */
 type EndedListener = (search: EndedSearch) => Promise<void> | void
 const endedListeners = new Set<EndedListener>()
 
-/** Registers `listener` for the searches whose ProSE ends from now on; returns the way to remove it. */
+/** Registers `listener` for the searches whose VerSE ends from now on; returns the way to remove it. */
 export function onSearchEnded(listener: EndedListener): () => void {
   endedListeners.add(listener)
   return () => endedListeners.delete(listener)
@@ -296,11 +296,11 @@ function stopClock() {
   clock = undefined
 }
 
-/** The label of the step after ProSE: its outputs are read into the result. */
+/** The label of the step after VerSE: its outputs are read into the result. */
 export const READING_RESULTS = 'Reading the results...'
 
 /**
- * Runs a search in the ProSE tool. Resolves with the id of the opened result, or null if the search
+ * Runs a search in the VerSE tool. Resolves with the id of the opened result, or null if the search
  * failed or was cancelled (`searchRun` says which). When it finishes, its result becomes the open one,
  * unless `keepOpen` says that the user is elsewhere (another result, a PSM): then a result that is open
  * stays open, and the finished one waits in memory until it is shown (`openFinished`).
@@ -316,7 +316,7 @@ export async function runSearch(
   const now = performance.now()
   Object.assign(searchRun, {
     status: 'running',
-    label: 'Starting ProSE...',
+    label: 'Starting VerSE...',
     file: -1,
     files: request.files.map((f) => f.path.split(/[\\/]/).pop() ?? f.path),
     fraction: 0,
@@ -355,7 +355,7 @@ export async function runSearch(
     const seconds = (performance.now() - now) / 1000
     // a cancel that came too late (the search had finished): the user asked to stop, so it stays cancelled
     if (id !== runId) return null
-    // ProSE has ended: the search is complete, and from here on it is kept, not cancelled
+    // VerSE has ended: the search is complete, and from here on it is kept, not cancelled
     Object.assign(searchRun, { label: READING_RESULTS, file: -1, toolEnded: true })
     const createdAt = new Date().toISOString()
     const ended: EndedSearch = { ...meta, id: started.searchId, createdAt, seconds }
@@ -398,7 +398,7 @@ export async function runSearch(
         ),
       )
     } else {
-      // the shim refused the request (a file that cannot be read, ProSE not found)
+      // the shim refused the request (a file that cannot be read, VerSE not found)
       fail({ context: 'Before the search', summary: errorText(e), detail: null })
     }
     return null
@@ -413,7 +413,7 @@ export async function runSearch(
 
 /**
  * Cancels the running search: the run ends at once (a search finishing meanwhile is not opened), and
- * the shim ends ProSE and removes its folder. Once ProSE has ended (`toolEnded`: its results are being
+ * the shim ends VerSE and removes its folder. Once VerSE has ended (`toolEnded`: its results are being
  * read) there is nothing to cancel: the search is complete and saved, and this does nothing.
  */
 export function cancelSearch(): void {

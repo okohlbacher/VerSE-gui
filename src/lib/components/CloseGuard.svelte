@@ -1,6 +1,6 @@
 <script lang="ts">
   // Closing the window while a search runs, or while the setup has changes not saved to its file: the app keeps
-  // the window and asks here first. During a search, closing ends ProSE and the search leaves nothing behind;
+  // the window and asks here first. During a search, closing ends VerSE and the search leaves nothing behind;
   // "Keep searching" leaves the window open. (Closing the window again before an answer closes it: the app's
   // rule, src-tauri/src/lib.rs `close_requested`.) Should the search end while the question is open, the app is
   // answered "keep" at once (so that a later close with a search running asks again), and the question says what
@@ -84,7 +84,7 @@
       <Dialog.Header>
         <Dialog.Title>Save the changes to “{setupFile.name}”?</Dialog.Title>
         <Dialog.Description>
-          ProSE closes. The changes you made since the setup was opened or saved are lost unless you save them.
+          VerSE closes. The changes you made since the setup was opened or saved are lost unless you save them.
         </Dialog.Description>
       </Dialog.Header>
       {#if error}<p class="text-xs text-destructive" role="alert">{error}</p>{/if}

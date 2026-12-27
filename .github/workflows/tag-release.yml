@@ -80,7 +80,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           # an annotated tag, as `git tag -a` makes it
-          tag_object=$(gh api "repos/$GH_REPO/git/tags" -f tag="$TAG" -f message="ProSE desktop (native) ${TAG#desktop-native-v}" \
+          tag_object=$(gh api "repos/$GH_REPO/git/tags" -f tag="$TAG" -f message="VerSE desktop (native) ${TAG#desktop-native-v}" \
             -f object="$SHA" -f type=commit --jq .sha)
           gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$tag_object" >/dev/null
           echo "tagged $SHA as $TAG"

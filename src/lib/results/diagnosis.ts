@@ -8,7 +8,7 @@ import type { DesignResolution } from '../design/model'
 import { levelRows } from './figures'
 import { baseName, type ResultModel } from './model'
 import { searchedWindows, type ToleranceFinding } from './tolerance'
-import type { ProSEMultiSummary } from './types'
+import type { VerSEMultiSummary } from './types'
 
 /** The kind of search a setup is, as far as its identification rate goes. */
 export type SetupKind = 'tryptic' | 'iontrap' | 'nonspecific' | 'open'
@@ -35,7 +35,7 @@ export const CONTAMINANT_SHARE = 0.3
  * dataset note, for the user's own runs too (it was the example's only).
  */
 export const SMALL_RUN_PSMS = 300
-/** Percolator's warning when it scored the PSMs by its best single feature (ProSEAlgorithm: usedDefaultDirection). */
+/** Percolator's warning when it scored the PSMs by its best single feature (VerSEAlgorithm: usedDefaultDirection). */
 export const SINGLE_FEATURE = /single feature|that feature alone/i
 /** At most this many causes are listed. */
 export const MAX_CAUSES = 3
@@ -61,7 +61,7 @@ export type RateRow = { file: string; rate: number | null; low: boolean; outlier
  * it is far below the batch. `identified`: the identified spectra of each file (`identifiedPerFile`, in the order of
  * `summary.files`); without it, its target PSMs, which co-isolated precursors make more than its spectra.
  */
-export function idRates(summary: ProSEMultiSummary, design: DesignResolution, kind: SetupKind, identified?: number[]): RateRow[] {
+export function idRates(summary: VerSEMultiSummary, design: DesignResolution, kind: SetupKind, identified?: number[]): RateRow[] {
   const count = identified?.length === summary.files.length ? identified : summary.files.map((f) => f.targetPSMs)
   const rates = summary.files.map((f, i) => (f.ms2Spectra > 0 ? Math.min(1, count[i] / f.ms2Spectra) : null))
   // the first and last fraction of each fractionated sample stay out of the batch median
@@ -120,7 +120,7 @@ const chargeRerun = (max: number) => ({ label: `Re-run with charges 1–${max}`,
 
 /** The likely causes of few identifications, strongest first, at most `MAX_CAUSES`. */
 export function diagnose(
-  summary: ProSEMultiSummary,
+  summary: VerSEMultiSummary,
   tolerance: ToleranceFinding[],
   contaminants: number,
   isExample: boolean,

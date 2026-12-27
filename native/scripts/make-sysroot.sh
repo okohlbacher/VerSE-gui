@@ -4,7 +4,7 @@
 #
 #   make-sysroot.sh [sysroot-dir] [deb-cache-dir]
 #
-# Defaults: tauri-sysroot and tauri-sysroot-debs in PROSE_TOOLS, the folder of the user-space tools
+# Defaults: tauri-sysroot and tauri-sysroot-debs in VERSE_TOOLS, the folder of the user-space tools
 # (native/README.md, "Tauri toolchain without root"; its path has to be short, see below).
 # The host (Ubuntu 24.04) supplies every package it already has; the sysroot holds only the
 # missing ones (and the few that apt must upgrade to satisfy their versioned dependencies),
@@ -14,9 +14,9 @@
 # SYSROOT_PACKAGES overrides the top-level package list (a space-separated string).
 set -euo pipefail
 
-TOOLS=${PROSE_TOOLS:-}
+TOOLS=${VERSE_TOOLS:-}
 if [ "$#" -lt 2 ] && [ -z "$TOOLS" ]; then
-  echo "usage: $0 [sysroot-dir] [deb-cache-dir]   (without both: set PROSE_TOOLS, the folder that holds them)" >&2
+  echo "usage: $0 [sysroot-dir] [deb-cache-dir]   (without both: set VERSE_TOOLS, the folder that holds them)" >&2
   exit 2
 fi
 SYSROOT=$(realpath -m "${1:-$TOOLS/tauri-sysroot}")

@@ -8,7 +8,7 @@ import type { DesignFields, DesignUpdate } from '../design/paste'
 import { errorText, exampleFiles, inspectFiles, inspectSpectra, type FileFacts, type InputFile, type SpectraFacts, type FastaSummary } from '../desktop'
 import { changedParameters, copyValue, copyValues, defaultsOf, sameValue, type ParamEntry } from '../settings/parameters'
 import { BUILTIN_PRESETS, DEFAULT_PRESET_ID, deletePreset, loadPresets, renamePreset, savePreset, type Preset } from '../settings/presets'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import { formatBytes } from '../format/bytes'
 import { formatPercent } from '../format/fdr'
 import { brukerFolder, isFasta, isSpectrum } from './files'
@@ -21,7 +21,7 @@ export type FileRow = DesignFields & {
   file: InputFile
   /** From the mzML header; null if the header does not say. */
   spectra: number | null
-  /** Why ProSE cannot search the file (cut off, not mzML, no spectra: `FileFacts.problem`); the search cannot start. */
+  /** Why VerSE cannot search the file (cut off, not mzML, no spectra: `FileFacts.problem`); the search cannot start. */
   problem: string | null
   /** The instrument model of an mzML's header, as SDRF writes it (NT=..;AC=..). */
   instrument?: string
@@ -34,8 +34,8 @@ export type FileRow = DesignFields & {
 
 /**
  * The database: its proteins and residues once counted (null while counting), or why it could not be
- * read (`error`), or why ProSE cannot search it (`problem`: no entries, an accession twice, ...); the search
- * cannot start with either. `warnings`: what ProSE treats specially (a FASTA's entries listed twice, searched once).
+ * read (`error`), or why VerSE cannot search it (`problem`: no entries, an accession twice, ...); the search
+ * cannot start with either. `warnings`: what VerSE treats specially (a FASTA's entries listed twice, searched once).
  */
 export type DatabaseChoice = {
   file: InputFile
@@ -58,12 +58,12 @@ export const CRAP_PROTEINS = 116
 
 /**
  * The example: OpenMS' small E. coli run (Ecoli_MS2_small.mzML: LTQ Orbitrap XL, CID, 139 MS2 spectra) searched
- * twice as two replicates of condition "example", against the E. coli K-12 proteins (targets only: ProSE makes
+ * twice as two replicates of condition "example", against the E. coli K-12 proteins (targets only: VerSE makes
  * the decoys). The shim gives the bundled run under the two names. Its own settings (`settings`), each group of
  * which goes back to the preset's on its own when the example is left (`#leaveExample`): its fragments are measured
  * in the ion trap, so the fragment tolerance is 0.5 Da; it is too small for a protein FDR (about 41 proteins: none
  * would pass 1 %), so the protein FDR is off (0) and its proteins are listed without one. Its PSM FDR is 2 %, as until
- * app 0.6: Percolator can model neither replicate on its own, and since OpenMS #11227 ProSE then rescores the files
+ * app 0.6: Percolator can model neither replicate on its own, and since OpenMS #11227 VerSE then rescores the files
  * together and gives each its own q-values, (decoys + 1) / targets. With fewer than 100 target PSMs no file can reach
  * 1 %; the 58 and 59 PSMs of the two replicates have 1.7 %. Everything else is the preset's.
  */
@@ -95,7 +95,7 @@ export function noFdrNotice(preset: Preset): string | null {
   const named = fdrs.map(([name, v]) => `${name} of ${formatPercent(v as number)}`).join(' and ')
   return (
     `The preset “${preset.name}” searches without decoys, so its ${named} ${fdrs.length === 1 ? 'is' : 'are'} off: ` +
-    'ProSE cannot estimate an FDR without decoys. Choose other decoys under Protein database to control the FDR.'
+    'VerSE cannot estimate an FDR without decoys. Choose other decoys under Protein database to control the FDR.'
   )
 }
 
@@ -146,7 +146,7 @@ class SearchForm {
   contaminants = $state(true)
   presets = $state<Preset[]>(loadPresets())
   presetId = $state(DEFAULT_PRESET_ID)
-  /** The parameters set by the preset and the user, on top of ProSE's defaults. */
+  /** The parameters set by the preset and the user, on top of VerSE's defaults. */
   overrides = $state<Record<string, unknown>>(
     copyValues(BUILTIN_PRESETS.find((p) => p.id === DEFAULT_PRESET_ID)!.parameters),
   )
@@ -229,9 +229,9 @@ class SearchForm {
   /** The parameters show (New search opens with the preset and a one-line summary of it only). */
   showSettings = $state(false)
 
-  /** ProSE's parameters by name (generated from the pinned tool). */
-  entries = new Map(PROSE_PARAMETERS.map((e) => [e.name, e]))
-  defaults: Record<string, unknown> = defaultsOf(PROSE_PARAMETERS)
+  /** VerSE's parameters by name (generated from the pinned tool). */
+  entries = new Map(VERSE_PARAMETERS.map((e) => [e.name, e]))
+  defaults: Record<string, unknown> = defaultsOf(VERSE_PARAMETERS)
   values = $derived<Record<string, unknown>>({ ...this.defaults, ...this.overrides })
   design = $derived(resolveDesign(this.files.map(toInput)))
   /** The files and the database are the bundled example's. */
@@ -301,7 +301,7 @@ class SearchForm {
     if (notice && !this.notices.includes(notice)) this.notices.push(notice)
   }
 
-  /** Saves the settings that differ from ProSE's defaults as a user preset and selects it. */
+  /** Saves the settings that differ from VerSE's defaults as a user preset and selects it. */
   saveAsPreset(name: string, withDatabase = false): Preset {
     // (the settings become the user's own: the example's no longer go back when its files go)
     this.#exampleSettings = false
@@ -343,7 +343,7 @@ class SearchForm {
   /**
    * Adds mzML files (by path) to the table; a FASTA becomes the database; anything else is reported. A path
    * that is in the table already (or twice in `paths`) is added once: the same file would be searched twice, as
-   * two samples. Files ProSE cannot search (cut off, not mzML) join the table marked, and the search cannot
+   * two samples. Files VerSE cannot search (cut off, not mzML) join the table marked, and the search cannot
    * start with them. Resolves when the rows are there.
    */
   async addFiles(paths: Iterable<string>) {
@@ -362,7 +362,7 @@ class SearchForm {
     }
     if (skipped.length > 0) {
       this.notices.push(
-        `Not a spectrum file ProSE reads (mzML, mzPeak, Thermo .raw, Bruker .d): ${skipped.join(', ')}.`,
+        `Not a spectrum file VerSE reads (mzML, mzPeak, Thermo .raw, Bruker .d): ${skipped.join(', ')}.`,
       )
     }
     if (again.length > 0) {
@@ -498,7 +498,7 @@ class SearchForm {
   }
 
   /**
-   * The example's files are gone or joined by others: its own settings go back to the preset's (or ProSE's
+   * The example's files are gone or joined by others: its own settings go back to the preset's (or VerSE's
    * defaults), each group unless the user changed it since (then it is the user's: a tolerance and its unit go
    * together, each FDR on its own). Returns the example's values it replaced.
    */

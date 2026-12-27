@@ -100,7 +100,7 @@ describe('applyFilters', () => {
     expect(peptideCounts(n, 0.001).psms).toEqual(Uint32Array.of(0))
   })
 
-  it('never lists a protein without PSMs within the PSM FDR (ProSE lists unreferenced proteins without protein FDR)', () => {
+  it('never lists a protein without PSMs within the PSM FDR (VerSE lists unreferenced proteins without protein FDR)', () => {
     const t = makeTables({
       files: ['a.mzML'],
       proteins: [

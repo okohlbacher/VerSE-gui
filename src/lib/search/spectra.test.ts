@@ -78,7 +78,7 @@ describe('the spectra status', () => {
     const checks = spectraChecks([row('a.raw', null), row('b.d', null), row('c.mzML', null), row('d.mzML', undefined), row('e.mzML', facts())])
     const by = (id: string) => checks.find((c) => c.id === id)
     expect(by('spectra-not-checked')).toMatchObject({ level: 'info', files: ['/r/a.raw', '/r/b.d'] })
-    expect(by('spectra-not-checked')?.message).toMatch(/^2 files: ProSE reads these formats/)
+    expect(by('spectra-not-checked')?.message).toMatch(/^2 files: VerSE reads these formats/)
     expect(by('spectra-not-read')).toMatchObject({ level: 'warn', files: ['/r/c.mzML'] })
   })
 })

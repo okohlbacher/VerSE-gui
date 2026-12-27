@@ -73,20 +73,20 @@
       <p class="text-muted-foreground">Spectra and database stay on this computer.</p>
       <SearchesFolder class="mt-1" />
     </div>
-    <!-- the setup file: this search's files, design, database and settings, and the views, as a .prose-setup.json (src/lib/setup) -->
+    <!-- the setup file: this search's files, design, database and settings, and the views, as a .verse-setup.json (src/lib/setup) -->
     <div class="flex items-center gap-2">
       <Button
         variant="outline"
         size="sm"
         disabled={setupFile.busy}
-        title="Opens a search setup (.prose-setup.json): its files, design, database and settings here, and its search in Results if History has it"
+        title="Opens a search setup (.verse-setup.json): its files, design, database and settings here, and its search in Results if History has it"
         data-testid="open-setup"
         onclick={() => setupAction(() => openSetup(), 'Open setup')}>{setupFile.busy ? 'Opening setup…' : 'Open setup…'}</Button>
       <Button
         variant="outline"
         size="sm"
         disabled={setupFile.busy}
-        title="Saves this setup and the state of the views as a .prose-setup.json file, to set up the same search again"
+        title="Saves this setup and the state of the views as a .verse-setup.json file, to set up the same search again"
         data-testid="save-setup"
         onclick={() => setupAction(() => saveSetup(setupFile.name === null), 'Save setup')}
         >{setupFile.name === null ? 'Save setup…' : 'Save setup'}</Button>

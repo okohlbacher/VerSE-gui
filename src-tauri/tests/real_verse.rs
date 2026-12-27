@@ -1,25 +1,25 @@
-//! The shim against the real ProSE tool, on the app's example.
+//! The shim against the real VerSE tool, on the app's example.
 //!
-//! Gated: set `PROSE_BIN` to the tool to run these tests: the bundled pin
-//! (`src-tauri/resources/prose/bin/ProSE`, made by `native/scripts/bundle-prose.sh`; with PeptDeep) or the
-//! pin in its build tree (for example `<openms>/build/bin/ProSE`; it has no build
+//! Gated: set `VERSE_BIN` to the tool to run these tests: the bundled pin
+//! (`src-tauri/resources/verse/bin/VerSE`, made by `native/scripts/bundle-verse.sh`; with PeptDeep) or the
+//! pin in its build tree (for example `<openms>/build/bin/VerSE`; it has no build
 //! manifest, so it counts as without ONNX and the searches run without PeptDeep); without it each test prints
-//! a skip message (shown with `--nocapture`) and passes. `PROSE_EXAMPLE_DIR` names the folder with
+//! a skip message (shown with `--nocapture`) and passes. `VERSE_EXAMPLE_DIR` names the folder with
 //! `Ecoli_MS2_small.mzML` and `Ecoli_K12_proteome.fasta` (default: the app's `resources/example`); a missing
 //! folder skips as well. The GPU search is tested if the bundle's manifest names a GPU backend; for a tool in its build
-//! tree, `PROSE_TEST_GPU=1` says that it has one.
+//! tree, `VERSE_TEST_GPU=1` says that it has one.
 
 mod common;
 
 use common::*;
-use prose_desktop_lib::args::SearchRequest;
-use prose_desktop_lib::run::{SearchEvent, Searches};
-use prose_desktop_lib::tool;
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
+use verse_desktop_lib::args::SearchRequest;
+use verse_desktop_lib::run::{SearchEvent, Searches};
+use verse_desktop_lib::tool;
 
 struct Real {
     bin: PathBuf,
@@ -27,16 +27,16 @@ struct Real {
 }
 
 fn real() -> Option<Real> {
-    let Some(bin) = std::env::var_os("PROSE_BIN").map(PathBuf::from) else {
-        eprintln!("skipped: set PROSE_BIN to the ProSE tool to run the test against the real tool");
+    let Some(bin) = std::env::var_os("VERSE_BIN").map(PathBuf::from) else {
+        eprintln!("skipped: set VERSE_BIN to the VerSE tool to run the test against the real tool");
         return None;
     };
-    let example = std::env::var_os("PROSE_EXAMPLE_DIR")
+    let example = std::env::var_os("VERSE_EXAMPLE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("resources/example"));
     if !example.join(MZML).is_file() || !example.join(FASTA).is_file() {
         eprintln!(
-            "skipped: {} has no {MZML} and {FASTA} (set PROSE_EXAMPLE_DIR)",
+            "skipped: {} has no {MZML} and {FASTA} (set VERSE_EXAMPLE_DIR)",
             example.display()
         );
         return None;
@@ -107,7 +107,7 @@ fn the_real_tool_reports_its_version() {
     let info = tool::probe(&real.bin).unwrap();
     assert!(!info.version.is_empty());
     assert_eq!(info.path, real.bin.to_string_lossy());
-    // ONNX support is read from the bundle's manifest (bundle-prose.sh): the bundled pin has it, the
+    // ONNX support is read from the bundle's manifest (bundle-verse.sh): the bundled pin has it, the
     // same tool in its build tree has no manifest and counts as without
     let bundled = real
         .bin
@@ -123,7 +123,7 @@ fn the_example_is_searched_through_start_search() {
     let work = TempDir::new("real");
     let onnx = tool::probe(&real.bin).unwrap().onnx;
     // as the app's example: a PSM FDR of 2 % (Percolator's q-values are (decoys + 1) / targets since OpenMS #10721, and
-    // no PSM of this small run passes 1 %) and no protein FDR (since OpenMS #10707 ProSE applies the preset's 1 % to this
+    // no PSM of this small run passes 1 %) and no protein FDR (since OpenMS #10707 VerSE applies the preset's 1 % to this
     // small run, no protein passes it, and a result without protein groups has no quantms.pg.parquet)
     let request = example_request_with(
         &real,
@@ -169,18 +169,18 @@ fn the_example_is_searched_through_start_search() {
     for file in [
         "merged.idXML",
         "inputs.json",
-        "prose.log",
+        "verse.log",
         "database.fasta",
-        "prose.ini",
+        "verse.ini",
         "command.txt",
     ] {
         assert!(folder.join(file).is_file(), "{file}");
     }
-    // the parameters went in through the INI (guidance G8), not on the command line: ProSE took the example's
+    // the parameters went in through the INI (guidance G8), not on the command line: VerSE took the example's
     // fragment tolerance from it
-    let log = fs::read_to_string(folder.join("prose.log")).unwrap();
+    let log = fs::read_to_string(folder.join("verse.log")).unwrap();
     assert!(log.contains("Fragment tolerance 0.5 Da"), "{log}");
-    assert!(fs::read_to_string(folder.join("prose.ini"))
+    assert!(fs::read_to_string(folder.join("verse.ini"))
         .unwrap()
         .contains("<ITEM name=\"mass_tolerance\" value=\"0.5\" type=\"double\""));
     let command = fs::read_to_string(folder.join("command.txt")).unwrap();
@@ -188,12 +188,12 @@ fn the_example_is_searched_through_start_search() {
     let sep = std::path::MAIN_SEPARATOR;
     assert!(
         command.starts_with(&format!(
-            "ProSE -in <input 1> <input 2> -database <database> -out_qpx <search folder>{sep}qpx"
+            "VerSE -in <input 1> <input 2> -database <database> -out_qpx <search folder>{sep}qpx"
         )),
         "{command}"
     );
     assert!(
-        command.contains(&format!("-ini <search folder>{sep}prose.ini")),
+        command.contains(&format!("-ini <search folder>{sep}verse.ini")),
         "{command}"
     );
     assert!(fs::read_to_string(folder.join("database.fasta"))
@@ -202,7 +202,7 @@ fn the_example_is_searched_through_start_search() {
     // the footer of an input's QPX mz view has the peak filter (the Parquet footer is not compressed); the
     // statistics of the search are in the run and provenance views
     let mz = fs::read(folder.join("qpx/runs/1__Ecoli_MS2_small.mz.parquet")).unwrap();
-    for key in ["prose_peak_top", "prose_peak_window"] {
+    for key in ["verse_peak_top", "verse_peak_window"] {
         assert!(
             mz.windows(key.len()).any(|w| w == key.as_bytes()),
             "{key} in the footer"
@@ -272,9 +272,9 @@ fn a_chunked_search_of_two_files_reports_progress() {
     let Some(real) = real() else { return };
     let work = TempDir::new("real-chunked");
     let onnx = tool::probe(&real.bin).unwrap().onnx;
-    // `database:chunk_size` makes ProSE search chunk-major: it prints no "Searching <file>" line. (At a PSM FDR of
-    // 5 % decoys pass, so ProSE runs the pooled protein FDR and says so: "Pooling the files"; at 1 % the example
-    // has no decoy PSM, and ProSE skips it.)
+    // `database:chunk_size` makes VerSE search chunk-major: it prints no "Searching <file>" line. (At a PSM FDR of
+    // 5 % decoys pass, so VerSE runs the pooled protein FDR and says so: "Pooling the files"; at 1 % the example
+    // has no decoy PSM, and VerSE skips it.)
     let request = example_request_with(
         &real,
         &work,
@@ -341,9 +341,9 @@ fn a_chunked_search_of_two_files_reports_progress() {
 fn the_gpu_finds_the_psms_of_the_cpu() {
     let Some(real) = real() else { return };
     if tool::gpu_backend(&real.bin).is_none()
-        && std::env::var_os("PROSE_TEST_GPU").is_none_or(|v| v != "1")
+        && std::env::var_os("VERSE_TEST_GPU").is_none_or(|v| v != "1")
     {
-        eprintln!("skipped: the tool's manifest names no GPU backend (PROSE_TEST_GPU=1 says that a tool without a manifest has one)");
+        eprintln!("skipped: the tool's manifest names no GPU backend (VERSE_TEST_GPU=1 says that a tool without a manifest has one)");
         return;
     }
     let work = TempDir::new("real-gpu");
@@ -463,7 +463,7 @@ fn processes_with(needle: &str) -> usize {
     String::from_utf8_lossy(&output.stdout)
         .lines()
         .filter(|l| !l.trim_start().starts_with('Z'))
-        .filter(|l| l.contains(needle) && !l.contains("real_prose") && !l.contains("CimInstance"))
+        .filter(|l| l.contains(needle) && !l.contains("real_verse") && !l.contains("CimInstance"))
         .count()
 }
 
@@ -484,26 +484,26 @@ fn processes_with(needle: &str) -> usize {
             fs::read(e.path().join("cmdline"))
                 .map(|b| {
                     String::from_utf8_lossy(&b).contains(needle)
-                        && !String::from_utf8_lossy(&b).contains("real_prose")
+                        && !String::from_utf8_lossy(&b).contains("real_verse")
                 })
                 .unwrap_or(false)
         })
         .count()
 }
 
-/// Vendor inputs ProSE reads without conversion: a Thermo .raw file (`PROSE_RAW_FILE`) and a Bruker timsTOF .d folder
-/// (`PROSE_D_FOLDER`, e.g. OpenTIMS' test.d), each searched against the example's FASTA with `PROSE_BIN`. Skipped without them.
+/// Vendor inputs VerSE reads without conversion: a Thermo .raw file (`VERSE_RAW_FILE`) and a Bruker timsTOF .d folder
+/// (`VERSE_D_FOLDER`, e.g. OpenTIMS' test.d), each searched against the example's FASTA with `VERSE_BIN`. Skipped without them.
 /// A tool with a bundled .NET runtime (`tool::bundled_dotnet`) has to read the .raw file on that runtime, not on a
 /// .NET of the system (the host's trace, `COREHOST_TRACE`, names the framework folder it chose).
 #[test]
 fn searches_thermo_raw_and_bruker_d_inputs() {
     let Some(real) = real() else { return };
-    let inputs: Vec<PathBuf> = ["PROSE_RAW_FILE", "PROSE_D_FOLDER"]
+    let inputs: Vec<PathBuf> = ["VERSE_RAW_FILE", "VERSE_D_FOLDER"]
         .iter()
         .filter_map(|v| std::env::var_os(v).map(PathBuf::from))
         .collect();
     if inputs.is_empty() {
-        eprintln!("skipped: set PROSE_RAW_FILE and/or PROSE_D_FOLDER");
+        eprintln!("skipped: set VERSE_RAW_FILE and/or VERSE_D_FOLDER");
         return;
     }
     for input in inputs {
@@ -546,7 +546,7 @@ fn searches_thermo_raw_and_bruker_d_inputs() {
         );
         assert!(
             log.contains("MS2 spectra"),
-            "{}: ProSE read no spectra:\n{log}",
+            "{}: VerSE read no spectra:\n{log}",
             input.display()
         );
         if let Some(root) = bundled {

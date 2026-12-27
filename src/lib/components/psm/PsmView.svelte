@@ -9,7 +9,7 @@
   // "Accept"/"Reject", its place in the table ("3 of 132") with Prev/Next, and "Export spectrum (SVG)"; under it
   // what the PSM is, the ways up (the PSM's peptide in the Peptides tab, its protein in the Proteins tab), and the note;
   // the peptide with its fragment ladder; the spectrum annotated (psm/annotate.ts, the web module's
-  // annotatePeaks in TypeScript), mirrored against PeptDeep's prediction, which ProSE wrote for every
+  // annotatePeaks in TypeScript), mirrored against PeptDeep's prediction, which VerSE wrote for every
   // PSM (its input's QPX psm file, read when the PSM is opened), or the theoretical spectrum, with ion,
   // charge, precursor and loss toggles (the precursor peaks shown unless switched off; the precursor's m/z is marked
   // in the spectrum always); the
@@ -72,7 +72,7 @@
   import type { PeakAnnotationResult } from '$lib/results/types'
   import type { ResultsView } from '$lib/results/view.svelte'
   import { defaultsOf } from '$lib/settings/parameters'
-  import { PROSE_PARAMETERS } from '$lib/settings/prose'
+  import { VERSE_PARAMETERS } from '$lib/settings/verse'
   import ChevronDown from '@lucide/svelte/icons/chevron-down'
   import XIcon from '@lucide/svelte/icons/x'
   import RulerIcon from '@lucide/svelte/icons/ruler'
@@ -126,17 +126,17 @@
   /** The shift as a number on the page (a real minus); `shift` is the ProForma text. */
   const shiftText = $derived(shift === null ? null : signedNumber(ps.deltaMass[row], 4))
   const scan = $derived(scanNumber(ps.nativeId[row]))
-  // (no spectrum reference: ProSE stored no spectrum for the PSM, the reader gives none)
+  // (no spectrum reference: VerSE stored no spectrum for the PSM, the reader gives none)
   const spectrumName = $derived(scan !== null ? `scan ${scan}` : ps.nativeId[row] ? `spectrum ${ps.nativeId[row]}` : 'spectrum not referenced')
 
-  // the search's settings: the parameters it changed, else ProSE's defaults
+  // the search's settings: the parameters it changed, else VerSE's defaults
   const parameters = $derived(view.result.settings.parameters)
-  const defaults = defaultsOf(PROSE_PARAMETERS)
+  const defaults = defaultsOf(VERSE_PARAMETERS)
   const tolerance = $derived(fragmentTolerance(parameters, defaults))
   const instrument = $derived(instrumentOf(parameters, defaults))
   // The peaks and PeptDeep's prediction of the PSM: read from its input's psm file when it is opened
   const source = $derived(view.result.outcome.spectra)
-  // ProSE wrote PeptDeep's predictions (none at all: a tool without ONNX Runtime)
+  // VerSE wrote PeptDeep's predictions (none at all: a tool without ONNX Runtime)
   const onnx = $derived(source.predictions)
   // (raw: the spectra are large typed arrays, and `source` is compared by identity)
   let loaded = $state.raw<{ row: number; source: PsmSpectra; data: LoadedSpectra | null; error: string | null } | null>(null)
@@ -158,7 +158,7 @@
   /** The spectra of this PSM; null while they are read. */
   const spectra = $derived(loaded && loaded.row === row && loaded.source === source ? loaded : null)
   const peaks = $derived(spectra?.data ? spectrumPeaks(spectra.data.spectra, spectra.data.spectrumRow) : null)
-  // ProSE stored the spectra filtered (its -qpx_peak_top and -qpx_peak_window, in the footer of the input's mz view)
+  // VerSE stored the spectra filtered (its -qpx_peak_top and -qpx_peak_window, in the footer of the input's mz view)
   const peakFilter = $derived(spectra?.data?.peakFilter ?? null)
   const mods = $derived.by(() => {
     const out: { name: string; residue: string }[] = []
@@ -210,7 +210,7 @@
   /** Nothing matches with 1+ fragments hidden, and 1+ would: a hint with a button that shows them. */
   const hiddenOnePlus = $derived(result !== null && peaks !== null && onePlusHidden(result.matches, options))
 
-  // PeptDeep's prediction for the lower half, as ProSE wrote it for this PSM (at the NCE of its file)
+  // PeptDeep's prediction for the lower half, as VerSE wrote it for this PSM (at the NCE of its file)
   const prediction = $derived(spectra?.data ? predictedIons(spectra.data.predicted, spectra.data.row) : [])
 
   const bottom: Bottom = $derived.by(() => {
@@ -227,7 +227,7 @@
     const label = `PeptDeep · ${nce.label} · ${instrument} · 100 % = strongest predicted b/y`
     if (spectra === null) return { kind: 'status', label: 'PeptDeep', message: 'Reading the prediction…', failed: false }
     if (prediction.length === 0) {
-      return { kind: 'status', label: 'PeptDeep', message: 'ProSE wrote no prediction for this PSM', failed: true }
+      return { kind: 'status', label: 'PeptDeep', message: 'VerSE wrote no prediction for this PSM', failed: true }
     }
     const ions = prediction
       .filter((p) => (options.ions as string[]).includes(p.type) && options.charges.includes(p.charge))
@@ -783,13 +783,13 @@
       {#if peaks && peakFilter}
         <!-- which peaks the search kept: in the toolbar's free room (beside "Bottom", where the tools fill the first
              line), so that it takes no line of the spectrum's height; cut only where a whole line is too short for it -->
-        <p class="min-w-0 flex-[0_1_auto] truncate text-muted-foreground" data-testid="peak-filter-note" title="Showing the top {peakFilter.top} peaks per {peakFilter.window} m/z, plus every peak ProSE annotated.">
-          Showing the top {peakFilter.top} peaks per {peakFilter.window} m/z, plus every peak ProSE annotated.
+        <p class="min-w-0 flex-[0_1_auto] truncate text-muted-foreground" data-testid="peak-filter-note" title="Showing the top {peakFilter.top} peaks per {peakFilter.window} m/z, plus every peak VerSE annotated.">
+          Showing the top {peakFilter.top} peaks per {peakFilter.window} m/z, plus every peak VerSE annotated.
         </p>
       {/if}
       <div class="ml-auto flex items-center gap-1" role="radiogroup" aria-labelledby="{uid}-bottom">
         <span id="{uid}-bottom" class="mr-1 text-muted-foreground">Bottom</span>
-        <label class="relative" title={onnx ? undefined : 'This search has no PeptDeep predictions, because ProSE ran without ONNX Runtime'}>
+        <label class="relative" title={onnx ? undefined : 'This search has no PeptDeep predictions, because VerSE ran without ONNX Runtime'}>
           <input
             type="radio"
             name="{uid}-bottom"
@@ -852,10 +852,10 @@
       <div class="my-2 rounded-md border border-dashed px-4 py-8 text-center" data-testid="spectrum-missing">
         <p class="font-medium">Spectrum not stored</p>
         {#if ps.nativeId[row] === ''}
-          <!-- (ProSE leaves the spectrum reference out when it stored no spectrum for the PSM, e.g. for a second
+          <!-- (VerSE leaves the spectrum reference out when it stored no spectrum for the PSM, e.g. for a second
                spectrum of a native ID) -->
           <p class="mx-auto mt-1 max-w-[44rem] text-xs text-muted-foreground" data-testid="spectrum-not-referenced">
-            ProSE did not store a spectrum for this PSM. This happens, for example, when another spectrum of the run has
+            VerSE did not store a spectrum for this PSM. This happens, for example, when another spectrum of the run has
             the same native ID.
           </p>
         {/if}

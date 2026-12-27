@@ -1,13 +1,13 @@
 // The scope line under the design table (guidance G7): what the FDR of the search is computed over, so that the
-// numbers are read at the right level. ProSE estimates the PSM FDR per input file (with Percolator from its
+// numbers are read at the right level. VerSE estimates the PSM FDR per input file (with Percolator from its
 // q-values; without it within the groups of FDR:PSM_groups, 'scored_charges' by default: separately for PSMs scored
-// with different numbers of fragment charges), and the protein FDR once over all files (ProSE.cpp). With Percolator,
+// with different numbers of fragment charges), and the protein FDR once over all files (VerSE.cpp). With Percolator,
 // FDR:PSM_scope 'pooled' computes the PSM FDR over all files; 'auto', the default, does so when Percolator can rescore
 // no file on its own and most of them, at least 10, have too few PSMs for an FDR of their own (OpenMS #11252).
 
 import type { DesignResolution } from '../design/model'
 
-/** ProSE's FDR:PSM_scope 'auto' computes the PSM FDR over the files only when at least this many have too few PSMs. */
+/** VerSE's FDR:PSM_scope 'auto' computes the PSM FDR over the files only when at least this many have too few PSMs. */
 export const POOLED_FDR_FILES = 10
 
 /** "4 files, 1 search: PSM FDR per file and per fragment-charge group (FDR:PSM_groups), protein FDR across all files" */
@@ -16,7 +16,7 @@ export function scopeLine(files: number, values: Record<string, unknown>, fdrBlo
   if (fdrBlocked) return `${head}: no FDR (no decoys)`
   const groups = values['FDR:PSM_groups']
   // with Percolator the PSM FDR is its q-values per file; FDR:PSM_groups applies to the search engine's scores only
-  // (the app has no setting for FDR:PSM_scope, so a search normally leaves it at ProSE's default 'auto')
+  // (the app has no setting for FDR:PSM_scope, so a search normally leaves it at VerSE's default 'auto')
   const scope = values['FDR:PSM_scope'] ?? 'auto'
   const pooled = scope === 'pooled'
   const mayPool = scope === 'auto' && files >= POOLED_FDR_FILES

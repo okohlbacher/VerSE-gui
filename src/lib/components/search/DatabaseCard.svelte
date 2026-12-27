@@ -2,8 +2,8 @@
   import FaqLink from '$lib/components/help/FaqLink.svelte'
   import StepNumber from './StepNumber.svelte'
   import { fastaLine } from '$lib/search/database'
-  // The protein database: the FASTA file, decoys (ProSE's `decoys`) and the cRAP contaminants. Under it, why
-  // ProSE cannot search the file (the search does not start), and what ProSE may mishandle in it (notices).
+  // The protein database: the FASTA file, decoys (VerSE's `decoys`) and the cRAP contaminants. Under it, why
+  // VerSE cannot search the file (the search does not start), and what VerSE may mishandle in it (notices).
   import * as Card from '$lib/components/ui/card'
   import { Label } from '$lib/components/ui/label'
   import { chooseFiles, downloadedProteomes, findProteomes, isDesktop, type ProteomeHit } from '$lib/desktop'

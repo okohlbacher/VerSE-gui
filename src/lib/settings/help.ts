@@ -1,5 +1,5 @@
 // The explanations behind the "?" of New search: what a setting does, for someone who has not run a
-// search engine before, and when to change it (`tip`). Plain words; the parameter names are ProSE's. The Help
+// search engine before, and when to change it (`tip`). Plain words; the parameter names are VerSE's. The Help
 // page's settings section shows them all (`views/help/HelpSettings.svelte`).
 
 export const HELP = {
@@ -16,7 +16,7 @@ export const HELP = {
   decoys: {
     title: 'Decoys',
     text: 'Decoys are reversed or shuffled protein sequences searched alongside the real ones. Matches to decoys show how many matches are wrong by chance, which is how the FDR is estimated.',
-    tip: 'Leave it on “Use the database’s, else generate”: ProSE adds decoys unless the FASTA has them already.',
+    tip: 'Leave it on “Use the database’s, else generate”: VerSE adds decoys unless the FASTA has them already.',
   },
   contaminants: {
     title: 'Contaminants (cRAP)',
@@ -73,27 +73,27 @@ export const HELP = {
   },
   calibration: {
     title: 'Calibration',
-    text: 'On by default (calibration:enabled in “All … parameters” switches it off). ProSE first searches the most intense tenth of the spectra with windows of at least 20 ppm, and measures the mass errors of its confident matches. The main search then uses a fragment tolerance as wide as those errors need, never wider than the one you set; the precursor window stays as you set it (calibration:precursor_sigma_factor narrows it too). The m/z values are also corrected for the median error measured (calibration:recalibrate: offset, in ten parts of the run), so a constant offset of the instrument does not cost matches. With fewer than 50 confident matches (calibration:min_psms) the pass changes nothing and your windows are used.',
+    text: 'On by default (calibration:enabled in “All … parameters” switches it off). VerSE first searches the most intense tenth of the spectra with windows of at least 20 ppm, and measures the mass errors of its confident matches. The main search then uses a fragment tolerance as wide as those errors need, never wider than the one you set; the precursor window stays as you set it (calibration:precursor_sigma_factor narrows it too). The m/z values are also corrected for the median error measured (calibration:recalibrate: offset, in ten parts of the run), so a constant offset of the instrument does not cost matches. With fewer than 50 confident matches (calibration:min_psms) the pass changes nothing and your windows are used.',
     tip: 'When Overview says the errors are off-centre or cut off by the window, search with a wider window first; calibration can then narrow it around the errors.',
   },
   threads: {
     title: 'Threads',
-    text: 'How many processor cores ProSE uses for the search. Empty uses all of them, which is the fastest.',
+    text: 'How many processor cores VerSE uses for the search. Empty uses all of them, which is the fastest.',
     tip: 'Use fewer while you need the computer for other work: the search then takes longer.',
   },
   gpu: {
     title: 'GPU',
-    text: 'ProSE can compare the spectra with the database on the graphics processor: an NVIDIA card (Windows, Linux) or the GPU of a Mac with Apple silicon. The results are the same as on the processor; large searches finish many times sooner. Automatic uses the GPU when it pays (open searches, and closed ones with a large database or many files) and the processor otherwise, also when there is no GPU or its memory is taken.',
+    text: 'VerSE can compare the spectra with the database on the graphics processor: an NVIDIA card (Windows, Linux) or the GPU of a Mac with Apple silicon. The results are the same as on the processor; large searches finish many times sooner. Automatic uses the GPU when it pays (open searches, and closed ones with a large database or many files) and the processor otherwise, also when there is no GPU or its memory is taken.',
     tip: 'Leave it on Automatic. Always stops with a message when the GPU cannot be used; Off keeps the GPU free for other work. While a search runs, its progress line says GPU or CPU.',
   },
   chunkSize: {
     title: 'Database chunk size',
-    text: 'ProSE builds an index of the fragments of every peptide in the database. With 0 it indexes the whole database at once if the memory (that of the GPU too, if it searches) holds the index, and otherwise splits the database into the fewest parts that fit. With a chunk size above 0 it takes that many proteins at a time. The parts’ results are merged.',
+    text: 'VerSE builds an index of the fragments of every peptide in the database. With 0 it indexes the whole database at once if the memory (that of the GPU too, if it searches) holds the index, and otherwise splits the database into the fewest parts that fit. With a chunk size above 0 it takes that many proteins at a time. The parts’ results are merged.',
     tip: 'Leave it at 0 unless a search still runs out of memory with a very large database (TrEMBL, many proteomes, variants for immunopeptidomics). It bounds the memory of the index only, not of the spectra, and it cannot be combined with Co-isolated precursors.',
   },
   chimeric: {
     title: 'Co-isolated precursors',
-    text: 'An MS2 spectrum often holds the fragments of more than the one precursor that was selected. With this on, ProSE looks in the survey (MS1) scan for other isotope envelopes in the isolation window, and after the best match removes the peaks it explains and searches the rest for each of them.',
+    text: 'An MS2 spectrum often holds the fragments of more than the one precursor that was selected. With this on, VerSE looks in the survey (MS1) scan for other isotope envelopes in the isolation window, and after the best match removes the peaks it explains and searches the rest for each of them.',
     tip: 'Gives more PSMs from the same spectra, so the PSM count can exceed the identified spectra (the key figures say so). It needs centroided MS1 spectra with isolation windows, and a database chunk size of 0.',
   },
   percolator: {

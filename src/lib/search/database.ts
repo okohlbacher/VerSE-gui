@@ -48,25 +48,25 @@ export function databaseChecks(
     if (ratio < DECOY_RATIO.min || ratio > DECOY_RATIO.max) {
       const n = (x: number) => x.toLocaleString('en-US')
       out.push({
-        // (no red flag: ProSE refuses such a database under 'auto', so searching it anyway would only fail)
+        // (no red flag: VerSE refuses such a database under 'auto', so searching it anyway would only fail)
         id: 'decoy-ratio',
         level: 'block',
         source: 'database',
         files: [database!.path],
         message:
           `The database has ${n(s.decoys)} ${s.decoys === 1 ? 'decoy' : 'decoys'} (marked ${s.decoyMarker}) for ${n(targets)} targets. ` +
-          'A target-decoy FDR needs about one decoy per target, so ProSE does not use these. Let ProSE generate the decoys, or choose a database with one decoy per target.',
+          'A target-decoy FDR needs about one decoy per target, so VerSE does not use these. Let VerSE generate the decoys, or choose a database with one decoy per target.',
         action: { label: 'Generate decoys', run: () => setDecoys('generate') },
       })
     }
   }
-  // (Generate is ProSE's default and does the right thing with them: a note, not a warning)
+  // (Generate is VerSE's default and does the right thing with them: a note, not a warning)
   if (s.decoyMarker && decoySetting === 'generate') {
     out.push({
       id: 'decoys-twice',
       level: 'info',
       source: 'database',
-      message: `The database has decoys of its own (${s.decoys.toLocaleString('en-US')}, marked ${s.decoyMarker}). With Generate, the default, ProSE removes them and makes one decoy per target itself. To search with the database’s decoys instead, use them.`,
+      message: `The database has decoys of its own (${s.decoys.toLocaleString('en-US')}, marked ${s.decoyMarker}). With Generate, the default, VerSE removes them and makes one decoy per target itself. To search with the database’s decoys instead, use them.`,
       action: { label: 'Use the database’s decoys', run: () => setDecoys('auto') },
     })
   }

@@ -1,13 +1,13 @@
 #!/bin/bash
-# NVIDIA's CUDA toolkit for the GPU candidate search of ProSE (WITH_CUDA), as far as OpenMS needs it: the compiler
+# NVIDIA's CUDA toolkit for the GPU candidate search of VerSE (WITH_CUDA), as far as OpenMS needs it: the compiler
 # (nvcc), the runtime (linked statically) and the CCCL headers. No installer, no root, no driver: NVIDIA's own
 # redistributable archives, pinned by version and SHA-256.
 #
 #   cuda-toolkit.sh <out>        Linux x64, or Windows x64 in Git Bash
 #
 # <out> then holds bin/nvcc, include/, lib/ and licenses/ (the EULA that goes into the bundle). Prints the CMake
-# options of the build for OPENMS_CMAKE_ARGS (build-openms.sh). The archives are kept in PROSE_CUDA_CACHE (default
-# ~/.cache/prose-gui/cuda). The versions are those of CUDA 12.8.1, the toolkit ProSE's GPU search is tested with:
+# options of the build for OPENMS_CMAKE_ARGS (build-openms.sh). The archives are kept in VERSE_CUDA_CACHE (default
+# ~/.cache/verse-gui/cuda). The versions are those of CUDA 12.8.1, the toolkit VerSE's GPU search is tested with:
 # https://developer.download.nvidia.com/compute/cuda/redist/redistrib_12.8.1.json
 set -euo pipefail
 
@@ -26,12 +26,12 @@ cuda_cccl 12.8.90 0740e9e01e4f15e17c5ab8d68bba4f8ec0eb6b84edccba4ac45112d2d2174e
     archives="cuda_nvcc 12.8.93 9fdc70b4271ed9aad4d64cd7076a7d96ec36512d074b9995fe638de669197391
 cuda_cudart 12.8.90 4a39058fd8519444a81cfc7ae055d136f48d1a31ffa41ae255b35b2edd61e13b
 cuda_cccl 12.8.90 bd8548fa1ae82f92910bebc3079e14bd58c5a92aa64596d46bd610a478cb39d7" ;;
-  *) echo "error: no CUDA build of ProSE for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+  *) echo "error: no CUDA build of VerSE for $(uname -s) $(uname -m)" >&2; exit 1 ;;
 esac
 
 mkdir -p "$1/licenses"
 OUT=$(cd "$1" && pwd -P)
-CACHE=${PROSE_CUDA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/prose-gui/cuda}
+CACHE=${VERSE_CUDA_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/verse-gui/cuda}
 mkdir -p "$CACHE"
 
 while read -r part version sha; do

@@ -1,13 +1,13 @@
 #!/bin/bash
-# Native (host toolchain) build of libOpenMS, the ProSE tool and the ProSE class tests.
+# Native (host toolchain) build of libOpenMS, the VerSE tool and the VerSE class tests.
 #
 #   build-openms.sh <openms-src> <build-dir>
 #
 # <openms-src> is any OpenMS checkout; <build-dir> is created if needed (an existing configured
 # directory is reconfigured in place, so the script is safe to re-run). It runs on the host
 # toolchain, outside native/scripts/in-env.sh. Environment overrides: JOBS (default 100),
-# VCPKG_BINARY_CACHE, VCPKG_MAX_CONCURRENCY (default 32), OPENMS_TARGETS (default: the library, ProSE
-# and the tests below; CI builds "OpenMS ProSE" only), VCPKG_INSTALL_OPTIONS (a CMake list, for
+# VCPKG_BINARY_CACHE, VCPKG_MAX_CONCURRENCY (default 32), OPENMS_TARGETS (default: the library, VerSE
+# and the tests below; CI builds "OpenMS VerSE" only), VCPKG_INSTALL_OPTIONS (a CMake list, for
 # example --clean-after-build, which CI uses to save disk space), CC and CXX (CI: gcc-13; cl on
 # Windows), VCPKG_TRIPLET (default x64-linux-dynamic; CI: arm64-osx-dynamic-sysroot-vcrel on macOS,
 # x64-windows-static-md-release on Windows, as OpenMS's own CI), OPENMS_CMAKE_ARGS (more -D options,
@@ -26,7 +26,7 @@ mkdir -p "$2"
 SRC=$(native "$(cd "$1" && pwd -P)")
 BUILD=$(native "$(cd "$2" && pwd -P)")
 JOBS=${JOBS:-100}
-BINCACHE=${VCPKG_BINARY_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/prose-vcpkg-bincache}
+BINCACHE=${VCPKG_BINARY_CACHE:-${XDG_CACHE_HOME:-$HOME/.cache}/verse-vcpkg-bincache}
 TRIPLET=${VCPKG_TRIPLET:-x64-linux-dynamic}
 
 TOOLCHAIN="$SRC/vcpkg/scripts/buildsystems/vcpkg.cmake"
@@ -71,11 +71,11 @@ if [ "${OPENMS_CONFIGURE_ONLY:-}" = 1 ]; then
   exit 0
 fi
 
-# FileInfo, ParquetDiff and FuzzyDiff are what the TOPP_ProSE tests run to inspect and compare outputs;
+# FileInfo, ParquetDiff and FuzzyDiff are what the TOPP_VerSE tests run to inspect and compare outputs;
 # without them those tests report "Not Run". PeptDeepLibraryPredictor_test is part of the PeptDeep set, the
 # QPX tests check the QPX Parquet output the app reads.
-TARGETS=${OPENMS_TARGETS:-OpenMS ProSE FileInfo ParquetDiff FuzzyDiff \
-  ProSEAlgorithm_test PeptDeepInference_test PeptDeepRescoring_test PeptDeepLibraryPredictor_test \
+TARGETS=${OPENMS_TARGETS:-OpenMS VerSE FileInfo ParquetDiff FuzzyDiff \
+  VerSEAlgorithm_test PeptDeepInference_test PeptDeepRescoring_test PeptDeepLibraryPredictor_test \
   OpenSearchModificationAnalysis_test Percolator_test \
   QPXFile_test QPXCollectionExport_test QPXValueValidation_test QPXIdentity_test ArrowIOHelpers_test}
 # shellcheck disable=SC2086 # a list of targets

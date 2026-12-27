@@ -1,8 +1,8 @@
-// ProSE's parameters as the New search page handles them: ProSE's defaults (`PROSE_PARAMETERS`,
+// VerSE's parameters as the New search page handles them: VerSE's defaults (`VERSE_PARAMETERS`,
 // generated from the pinned tool at build time), the values the page sends, and the sections of the
 // parameters.
 
-/** One of ProSE's parameters, as the web app's module described them (`ParamEntry`). */
+/** One of VerSE's parameters, as the web app's module described them (`ParamEntry`). */
 export type ParamEntry = {
   name: string
   value: number | string | boolean | number[] | string[] | null
@@ -34,7 +34,7 @@ export function sectionOf(name: string): string {
   return colon < 0 ? 'general' : name.slice(0, colon)
 }
 
-/** The entries by section, in the order of their first parameter (ProSE's order). */
+/** The entries by section, in the order of their first parameter (VerSE's order). */
 export function parameterSections(entries: ParamEntry[]): { name: string; entries: ParamEntry[] }[] {
   const sections = new Map<string, ParamEntry[]>()
   for (const e of entries) {
@@ -46,7 +46,7 @@ export function parameterSections(entries: ParamEntry[]): { name: string; entrie
   return [...sections].map(([name, list]) => ({ name, entries: list }))
 }
 
-/** ProSE's defaults by name. */
+/** VerSE's defaults by name. */
 export function defaultsOf(entries: ParamEntry[]): Record<string, unknown> {
   return Object.fromEntries(entries.map((e) => [e.name, e.value]))
 }

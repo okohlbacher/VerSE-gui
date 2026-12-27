@@ -69,7 +69,7 @@
     [`${mod} Enter`, 'New search: start the search'],
     ...(desktop
       ? ([
-          [`${mod} O`, 'Open a search setup (.prose-setup.json)'],
+          [`${mod} O`, 'Open a search setup (.verse-setup.json)'],
           [`${mod} S  ·  ${mod} ⇧ S`, 'Save the setup · Save it as'],
           [`${mod} N`, 'New search'],
           [`${mod} /`, 'This list'],

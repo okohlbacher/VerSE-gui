@@ -86,7 +86,7 @@ fn new_job() -> Option<Handle> {
 
 impl Group {
     /// Puts the child into a job of its own. (The child runs from its start; a process it starts
-    /// before it is assigned, within microseconds, would not be in the job. ProSE starts none.)
+    /// before it is assigned, within microseconds, would not be in the job. VerSE starts none.)
     pub fn new(child: &std::process::Child) -> Group {
         let job = new_job().filter(|job| {
             // SAFETY: the child's process handle is valid while `child` lives.

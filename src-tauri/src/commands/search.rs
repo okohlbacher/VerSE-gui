@@ -92,7 +92,7 @@ pub async fn read_search_file(
     Ok(Response::new(bytes))
 }
 
-/// What New search shows of the files it was given (sizes, counts and what ProSE cannot search; never
+/// What New search shows of the files it was given (sizes, counts and what VerSE cannot search; never
 /// contents).
 #[tauri::command]
 pub async fn inspect_files(paths: Vec<String>) -> Result<Vec<files::FileFacts>, String> {
@@ -114,7 +114,7 @@ pub async fn inspect_spectra(
     .map_err(|e| e.to_string())
 }
 
-/// The cores ProSE's threads may use: the threads' default ("all"). The webview's own count is capped
+/// The cores VerSE's threads may use: the threads' default ("all"). The webview's own count is capped
 /// (WebKit reports at most 8).
 #[tauri::command]
 pub fn cpu_count() -> usize {

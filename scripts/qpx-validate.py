@@ -1,4 +1,4 @@
-# Validates ProSE's QPX output folders with bigbio/qpx's own validator, as its `qpxc validate` does
+# Validates VerSE's QPX output folders with bigbio/qpx's own validator, as its `qpxc validate` does
 # (load_schema(view).validate_full(table, strict=True)): every <prefix>.<view>.parquet of a view qpx knows (psm, pg,
 # mz, run, sample, provenance), in the folder and in its runs/ subfolder (the per-input files). Prints each file's errors and warnings; exits 1 if any file has an error.
 #

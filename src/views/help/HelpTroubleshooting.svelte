@@ -48,15 +48,15 @@
       Some red flags (profile spectra, no MS2 spectra, DIA data) offer <b>Search anyway</b>: it searches the files as they are, changes
       nothing in them, and is remembered on this computer for this version of each file (its size and modification time): a file that
       changes is checked again; the notice “Searched anyway: …” has <b>Ask again</b> to take it back. It is recorded with the search, so Re-run does not ask again for unchanged files, and the methods section
-      names profile spectra and missing MS2 spectra when ProSE confirmed them. A database with far more or fewer decoys than targets is
-      no red flag: ProSE refuses it, so Start stays blocked until you click <b>Generate decoys</b>.
+      names profile spectra and missing MS2 spectra when VerSE confirmed them. A database with far more or fewer decoys than targets is
+      no red flag: VerSE refuses it, so Start stays blocked until you click <b>Generate decoys</b>.
     </li>
     <li><b>Notices</b> (advice in amber, information in grey) do not stop the search, and they are kept with it: the Overview of the
       result lists them under Checks of the search, beside what the cards found after it.</li>
     <li>
       Before Start, the app reads the flags of up to the first 1,000 MS2 spectra (within the first 64 MiB) of mzML files: whether
       they are flagged centroid or profile, their charges, activation and isolation windows. It does not look at the peaks, so a
-      mislabelled file passes. Thermo .raw, Bruker .d and mzPeak files are not inspected before Start; after the search ProSE
+      mislabelled file passes. Thermo .raw, Bruker .d and mzPeak files are not inspected before Start; after the search VerSE
       reports for them only no MS2 spectra, profile spectra and charges outside the range, not the DIA, missing-charge or
       analyzer checks.
     </li>
@@ -94,7 +94,7 @@
             <ul class="prose-list">
               {#each e.fixes as f, k (k)}<li>{f}</li>{/each}
             </ul>
-            {#if e.outside}<p class="outside"><b>Beyond prose-gui:</b> {e.outside}</p>{/if}
+            {#if e.outside}<p class="outside"><b>Beyond VerSE desktop:</b> {e.outside}</p>{/if}
           </div>
         </details>
       {/each}

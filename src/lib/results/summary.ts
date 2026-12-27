@@ -1,11 +1,11 @@
-// The statistics of a search: ProSE's QPX run and provenance views (quantms.run.parquet, one row per input;
+// The statistics of a search: VerSE's QPX run and provenance views (quantms.run.parquet, one row per input;
 // quantms.provenance.parquet, one row per step of the search, with -qpx_extended; documented in the tool's
 // documentation) and the open search's modification analysis
-// (mods/*_ModificationAnalysis_{DeltaMassStats,PTMStats}.tsv) as the web app's ProSEMultiSummary
-// (docs/parity.md, "ProSEMultiSummary").
+// (mods/*_ModificationAnalysis_{DeltaMassStats,PTMStats}.tsv) as the web app's ProSEMultiSummary, here
+// VerSEMultiSummary (docs/parity.md).
 
 import { openParquet, readObjects } from './parquet'
-import type { ProSEFileSummary, ProSEMultiSummary, ProSESummary } from './types'
+import type { VerSEFileSummary, VerSEMultiSummary, VerSESummary } from './types'
 
 /** A row of the run view: one input of the search, in input order. */
 export interface RunRow {
@@ -35,8 +35,8 @@ export interface RunRow {
    */
   psm_fdr_applied?: boolean | null
   /**
-   * MS2 spectra of the run recorded in profile mode (ProSE searches them as they are), and MS2 spectra it did not
-   * search because their recorded precursor charge is outside the charge range (ProSE since the pin d60780f605).
+   * MS2 spectra of the run recorded in profile mode (VerSE searches them as they are), and MS2 spectra it did not
+   * search because their recorded precursor charge is outside the charge range (since the pin d60780f605).
    * Undefined: the run view has no such column (ProSE before it, app 0.2.0 and earlier); null: a null value.
    */
   profile_spectra_count?: number | null
@@ -55,6 +55,8 @@ export interface SearchMeta {
   fdr: Parameters
   /** the version of the tool of the database search (its step's tool_version); '' if not recorded */
   toolVersion: string
+  /** the tool of the database search (its step's tool_name): VerSE, or ProSE, which VerSE continues */
+  toolName: string
 }
 
 const RUN_COLUMNS: (keyof RunRow)[] = [
@@ -77,7 +79,7 @@ const RUN_COLUMNS: (keyof RunRow)[] = [
   'search_seconds',
 ]
 
-/** The columns of the run view that a later ProSE added: read when it has them. */
+/** The columns of the run view that were added later: read when it has them. */
 const OPTIONAL_RUN_COLUMNS: (keyof RunRow)[] = ['psm_fdr_applied', 'profile_spectra_count', 'charge_out_of_range_spectra_count']
 
 /** A number of a view (int64 as bigint); `fallback` if it is null. */
@@ -94,7 +96,7 @@ export async function readRuns(bytes: Uint8Array): Promise<RunRow[]> {
   const file = openParquet(bytes)
   const names = new Set(file.tree.children.map((c) => c.element.name))
   const missing = RUN_COLUMNS.filter((c) => !names.has(c))
-  if (missing.length > 0) throw new Error(`the run view has not the columns of ProSE's -qpx_extended (${missing.join(', ')})`)
+  if (missing.length > 0) throw new Error(`the run view has not the columns of VerSE's -qpx_extended (${missing.join(', ')})`)
   const optional = OPTIONAL_RUN_COLUMNS.filter((c) => names.has(c))
   const rows = await readObjects(file, [...RUN_COLUMNS, ...optional])
   return rows.map((r) => ({
@@ -127,32 +129,34 @@ export async function readRuns(bytes: Uint8Array): Promise<RunRow[]> {
 
 /** The parameters of each step of the provenance view (bytes of quantms.provenance.parquet), by step name. */
 export async function readSteps(bytes: Uint8Array): Promise<Map<string, Parameters>> {
-  return (await readStepsWithVersions(bytes)).steps
+  return (await readStepsWithTools(bytes)).steps
 }
 
-/** The steps' parameters (as readSteps) and their tools' versions (tool_version; '' if not recorded), by step name. */
-async function readStepsWithVersions(bytes: Uint8Array): Promise<{ steps: Map<string, Parameters>; versions: Map<string, string> }> {
+/** The steps' parameters (as readSteps) and their tools and versions (tool_name, tool_version; '' if not recorded), by step name. */
+async function readStepsWithTools(bytes: Uint8Array): Promise<{ steps: Map<string, Parameters>; tools: Map<string, { name: string; version: string }> }> {
   const file = openParquet(bytes)
-  const versioned = file.tree.children.some((c) => c.element.name === 'tool_version')
-  const rows = await readObjects(file, versioned ? ['step_name', 'tool_version', 'parameters'] : ['step_name', 'parameters'])
+  const recorded = ['tool_name', 'tool_version'].filter((name) => file.tree.children.some((c) => c.element.name === name))
+  const rows = await readObjects(file, ['step_name', ...recorded, 'parameters'])
   const steps = new Map<string, Parameters>()
-  const versions = new Map<string, string>()
+  const tools = new Map<string, { name: string; version: string }>()
   for (const r of rows) {
     const parameters = new Map<string, string>()
     for (const p of (r.parameters as { key: string; value: string }[] | null) ?? []) parameters.set(p.key, p.value ?? '')
     steps.set(String(r.step_name), parameters)
-    versions.set(String(r.step_name), typeof r.tool_version === 'string' ? r.tool_version : '')
+    const text = (v: unknown) => (typeof v === 'string' ? v : '')
+    tools.set(String(r.step_name), { name: text(r.tool_name), version: text(r.tool_version) })
   }
-  return { steps, versions }
+  return { steps, tools }
 }
 
 /** The search's meta data from the bytes of the run and provenance views. Throws if a step is missing. */
 export async function readMeta(runBytes: Uint8Array, provenanceBytes: Uint8Array): Promise<SearchMeta> {
-  const [runs, { steps, versions }] = await Promise.all([readRuns(runBytes), readStepsWithVersions(provenanceBytes)])
+  const [runs, { steps, tools }] = await Promise.all([readRuns(runBytes), readStepsWithTools(provenanceBytes)])
   const search = steps.get('peptide_search')
   const fdr = steps.get('target_decoy_fdr')
-  if (!search || !fdr) throw new Error('the provenance view has not the steps of ProSE (peptide_search, target_decoy_fdr)')
-  return { runs, search, fdr, toolVersion: versions.get('peptide_search') ?? '' }
+  if (!search || !fdr) throw new Error('the provenance view has not the steps of VerSE (peptide_search, target_decoy_fdr)')
+  const tool = tools.get('peptide_search')
+  return { runs, search, fdr, toolVersion: tool?.version ?? '', toolName: tool?.name === 'ProSE' ? 'ProSE' : 'VerSE' }
 }
 
 /** A number parameter; `fallback` if it is missing or not a number. */
@@ -162,10 +166,10 @@ export const parameterNumber = (p: Parameters, key: string, fallback = 0): numbe
 }
 export const parameterFlag = (p: Parameters, key: string): boolean => p.get(key) === 'true'
 
-const STATUSES: ProSEFileSummary['status'][] = ['EXECUTION_OK', 'INPUT_FILE_EMPTY', 'UNEXPECTED_RESULT', 'UNKNOWN_ERROR', 'ILLEGAL_PARAMETERS']
+const STATUSES: VerSEFileSummary['status'][] = ['EXECUTION_OK', 'INPUT_FILE_EMPTY', 'UNEXPECTED_RESULT', 'UNKNOWN_ERROR', 'ILLEGAL_PARAMETERS']
 
 /** A mass error estimate; null: none. */
-function massError(median: number | null, mad: number | null, recommended: number | null): ProSESummary['run']['precursorError'] {
+function massError(median: number | null, mad: number | null, recommended: number | null): VerSESummary['run']['precursorError'] {
   if (median === null || mad === null || recommended === null) return null
   return { median, mad, recommended }
 }
@@ -174,17 +178,17 @@ function massError(median: number | null, mad: number | null, recommended: numbe
  * The rescoring outcome of a run: null when the search did not rescore (the web app has null for a search
  * with `rescore: false`), else applied, skipped and warning.
  */
-function percolator(r: RunRow): ProSEFileSummary['percolator'] {
+function percolator(r: RunRow): VerSEFileSummary['percolator'] {
   if (r.rescoring_applied === null) return null
   if (!r.rescoring_applied && r.rescoring_skipped_reason === null) return null
   return { applied: r.rescoring_applied, skipped: r.rescoring_skipped_reason, warning: r.rescoring_warning }
 }
 
 /**
- * Whether ProSE applied the PSM FDR to run `r` (`ProSEFileSummary.psmFdrApplied`): the run view's psm_fdr_applied,
+ * Whether VerSE applied the PSM FDR to run `r` (`VerSEFileSummary.psmFdrApplied`): the run view's psm_fdr_applied,
  * else the provenance's (target_decoy_fdr: psm_fdr_applied, of the whole search: false if some run had it skipped),
  * else, for a ProSE that reports neither, inferred: a PSM FDR was requested and no PSM of the run has a q-value
- * (`hasQValues`; ProSE skips the PSM FDR of a run without decoy PSMs and leaves the q-values out). Null: no PSM FDR
+ * (`hasQValues`; VerSE skips the PSM FDR of a run without decoy PSMs and leaves the q-values out). Null: no PSM FDR
  * was requested.
  */
 function psmFdrAppliedOf(r: RunRow, meta: SearchMeta, hasQValues: boolean | undefined): boolean | null {
@@ -204,11 +208,11 @@ function psmFdrAppliedOf(r: RunRow, meta: SearchMeta, hasQValues: boolean | unde
 export function toSummary(
   meta: SearchMeta,
   paths: string[],
-  modificationAnalysis: ProSESummary['modificationAnalysis'],
+  modificationAnalysis: VerSESummary['modificationAnalysis'],
   hasQValues?: boolean[],
-): ProSEMultiSummary {
+): VerSEMultiSummary {
   const s = meta.search
-  const files: ProSEFileSummary[] = meta.runs.map((r, i) => ({
+  const files: VerSEFileSummary[] = meta.runs.map((r, i) => ({
     path: paths[i] ?? r.run_accession,
     status: STATUSES.find((x) => x === r.search_status) ?? 'UNKNOWN_ERROR',
     ms2Spectra: r.ms2_spectra_count,
@@ -263,7 +267,7 @@ export function targetPsmsOf(runs: RunRow[]): number {
   return runs.reduce((n, r) => n + (Number.isFinite(r.identified_spectra_count) ? r.identified_spectra_count : 0), 0)
 }
 
-/** ProSE's parameters as its provenance view records them (peptide_search), by the names of the app's settings. */
+/** VerSE's parameters as its provenance view records them (peptide_search), by the names of the app's settings. */
 export const QPX_PARAMETERS: [string, string, 'number' | 'text' | 'list'][] = [
   ['enzyme', 'enzyme', 'text'],
   ['enzyme_specificity', 'peptide:enzyme_specificity', 'text'],
@@ -330,7 +334,7 @@ function residueCounts(s: string | undefined): Record<string, number> {
  * The modification analysis of the TSVs (six significant digits). The PTM table has no charge states:
  * chargeStates is 0 (the web app's screens do not show it).
  */
-export function parseModificationAnalysis(deltaMassStats: string, ptmStats: string): NonNullable<ProSESummary['modificationAnalysis']> {
+export function parseModificationAnalysis(deltaMassStats: string, ptmStats: string): NonNullable<VerSESummary['modificationAnalysis']> {
   const d = parseTsv(deltaMassStats)
   const p = parseTsv(ptmStats)
   return {
@@ -338,7 +342,7 @@ export function parseModificationAnalysis(deltaMassStats: string, ptmStats: stri
       totalPSMs: toNumber(d.header.get('Total PSMs')),
       modifiedPSMs: toNumber(d.header.get('Modified PSMs')),
       unmodifiedPSMs: toNumber(d.header.get('Unmodified PSMs')),
-      // ProSE since OpenMS #10715 counts the target PSMs only and says how many decoy PSMs it left out
+      // VerSE since OpenMS #10715 counts the target PSMs only and says how many decoy PSMs it left out
       ...(d.header.has('Decoy PSMs') ? { decoyPSMs: toNumber(d.header.get('Decoy PSMs')) } : {}),
       meanDeltaMass: toNumber(d.header.get('Mean Delta Mass')),
       medianDeltaMass: toNumber(d.header.get('Median Delta Mass')),

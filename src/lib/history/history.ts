@@ -1,10 +1,10 @@
 // History and results archives, without Tauri or Svelte: the record of a search (`search.json`), what is
 // written to the search's folder when the search is saved, how a folder is opened again, and the
-// results archive (`.prose`: the folder's regular files as a zip, made and read here with fflate).
+// results archive (`.verse`: the folder's regular files as a zip, made and read here with fflate).
 //
 // The folder is the shim's (docs/parity.md for the tool's outputs); History adds
 //
-//   search.json     the record below, written as soon as ProSE has ended (before the results are read,
+//   search.json     the record below, written as soon as VerSE has ended (before the results are read,
 //                   from the request and the QPX run view qpx/quantms.run.parquet): a folder with it is a
 //                   saved search
 //   proteins.fasta  every protein of the result's protein table (accession, description, sequence;
@@ -56,7 +56,7 @@ export type SearchRecord = {
   name: string
   /** ISO 8601, when the search finished. */
   createdAt: string
-  /** The version of the app that saved it, and of the ProSE tool that searched. */
+  /** The version of the app that saved it, and of the VerSE tool that searched. */
   appVersion: string
   toolVersion: string
   /** The names of the searched files, in the order of the design. */
@@ -65,7 +65,7 @@ export type SearchRecord = {
   database: string
   design: DesignResolution
   settings: {
-    /** The parameters that differ from ProSE's defaults. */
+    /** The parameters that differ from VerSE's defaults. */
     parameters: Record<string, unknown>
     /** The fixed modifications of the search (OpenMS names), which the tables do not mark. */
     fixedMods: string[]
@@ -124,13 +124,13 @@ export class ArchiveError extends Error {
   }
 }
 
-/** The archive (or stored search) was saved by a newer version of ProSE than this one. */
+/** The archive (or stored search) was saved by a newer version of VerSE than this one. */
 export class ArchiveVersionError extends ArchiveError {
   readonly schema: number
   constructor(schema: number, kind: 'results archive' | 'search' = 'results archive') {
     super(
-      `This ${kind} was saved by a newer version of ProSE (schema ${schema}) and cannot be opened by this one ` +
-        `(it reads schema ${SCHEMA_VERSION}). Open it with the latest version of ProSE.`,
+      `This ${kind} was saved by a newer version of VerSE (schema ${schema}) and cannot be opened by this one ` +
+        `(it reads schema ${SCHEMA_VERSION}). Open it with the latest version of VerSE.`,
     )
     this.name = 'ArchiveVersionError'
     this.schema = schema
@@ -162,13 +162,13 @@ export interface HistoryBackend {
    */
   saveArchive(id: string, name: string, onProgress?: (fraction: number) => void): Promise<string | null>
   /**
-   * The open dialog for a `.prose` file, then the file chosen unpacked where it is, entry by entry, into a new
+   * The open dialog for a `.verse` file, then the file chosen unpacked where it is, entry by entry, into a new
    * search folder (the Rust side: the page never names a path, and holds nothing of the archive), `onProgress`
    * told how far (0–1). The new search's id, or null if the user cancelled. A backend without it opens archives
    * in memory (`openArchive`, `importEntries`).
    */
   importArchiveFile?(onProgress?: (fraction: number) => void): Promise<string | null>
-  /** In memory: the open dialog for a `.prose` file and the bytes of the file chosen, or null if the user cancelled. */
+  /** In memory: the open dialog for a `.verse` file and the bytes of the file chosen, or null if the user cancelled. */
   openArchive?(): Promise<Uint8Array | null>
   /** In memory: makes a search folder of the entries (see `frameEntries`): its new id. */
   importEntries?(body: Uint8Array): Promise<string>
@@ -181,7 +181,7 @@ export interface HistoryBackend {
   location?(): Promise<SearchesLocation>
   /**
    * The system's folder dialog, then the folder chosen for new searches (the shim takes an empty folder, or one with
-   * ProSE's searches only; else it rejects with why): the new location, or null if the user cancelled.
+   * VerSE's searches only; else it rejects with why): the new location, or null if the user cancelled.
    */
   chooseLocation?(): Promise<SearchesLocation | null>
   /** New searches go to the app's own folder again. */
@@ -209,8 +209,8 @@ export function recordOf(result: OpenResult, name: string, toolVersion: string):
 }
 
 /**
- * The record of a search whose ProSE has ended, before its results are read: from the request (`search`)
- * and the target PSMs that ProSE reports (`psms`, `psmsOfSearch`).
+ * The record of a search whose VerSE has ended, before its results are read: from the request (`search`)
+ * and the target PSMs that VerSE reports (`psms`, `psmsOfSearch`).
  */
 export function endedRecordOf(search: EndedSearch, name: string, toolVersion: string, psms: number): SearchRecord {
   const s = search.settings
@@ -246,7 +246,7 @@ export function endedRecordOf(search: EndedSearch, name: string, toolVersion: st
 
 /**
  * The target PSMs of a search by its QPX run view (the sum of `identified_spectra_count`; 0 if it says none).
- * Rejects if the file is missing or is not ProSE's run view.
+ * Rejects if the file is missing or is not VerSE's run view.
  */
 export async function psmsOfSearch(backend: HistoryBackend, id: string): Promise<number> {
   const bytes = await backend.read(id, RUNS)
@@ -268,7 +268,7 @@ export function parseRecord(text: string, kind: 'results archive' | 'search' = '
     throw new ArchiveError(`${RECORD_FILE} is not valid JSON.`)
   }
   if (!isObject(value)) throw new ArchiveError(`${RECORD_FILE} is not a search record.`)
-  if (typeof value.schema !== 'number') throw new ArchiveError(`${RECORD_FILE} has no schema: it is not a ProSE search record.`)
+  if (typeof value.schema !== 'number') throw new ArchiveError(`${RECORD_FILE} has no schema: it is not a VerSE search record.`)
   if (value.schema > SCHEMA_VERSION) throw new ArchiveVersionError(value.schema, kind)
   if (!Number.isInteger(value.schema) || value.schema < OLDEST_SCHEMA) throw new ArchiveError(`${RECORD_FILE} has the unknown schema ${value.schema}.`)
   const bad = (what: string) => new ArchiveError(`${RECORD_FILE} is incomplete: ${what}.`)
@@ -321,7 +321,7 @@ export function resultFromRecord(record: SearchRecord, outcome: OpenResult['outc
 
 /**
  * `proteins.fasta`: every protein of the result's protein table, as searched (decoys included; those
- * ProSE generated with the sequences the reader rebuilt). The reader looks here first.
+ * VerSE generated with the sequences the reader rebuilt). The reader looks here first.
  */
 export function proteinsFasta(tables: ResultTables): string {
   const { count, accession, description, sequence } = tables.proteins
@@ -378,10 +378,10 @@ export async function openSearch(
 //------------------------------------------------------------------------------------------------
 // Results archives
 
-/** `<name>.prose`, the name reduced to letters (of any script), digits, `-`, `_` and `.` (`fileSafe`). */
+/** `<name>.verse`, the name reduced to letters (of any script), digits, `-`, `_` and `.` (`fileSafe`). */
 export function archiveFileName(name: string): string {
   const safe = fileSafe(name)
-  return `${safe.length >= 1 ? safe : 'prose-results'}.prose`
+  return `${safe.length >= 1 ? safe : 'verse-results'}.verse`
 }
 
 /** The name a result has in results archives and exports when History has none for it. */
@@ -396,9 +396,10 @@ export const LEVEL = 1
 
 /**
  * Files of the folder that an archive leaves out: the database copy (`proteins.fasta` has the sequences)
- * and the tool's log (its first line is the full command line, with paths of this computer). As `archive.rs` `LEFT_OUT`.
+ * and the tool's log (its first line is the full command line, with paths of this computer; prose.log: that of a
+ * search of the ProSE app). As `archive.rs` `LEFT_OUT`.
  */
-export const LEFT_OUT: ReadonlySet<string> = new Set(['database.fasta', 'database.json', 'database-source.json', 'prose.log'])
+export const LEFT_OUT: ReadonlySet<string> = new Set(['database.fasta', 'database.json', 'database-source.json', 'verse.log', 'prose.log'])
 
 /**
  * `inputs.json` as an archive holds it: the files by name only, not the paths of this computer.
@@ -512,7 +513,7 @@ function centralDirectory(bytes: Uint8Array): CentralEntry[] {
     }
   }
   const broken = () => new ArchiveError('This file is not a results archive: its zip directory cannot be read.')
-  const zip64 = () => new ArchiveError('This results archive uses the zip64 format (a large search), which opens in the ProSE desktop app only.')
+  const zip64 = () => new ArchiveError('This results archive uses the zip64 format (a large search), which opens in the VerSE desktop app only.')
   if (eocd < 0) throw broken()
   if (eocd >= 20 && view.getUint32(eocd - 20, true) === 0x07064b50) throw zip64()
   const count = view.getUint16(eocd + 10, true)
@@ -544,7 +545,7 @@ function centralDirectory(bytes: Uint8Array): CentralEntry[] {
 }
 
 /**
- * The files of a results archive, checked before anything is written: a zip with `.prose`'s plain names
+ * The files of a results archive, checked before anything is written: a zip with `.verse`'s plain names
  * (no `..`, no absolute path, no link, no name twice, no file that is also a folder), within the size
  * limit (`maxUnpacked`, the sum of the sizes the zip declares, checked again as fflate unpacks it), and a
  * `search.json` of this schema. The zip's directory is read here and by fflate, and the two must agree
@@ -602,7 +603,7 @@ export function unpackArchive(bytes: Uint8Array, maxUnpacked = MAX_UNPACKED): { 
     }
   }
   const record = entries.find((e) => e.name === RECORD_FILE)
-  if (!record) throw new ArchiveError(`This file is not a ProSE results archive: it has no ${RECORD_FILE}.`)
+  if (!record) throw new ArchiveError(`This file is not a VerSE results archive: it has no ${RECORD_FILE}.`)
   parseRecord(new TextDecoder().decode(record.data), 'results archive')
   return entries
 }
@@ -630,7 +631,7 @@ export function frameEntries(entries: { name: string; data: Uint8Array }[]): Uin
 }
 
 /**
- * Opens the dialog for a `.prose` file and makes a search of it in History: the Rust side unpacks the file where
+ * Opens the dialog for a `.verse` file and makes a search of it in History: the Rust side unpacks the file where
  * it is (`importArchiveFile`, `onProgress` told how far, 0–1); a backend without it reads the file into memory.
  * Resolves with the new search's id, or null if the user cancelled. Throws an ArchiveError that says what is wrong.
  */

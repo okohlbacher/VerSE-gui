@@ -4,15 +4,15 @@
 mod common;
 
 use common::TempDir;
-use prose_desktop_lib::history::{
-    is_search_folder, list_in, lock_partial, save_record, sweep_in, SWEEP_GRACE,
-};
-use prose_desktop_lib::location::{
-    check_folder, choose, use_default, Locations, DEFAULT_FOLDER, SETTINGS_FILE,
-};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
+use verse_desktop_lib::history::{
+    is_search_folder, list_in, lock_partial, save_record, sweep_in, SWEEP_GRACE,
+};
+use verse_desktop_lib::location::{
+    check_folder, choose, use_default, Locations, DEFAULT_FOLDER, SETTINGS_FILE,
+};
 
 fn record(id: &str) -> String {
     format!(
@@ -32,7 +32,7 @@ fn saved(dir: &Path, id: &str) {
 fn setup() -> (TempDir, PathBuf, PathBuf) {
     let tmp = TempDir::new("location");
     let data = tmp.path().join("app data");
-    let mine = tmp.path().join("D drive").join("ProSE searches");
+    let mine = tmp.path().join("D drive").join("VerSE searches");
     fs::create_dir_all(&data).unwrap();
     fs::create_dir_all(&mine).unwrap();
     (tmp, data, mine)

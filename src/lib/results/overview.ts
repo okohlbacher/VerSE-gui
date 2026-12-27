@@ -1,7 +1,7 @@
 // The Overview tab's per-file table: what the search reports of each file, in plain words.
 
 import { formatPercent, formatQ } from '../format/fdr'
-import type { ProSEFileStatus, ProSEFileSummary, ProSEMultiSummary } from '../results/types'
+import type { VerSEFileStatus, VerSEFileSummary, VerSEMultiSummary } from '../results/types'
 import { formatCount } from './display'
 import { baseName, type ResultModel } from './model'
 
@@ -9,7 +9,7 @@ import { baseName, type ResultModel } from './model'
 export type EngineNote = { short: string; full: string }
 
 export type PercolatorStatus = {
-  /** `off`: the search did not rescore (the PSMs keep ProSE's scores). */
+  /** `off`: the search did not rescore (the PSMs keep VerSE's scores). */
   kind: 'applied' | 'skipped' | 'off'
   label: string
   /** Why Percolator was skipped. */
@@ -17,7 +17,7 @@ export type PercolatorStatus = {
   warning: EngineNote | null
 }
 
-/** ProSE's Percolator texts we know, in short plain words. */
+/** VerSE's Percolator texts we know, in short plain words. */
 const SHORT_NOTES: [RegExp, string][] = [
   [/sanity check rejected the learned model/i, 'Too few confident PSMs, so scored by the best single feature'],
   [/^Only (\d+) PSMs, Percolator rescoring needs at least (\d+)/, 'Only $1 PSMs, at least $2 needed'],
@@ -38,13 +38,13 @@ export function engineNote(text: string | null): EngineNote | null {
   return { short: first.length > 80 ? `${first.slice(0, 79).trimEnd()}…` : first, full }
 }
 
-export function percolatorStatus(p: ProSEFileSummary['percolator']): PercolatorStatus {
+export function percolatorStatus(p: VerSEFileSummary['percolator']): PercolatorStatus {
   if (p === null) return { kind: 'off', label: 'Not used', detail: null, warning: null }
   if (p.applied) return { kind: 'applied', label: 'Rescored', detail: null, warning: engineNote(p.warning) }
   return { kind: 'skipped', label: 'Skipped', detail: engineNote(p.skipped), warning: engineNote(p.warning) }
 }
 
-const statusLabels: Record<ProSEFileStatus, string> = {
+const statusLabels: Record<VerSEFileStatus, string> = {
   EXECUTION_OK: 'Searched',
   INPUT_FILE_EMPTY: 'No spectra to search',
   UNEXPECTED_RESULT: 'Unexpected result',
@@ -53,7 +53,7 @@ const statusLabels: Record<ProSEFileStatus, string> = {
 }
 
 /** The exit status of a file's search in plain words; `ok` for a file that was searched. */
-export function fileStatus(status: ProSEFileStatus): { ok: boolean; label: string } {
+export function fileStatus(status: VerSEFileStatus): { ok: boolean; label: string } {
   return { ok: status === 'EXECUTION_OK', label: statusLabels[status] ?? 'Unknown status' }
 }
 
@@ -82,12 +82,12 @@ export type FileRow = {
   status: { ok: boolean; label: string }
   /** The PSM FDR was requested but not applied to the file's PSMs (no decoy PSM): they have no q-value. */
   psmFdrSkipped: boolean
-  /** What ProSE reports about the file's spectra that limits its search (`inputWarnings`). */
+  /** What VerSE reports about the file's spectra that limits its search (`inputWarnings`). */
   inputWarnings: InputWarning[]
 }
 
 /** One row per searched file, in the order of the search (the summary lists its files in that order). */
-export function fileRows(m: ResultModel, summary: ProSEMultiSummary): FileRow[] {
+export function fileRows(m: ResultModel, summary: VerSEMultiSummary): FileRow[] {
   return m.tables.files.map((path, index) => {
     const f = summary.files[index]
     const designRow = m.design.rows[index]
@@ -112,13 +112,13 @@ export function fileRows(m: ResultModel, summary: ProSEMultiSummary): FileRow[] 
 export type InputWarning = { kind: 'no-ms2' | 'profile' | 'charge'; short: string; text: string }
 
 /**
- * What ProSE reports about a file's spectra that limits its search, each only when it applies: no MS2 spectra
- * (e.g. an MS1-only file: nothing is searched), MS2 spectra in profile mode (ProSE expects centroided spectra and
+ * What VerSE reports about a file's spectra that limits its search, each only when it applies: no MS2 spectra
+ * (e.g. an MS1-only file: nothing is searched), MS2 spectra in profile mode (VerSE expects centroided spectra and
  * searches them as they are), MS2 spectra not searched because their recorded precursor charge is outside the
- * charge range. The last two come from run-view columns of ProSE since the pin d60780f605; a summary of an earlier
+ * charge range. The last two come from run-view columns since the pin d60780f605; a summary of an earlier
  * ProSE has none.
  */
-export function inputWarnings(f: ProSEFileSummary): InputWarning[] {
+export function inputWarnings(f: VerSEFileSummary): InputWarning[] {
   const name = baseName(f.path)
   const m = f.ms2Spectra
   /** "all 139 MS2 spectra are", "3 of 139 MS2 spectra are", "1 of 139 MS2 spectra is" */
@@ -135,7 +135,7 @@ export function inputWarnings(f: ProSEFileSummary): InputWarning[] {
       kind: 'profile',
       short: `${formatCount(profile)} profile spectra`,
       text:
-        `${name}: ${some(profile, 'are', 'is')} in profile mode. ProSE expects centroided spectra and searched ` +
+        `${name}: ${some(profile, 'are', 'is')} in profile mode. VerSE expects centroided spectra and searched ` +
         `${one ? 'it as it is' : 'them as they are'}, which identifies few peptides, if any: centroid (peak-pick) the spectra first.`,
     })
   }
@@ -159,20 +159,20 @@ export const LISTED_INPUT_WARNINGS = 3
  * The notices above the results about the inputs' spectra (`inputWarnings` of every file, in file order); beyond
  * `LISTED_INPUT_WARNINGS`, one line says how many more there are. Empty: nothing to say.
  */
-export function inputNotices(summary: ProSEMultiSummary): string[] {
+export function inputNotices(summary: VerSEMultiSummary): string[] {
   return inputNoticeItems(summary).map((n) => n.text)
 }
 
 /** `inputNotices` with the kind of each (null: the "more notes" line), so that each can link to Help. */
-export function inputNoticeItems(summary: ProSEMultiSummary): { kind: InputWarning['kind'] | null; text: string }[] {
+export function inputNoticeItems(summary: VerSEMultiSummary): { kind: InputWarning['kind'] | null; text: string }[] {
   const all = summary.files.flatMap((f) => inputWarnings(f).map((w) => ({ kind: w.kind, text: w.text })))
   if (all.length <= LISTED_INPUT_WARNINGS) return all
   const more = all.length - LISTED_INPUT_WARNINGS + 1
   return [...all.slice(0, LISTED_INPUT_WARNINGS - 1), { kind: null, text: `${more} more notes on the files' spectra: see the file list in Overview.` }]
 }
 
-/** The files whose PSM FDR was requested but not applied (ProSE skips it for a file without decoy PSMs). */
-export function psmFdrSkipped(summary: ProSEMultiSummary): ProSEFileSummary[] {
+/** The files whose PSM FDR was requested but not applied (VerSE skips it for a file without decoy PSMs). */
+export function psmFdrSkipped(summary: VerSEMultiSummary): VerSEFileSummary[] {
   return summary.files.filter((f) => f.psmFdrApplied === false)
 }
 
@@ -180,30 +180,30 @@ export function psmFdrSkipped(summary: ProSEMultiSummary): ProSEFileSummary[] {
  * Whether the PSM FDR applies to none of the PSMs: every file with PSMs had it skipped (and some file has PSMs). Then
  * there are no PSM q-values to filter by.
  */
-export function psmFdrAppliedToNone(summary: ProSEMultiSummary): boolean {
+export function psmFdrAppliedToNone(summary: VerSEMultiSummary): boolean {
   const withPsms = summary.files.filter((f) => f.targetPSMs + f.decoyPSMs > 0)
   return withPsms.length > 0 && withPsms.every((f) => f.psmFdrApplied === false)
 }
 
 /**
- * The search asked for no PSM FDR: a search without decoys (decoys 'ignore'), for which the app sends no FDR (ProSE could
+ * The search asked for no PSM FDR: a search without decoys (decoys 'ignore'), for which the app sends no FDR (VerSE could
  * not estimate one). Its PSMs have no q-value.
  */
-export function psmFdrOff(summary: ProSEMultiSummary): boolean {
+export function psmFdrOff(summary: VerSEMultiSummary): boolean {
   return summary.psmFdr === 0
 }
 
-const NO_DECOYS = 'The search had no decoys, so ProSE could not estimate an FDR and applied none'
+const NO_DECOYS = 'The search had no decoys, so VerSE could not estimate an FDR and applied none'
 
 /**
- * Why ProSE can report the PSM FDR as not applied to a file, in one sentence for every message: an earlier ProSE skipped
+ * Why VerSE can report the PSM FDR as not applied to a file, in one sentence for every message: an earlier ProSE skipped
  * it for a file in which no PSM matched a decoy; the current one applies a conservative estimate (1 / T) instead.
  */
 export const PSM_FDR_SKIPPED_WHY =
-  'ProSE reported the PSM FDR as not applied (an earlier ProSE skipped it for a file in which no PSM matched a decoy; the current one applies a conservative estimate instead).'
+  'VerSE reported the PSM FDR as not applied (an earlier ProSE skipped it for a file in which no PSM matched a decoy; the current one applies a conservative estimate instead).'
 
 /** The Overview's "PSM FDR": the cutoff, and to which files it was not applied. */
-export function psmFdrFact(summary: ProSEMultiSummary): { value: string; title: string } {
+export function psmFdrFact(summary: VerSEMultiSummary): { value: string; title: string } {
   if (psmFdrOff(summary)) return { value: 'off (no decoys)', title: `${NO_DECOYS}: the PSMs have no q-value and are not FDR-controlled.` }
   const cutoff = `${formatPercent(summary.psmFdr)} (${formatQ(summary.psmFdr)})`
   const skipped = psmFdrSkipped(summary)
@@ -222,7 +222,7 @@ export function psmFdrFact(summary: ProSEMultiSummary): { value: string; title: 
  * The notice above the results when the PSM FDR was requested but not applied to some file, or null: its PSMs have
  * no q-value and are not FDR-controlled, though they are listed.
  */
-export function psmFdrNotice(summary: ProSEMultiSummary): string | null {
+export function psmFdrNotice(summary: VerSEMultiSummary): string | null {
   if (psmFdrOff(summary)) {
     return summary.files.some((f) => f.targetPSMs > 0)
       ? `${NO_DECOYS}: its PSMs have no q-value and are not FDR-controlled. Search with decoys to control the FDR.`

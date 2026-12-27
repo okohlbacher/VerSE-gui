@@ -2,12 +2,12 @@ import { describe, expect, test } from 'vitest'
 import { sampleDesign, sampleTables } from './fixtures'
 import { buildModel } from './model'
 import { parameterEcho, sanityFindings, type SanityInput } from './sanity'
-import type { ProSEMultiSummary } from './types'
+import type { VerSEMultiSummary } from './types'
 
 // Post-run checks (G11): plumbing, decoys, isotope peaks, retention times, the parameter echo.
 
 const summary = (files: { path: string; ms2Spectra: number }[], decoyProteins = 4, psmFdr = 0.01) =>
-  ({ files, psmFdr, search: { targetProteins: 4, decoyProteins } }) as unknown as ProSEMultiSummary
+  ({ files, psmFdr, search: { targetProteins: 4, decoyProteins } }) as unknown as VerSEMultiSummary
 const model = (edit?: (t: ReturnType<typeof sampleTables>) => void) => {
   const t = sampleTables()
   edit?.(t)
@@ -44,12 +44,12 @@ describe('checks of a finished search', () => {
     expect(ids(input({ model: model((t) => t.psms.rt.fill(3600 * 60)) }))).toEqual(['rt-unit', 'rt-unit'])
   })
 
-  test('the parameter echo: what ProSE recorded beside what was set', () => {
+  test('the parameter echo: what VerSE recorded beside what was set', () => {
     const provenance = { enzyme: 'Trypsin/P', precursor_mass_tolerance_lower: '10', fixed_modifications: 'Carbamidomethyl (C)' }
     const echo = parameterEcho({ enzyme: 'Trypsin/P', 'modifications:fixed': ['Carbamidomethyl (C)'] }, provenance)
     expect(echo.every((e) => e.same)).toBe(true)
     expect(ids(input({ parameters: { enzyme: 'Lys-C' }, provenance }))).toEqual(['parameter-echo'])
-    expect(sanityFindings(input({ parameters: { enzyme: 'Lys-C' }, provenance }))[0].message).toBe('ProSE used enzyme = Trypsin/P, not Lys-C as set.')
+    expect(sanityFindings(input({ parameters: { enzyme: 'Lys-C' }, provenance }))[0].message).toBe('VerSE used enzyme = Trypsin/P, not Lys-C as set.')
     expect(parameterEcho({}, undefined)).toEqual([])
   })
 })

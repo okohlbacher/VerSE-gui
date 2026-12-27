@@ -112,7 +112,7 @@ describe('the record', () => {
   test('a newer schema is refused with a message', () => {
     const newer = JSON.stringify({ ...recordOf(result, 'x', '1'), schema: 3 })
     expect(() => parseRecord(newer)).toThrow(ArchiveVersionError)
-    expect(() => parseRecord(newer)).toThrow(/saved by a newer version of ProSE \(schema 3\).*reads schema 2/)
+    expect(() => parseRecord(newer)).toThrow(/saved by a newer version of VerSE \(schema 3\).*reads schema 2/)
     expect(() => parseRecord(newer, 'results archive')).toThrow(/This results archive was saved by a newer version/)
     expect(() => parseRecord(newer)).toThrow(/This search was saved by a newer version/)
   })
@@ -209,7 +209,7 @@ describe('a saved search', () => {
     const backend = await savedBackend()
     const folder = backend.folders.get('100-0')!
     folder.set('search.json', strToU8(JSON.stringify({ ...recordOf(result, 'x', '1'), schema: 7 })))
-    await expect(openSearch(backend, '100-0')).rejects.toThrow(/newer version of ProSE \(schema 7\)/)
+    await expect(openSearch(backend, '100-0')).rejects.toThrow(/newer version of VerSE \(schema 7\)/)
     folder.delete('search.json')
     await expect(openSearch(backend, '100-0')).rejects.toThrow(ArchiveError)
   })
@@ -229,9 +229,9 @@ function renamed(zip: Uint8Array, from: string, to: string): Uint8Array {
 describe('results archives', () => {
   test('an archive round-trips (export, import, same tables)', async () => {
     const backend = await savedBackend('100-0', 'My search')
-    expect(await exportArchive(backend, '100-0', 'My search')).toBe('/saved/My_search.prose')
+    expect(await exportArchive(backend, '100-0', 'My search')).toBe('/saved/My_search.verse')
     const [{ name, bytes }] = backend.saved
-    expect(name).toBe('My_search.prose')
+    expect(name).toBe('My_search.verse')
     // a zip of the folder's files, search.json first, no links, no database copy
     const zipped = unpackArchive(bytes)
     expect(zipped[0].name).toBe('search.json')
@@ -239,8 +239,8 @@ describe('results archives', () => {
 
     // another computer: a fresh backend, the file chosen in the open dialog
     const other = new MemoryBackend()
-    other.archives.set('/home/me/My_search.prose', bytes)
-    other.chosen = '/home/me/My_search.prose'
+    other.archives.set('/home/me/My_search.verse', bytes)
+    other.chosen = '/home/me/My_search.verse'
     const id = await importArchive(other)
     expect(id).not.toBeNull()
     expect(id).not.toBe('100-0')
@@ -264,12 +264,13 @@ describe('results archives', () => {
     // the imported search is marked, and the database path of its footer is refused (not "not found"):
     // the reader goes on with proteins.fasta and has no warning
     expect(JSON.parse(new TextDecoder().decode(other.folders.get(id!)!.get('search.json')!)).imported).toBe(true)
-    await expect(other.read(id!, '/tmp/prose-fixture-rouhIU/search/database.fasta')).rejects.toThrow(/imported search reads only its own folder/)
+    await expect(other.read(id!, '/tmp/verse-fixture-rouhIU/search/database.fasta')).rejects.toThrow(/imported search reads only its own folder/)
     expect(opened.result.outcome.warnings).toEqual(result.outcome.warnings)
   })
 
   test('an archive does not carry the database copy or the paths of this computer', async () => {
     const backend = await savedBackend()
+    backend.folders.get('100-0')!.set('verse.log', strToU8('$ /home/me/VerSE -in /home/me/data/a.mzML'))
     backend.folders.get('100-0')!.set('prose.log', strToU8('$ /home/me/ProSE -in /home/me/data/a.mzML'))
     // (saving the proteins removed database.fasta; a folder still has it before its results are read)
     expect(backend.folders.get('100-0')!.has('database.fasta')).toBe(false)
@@ -277,6 +278,7 @@ describe('results archives', () => {
     await exportArchive(backend, '100-0', 'x')
     const files = Object.fromEntries(unpackArchive(backend.saved[0].bytes).map((e) => [e.name, e.data]))
     expect(Object.keys(files)).not.toContain('database.fasta')
+    expect(Object.keys(files)).not.toContain('verse.log')
     expect(Object.keys(files)).not.toContain('prose.log')
     expect(Object.keys(files)).toContain('proteins.fasta')
     const inputs = JSON.parse(new TextDecoder().decode(files['inputs.json']))
@@ -304,9 +306,9 @@ describe('results archives', () => {
     )
     expect(read).not.toHaveBeenCalled()
     expect(backend.saved).toEqual([])
-    // the files left out of an archive do not count (prose.log, database.fasta)
+    // the files left out of an archive do not count (verse.log, database.fasta)
     backend.files = async (id: string) => [...(await files(id)), { name: 'database.fasta', size: MAX_UNPACKED }]
-    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.prose')
+    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.verse')
     // an archive of more files than a zip without zip64 holds
     backend.files = async () => Array.from({ length: MAX_ZIP_ENTRIES + 1 }, (_, i) => ({ name: i === 0 ? 'search.json' : `f/${i}`, size: 1 }))
     await expect(exportArchive(backend, '100-0', 'x')).rejects.toThrow(/its results take 65536 files/)
@@ -318,9 +320,9 @@ describe('results archives', () => {
     const files = backend.files.bind(backend)
     // more than an archive in memory holds, and more than a plain zip: written as zip64 there
     backend.files = async (id: string) => [...(await files(id)), { name: 'qpx/huge.psm.parquet', size: 40 * MAX_UNPACKED }]
-    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.prose')
+    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.verse')
     backend.files = async () => Array.from({ length: MAX_ZIP_ENTRIES + 1 }, (_, i) => ({ name: i === 0 ? 'search.json' : `f/${i}`, size: 1 }))
-    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.prose')
+    expect(await exportArchive(backend, '100-0', 'x')).toBe('/saved/x.verse')
     backend.files = async () => Array.from({ length: MAX_ARCHIVE_FILES + 1 }, (_, i) => ({ name: i === 0 ? 'search.json' : `f/${i}`, size: 1 }))
     await expect(exportArchive(backend, '100-0', 'x')).rejects.toThrow(/its results take 100001 files, and a results archive holds at most 100,000/)
   })
@@ -390,7 +392,7 @@ describe('results archives', () => {
     expect(seen.at(-1)).toBe(1)
   })
 
-  test("an archive the Rust side wrote opens (src-tauri/tests/archive.rs makes it, entry by entry)", async () => {
+  test("an archive the Rust side wrote opens (src-tauri/tests/archive.rs makes it, entry by entry), here with the ProSE app's extension", async () => {
     const bytes = new Uint8Array(readFileSync(new URL('./fixtures/rust-archive.prose', import.meta.url)))
     const entries = unpackArchive(bytes)
     const files = Object.fromEntries(entries.map((e) => [e.name, new TextDecoder().decode(e.data)]))
@@ -421,7 +423,7 @@ describe('results archives', () => {
   test('a newer schema is refused with a message, and nothing is written', async () => {
     const newer = zipSync({ 'search.json': strToU8(JSON.stringify({ ...recordOf(result, 'x', '1'), schema: 3 })), 'a.txt': strToU8('x') })
     const backend = new MemoryBackend()
-    await expect(importArchiveBytes(backend, newer)).rejects.toThrow(/This results archive was saved by a newer version of ProSE \(schema 3\)/)
+    await expect(importArchiveBytes(backend, newer)).rejects.toThrow(/This results archive was saved by a newer version of VerSE \(schema 3\)/)
     await expect(importArchiveBytes(backend, newer)).rejects.toBeInstanceOf(ArchiveVersionError)
     expect(backend.imported).toBe(0)
   })
@@ -515,12 +517,12 @@ describe('results archives', () => {
   })
 
   test('archive names are reduced to safe file names', () => {
-    expect(archiveFileName('My search #1')).toBe('My_search_1.prose')
-    expect(archiveFileName('../etc/passwd')).toBe('etc_passwd.prose')
-    expect(archiveFileName('???')).toBe('prose-results.prose')
-    expect(archiveFileName('Probe Größe ä ö ü')).toBe('Probe_Größe_ä_ö_ü.prose')
-    expect(archiveFileName('蛋白质组 a:b')).toBe('蛋白质组_a_b.prose')
-    expect(archiveFileName('DatabaseSuitability.v2')).toBe('DatabaseSuitability.v2.prose')
+    expect(archiveFileName('My search #1')).toBe('My_search_1.verse')
+    expect(archiveFileName('../etc/passwd')).toBe('etc_passwd.verse')
+    expect(archiveFileName('???')).toBe('verse-results.verse')
+    expect(archiveFileName('Probe Größe ä ö ü')).toBe('Probe_Größe_ä_ö_ü.verse')
+    expect(archiveFileName('蛋白质组 a:b')).toBe('蛋白质组_a_b.verse')
+    expect(archiveFileName('DatabaseSuitability.v2')).toBe('DatabaseSuitability.v2.verse')
   })
 
   test('the entries are framed as the Rust side reads them', () => {

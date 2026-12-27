@@ -1,7 +1,7 @@
 // The key figures above the results tables, and the size of each level (its tab's count), all at the
 // search's cutoffs: what the search found, before the user filters anything.
 
-import type { ProSEMultiSummary } from '../results/types'
+import type { VerSEMultiSummary } from '../results/types'
 import { applyFilters, defaultFilters } from './filters'
 import type { Level, ResultModel } from './model'
 
@@ -65,7 +65,7 @@ export type KeyFigures = {
   conditions: number
 }
 
-export function keyFigures(m: ResultModel, summary: ProSEMultiSummary): KeyFigures {
+export function keyFigures(m: ResultModel, summary: VerSEMultiSummary): KeyFigures {
   const proteins = levelRows(m, 'proteins', false)
   // a protein without a group (-1) is its own group: counting the -1 as one group would merge them
   const grouped = new Set<number>()

@@ -33,7 +33,7 @@ function entry(id: string, name: string, more: Partial<HistoryEntry> = {}, param
 const texts = (map: Map<string, { text: string }[]>, id: string) => map.get(id)!.map((f) => f.text)
 
 describe('History details', () => {
-  it('says what a search is, with ProSE defaults for what the record leaves out', () => {
+  it('says what a search is, with VerSE defaults for what the record leaves out', () => {
     const facts = entryFacts(entry('1-0', 'Ecoli', {}, { 'fragment:mass_tolerance': 0.5, 'fragment:mass_tolerance_unit': 'Da', 'chimeric:enabled': true }), (id) =>
       id === 'orbitrap-hcd-tryptic' ? 'Orbitrap HCD · tryptic' : null,
     )

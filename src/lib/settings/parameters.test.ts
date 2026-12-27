@@ -11,7 +11,7 @@ import {
   sameValue,
   SWITCH_PARAMETERS,
 } from './parameters'
-import { PROSE_PARAMETERS } from './prose'
+import { VERSE_PARAMETERS } from './verse'
 
 const entry = (name: string, value: ParamEntry['value'], more: Partial<ParamEntry> = {}): ParamEntry => ({
   name,
@@ -92,7 +92,7 @@ describe('the "All parameters" dialog and the shim', () => {
 
   it('sets only what the shim lets through, each with the shim\'s kind, and every allowed parameter has a control', () => {
     expect(allowlist.size).toBeGreaterThan(50)
-    const dialog = dialogEntries(PROSE_PARAMETERS)
+    const dialog = dialogEntries(VERSE_PARAMETERS)
     for (const e of dialog) {
       expect(allowlist.has(e.name), `${e.name} is not in args.rs PARAMETERS`).toBe(true)
       expect(kindOf(e), `kind of ${e.name}`).toBe(allowlist.get(e.name))
@@ -101,7 +101,7 @@ describe('the "All parameters" dialog and the shim', () => {
     const controlled = new Set([...dialog.map((e) => e.name), ...CARD_PARAMETERS])
     for (const name of allowlist.keys()) expect(controlled.has(name), `${name} has no control in the app`).toBe(true)
     for (const name of CARD_PARAMETERS) {
-      const e = PROSE_PARAMETERS.find((p) => p.name === name)!
+      const e = VERSE_PARAMETERS.find((p) => p.name === name)!
       expect(kindOf(e), `kind of ${name}`).toBe(allowlist.get(name))
     }
     // the switches of the Rescoring card are the request's own fields, never parameters

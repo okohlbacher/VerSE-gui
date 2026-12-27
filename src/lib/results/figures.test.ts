@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProSEMultiSummary } from '../results/types'
+import type { VerSEMultiSummary } from '../results/types'
 import { sampleDesign, sampleTables } from './fixtures'
 import { keyFigures, levelRows, levelTotal, proteinsNeeded } from './figures'
 import { buildModel } from './model'
@@ -13,7 +13,7 @@ const summary = (ms2: number[], proteinFdrApplied = true) =>
     decoyString: 'DECOY_',
     openSearch: false,
     modificationAnalysis: null,
-  }) as unknown as ProSEMultiSummary
+  }) as unknown as VerSEMultiSummary
 
 describe('keyFigures', () => {
   it("counts the targets at the search's cutoffs", () => {

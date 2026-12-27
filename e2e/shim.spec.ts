@@ -1,5 +1,5 @@
 // The Rust shim through the app's IPC: tool_info, start_search with its events, cancel_search.
-// Gated: runs only with PROSE_BIN set (the app inherits it) and the example data (PROSE_EXAMPLE_DIR, default the
+// Gated: runs only with VERSE_BIN set (the app inherits it) and the example data (VERSE_EXAMPLE_DIR, default the
 // app's src-tauri/resources/example). It writes the finished search into the app data folder and removes it at the
 // end.
 import { existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -7,10 +7,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { EXAMPLE_DIR } from './lib.ts'
 
-const example = process.env.PROSE_EXAMPLE_DIR ?? EXAMPLE_DIR
+const example = process.env.VERSE_EXAMPLE_DIR ?? EXAMPLE_DIR
 const mzml = join(example, 'Ecoli_MS2_small.mzML')
 const fasta = join(example, 'Ecoli_K12_proteome.fasta')
-const enabled = Boolean(process.env.PROSE_BIN) && existsSync(mzml) && existsSync(fasta)
+const enabled = Boolean(process.env.VERSE_BIN) && existsSync(mzml) && existsSync(fasta)
 
 type Events = { progress: any[]; done: any[]; failed: any[] }
 
@@ -28,7 +28,7 @@ async function invoke(command: string, args: object = {}): Promise<any> {
 describe('the shim', () => {
   before(async function () {
     if (!enabled) {
-      console.log('skipped: set PROSE_BIN (and PROSE_EXAMPLE_DIR) to run the shim against the real tool')
+      console.log('skipped: set VERSE_BIN (and VERSE_EXAMPLE_DIR) to run the shim against the real tool')
       this.skip()
     }
     await (await $('header')).waitForDisplayed({ timeout: 20000 })
@@ -74,13 +74,13 @@ describe('the shim', () => {
   it('tool_info names the version, path and ONNX support', async () => {
     const { result, failure } = await invoke('tool_info')
     expect(failure).toBeUndefined()
-    expect(result.path).toBe(process.env.PROSE_BIN)
+    expect(result.path).toBe(process.env.VERSE_BIN)
     expect(result.version).toMatch(/^\d+\.\d+/)
     expect(typeof result.onnx).toBe('boolean')
   })
 
   it('start_search runs the example and ends with search://done', async () => {
-    const work = mkdtempSync(join(tmpdir(), 'prose-e2e-'))
+    const work = mkdtempSync(join(tmpdir(), 'verse-e2e-'))
     const { result, failure } = await invoke('start_search', { request: request(work).request })
     expect(failure).toBeUndefined()
     const id: string = result.searchId

@@ -4,11 +4,11 @@
 //!
 //! - the inputs as links `<n>__<name>` to the user's files (never copies) and `inputs.json`, the
 //!   mapping from link to the user's path (see [`crate::args::InputRecord`]). On Windows, where a
-//!   symbolic link needs a privilege, ProSE gets the user's paths themselves when the inputs' names
+//!   symbolic link needs a privilege, VerSE gets the user's paths themselves when the inputs' names
 //!   differ, and hard links only for inputs that share a name, removed again when the search ends
 //!   ([`crate::args::InputLinks`]);
 //! - `database.fasta`, the user's FASTA with the contaminants, if they were asked for;
-//! - `prose.log`, the tool's output.
+//! - `verse.log`, the tool's output.
 //!
 //! The folder holds `.lock`, locked exclusively (`history::lock_partial`) for as long as the search
 //! lives, so that the startup sweep of any app instance can tell a live folder from a stale one.
@@ -82,7 +82,7 @@ pub struct ProgressEvent {
     /// The input of the step (0-based); -1 outside the files.
     pub file: i32,
     pub fraction: f64,
-    /// Where the spectra are searched: "gpu" or "cpu", once ProSE has said it (a ProSE with GPU support).
+    /// Where the spectra are searched: "gpu" or "cpu", once VerSE has said it (a VerSE with GPU support).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub device: Option<&'static str>,
 }
@@ -107,7 +107,7 @@ pub struct FailedEvent {
     /// The input of the last progress report; absent outside the files.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub file: Option<i32>,
-    /// How the tool ended, when it ended badly: "ProSE crashed (signal 11, SIGSEGV)", "ProSE ended with
+    /// How the tool ended, when it ended badly: "VerSE crashed (signal 11, SIGSEGV)", "VerSE ended with
     /// exit code 3" ([`how_it_ended`]); the message leads with it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ended: Option<String>,
@@ -318,7 +318,7 @@ impl Searches {
             discard_partial(Some(lock), &partial, None);
             return Err(e);
         }
-        // ProSE's parameters go in through an INI in the folder, which stays as the record of them (guidance G8),
+        // VerSE's parameters go in through an INI in the folder, which stays as the record of them (guidance G8),
         // with the command line, its paths as placeholders
         let args = match write_ini_and_command(&partial, args) {
             Ok(args) => args,
@@ -353,7 +353,7 @@ impl Searches {
         let (started_tx, started_rx) = mpsc::channel();
         let searches = self.clone();
         let spawned = thread::Builder::new()
-            .name(format!("prose-{id}"))
+            .name(format!("verse-{id}"))
             .spawn(move || supervise(searches, job, started_tx));
         let result = match spawned {
             Ok(_) => started_rx.recv().unwrap_or_else(|_| {
@@ -393,7 +393,7 @@ impl Searches {
             Ok(())
         } else {
             let pid = group.map(|g| g.pid()).unwrap_or(0);
-            Err(format!("ProSE (process {pid}) did not stop."))
+            Err(format!("VerSE (process {pid}) did not stop."))
         }
     }
 
@@ -453,7 +453,7 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
         Ok(child) => child,
         Err(e) => {
             let _ = started.send(Err(format!(
-                "The ProSE tool {} cannot be started ({e}).",
+                "The VerSE tool {} cannot be started ({e}).",
                 tool_path.display()
             )));
             return;
@@ -477,7 +477,7 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
         device: None,
     }));
 
-    let log = fs::File::create(partial.join("prose.log"))
+    let log = fs::File::create(partial.join("verse.log"))
         .ok()
         .map(|f| Arc::new(Mutex::new(f)));
     if let Some(log) = &log {
@@ -619,7 +619,7 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
                 discard_partial(lock.take(), &partial, log.as_deref());
                 Some(failed(
                     &id,
-                    format!("Waiting for ProSE failed ({e})."),
+                    format!("Waiting for VerSE failed ({e})."),
                     &tracker,
                     Failure {
                         log,

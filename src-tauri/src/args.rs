@@ -1,12 +1,12 @@
-//! The search request and its translation into ProSE's command line.
+//! The search request and its translation into VerSE's command line.
 //!
 //! The front end sends a [`SearchRequest`] (camelCase JSON). [`build_args`] checks it and turns it into
 //! arguments for the tool. Nothing here runs a process or touches the search folder; the folder is made
 //! by [`mod@crate::run`], which also creates the links and the database that these arguments name.
 //!
-//! Parameters are ProSE's `Search:` parameters by their name without the prefix, as in the web app
+//! Parameters are VerSE's `Search:` parameters by their name without the prefix, as in the web app
 //! (`peptide:missed_cleavages`, `FDR:PSM`). Only the names in [`PARAMETERS`] pass, each with the type
-//! it has in ProSE, so that nothing from the front end can become another option of the tool
+//! it has in VerSE, so that nothing from the front end can become another option of the tool
 //! (`-in`, `-ini`, an output of its own choosing).
 //!
 //! The parts: `inputs` names the inputs' links in the search folder and records them (`inputs.json`),
@@ -40,11 +40,11 @@ pub struct SearchFile {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SearchSettings {
-    /// ProSE parameters by name, without the `Search:` prefix (see [`PARAMETERS`]).
+    /// VerSE parameters by name, without the `Search:` prefix (see [`PARAMETERS`]).
     pub parameters: Map<String, Value>,
     /// Percolator rescoring (`Search:rescore`).
     pub rescore: bool,
-    /// PeptDeep features (`Search:peptdeep:enable`); ProSE finds its models itself.
+    /// PeptDeep features (`Search:peptdeep:enable`); VerSE finds its models itself.
     pub peptdeep: bool,
     /// `-threads` (0: all cores).
     pub threads: u32,
@@ -60,14 +60,14 @@ pub struct SearchRequest {
     pub settings: SearchSettings,
 }
 
-/// The type of a ProSE parameter, which decides how a JSON value becomes arguments.
+/// The type of a VerSE parameter, which decides how a JSON value becomes arguments.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
-    /// An integer (`<number>` in ProSE's help).
+    /// An integer (`<number>` in VerSE's help).
     Int,
     /// A real number (`<value>`).
     Float,
-    /// One of ProSE's choices, a string; the `true`/`false` ones also take a JSON boolean.
+    /// One of VerSE's choices, a string; the `true`/`false` ones also take a JSON boolean.
     Choice,
     /// Free text; empty means unset.
     Text,
@@ -81,7 +81,7 @@ use Kind::*;
 
 /// Every `Search:` parameter a search may set, with its type. The four that the request's own fields
 /// set (`rescore`, `peptdeep:enable` and the two PeptDeep model paths) are not in the list.
-/// The list is ProSE's `--helphelp` of the pinned build (`native/OPENMS_COMMIT`).
+/// The list is VerSE's `--helphelp` of the pinned build (`native/OPENMS_COMMIT`).
 pub const PARAMETERS: &[(&str, Kind)] = &[
     ("enzyme", Choice),
     ("decoys", Choice),
@@ -180,18 +180,18 @@ pub const PARAMETERS: &[(&str, Kind)] = &[
 /// The name of the database in the search folder when contaminants are appended.
 pub const DATABASE_FILE: &str = "database.fasta";
 
-/// The record of the user's database in the search folder when ProSE searches it as it is (no contaminants):
+/// The record of the user's database in the search folder when VerSE searches it as it is (no contaminants):
 /// `{"path": "<absolute path>"}`, the one absolute path the reader may read (`files::resolve_search_file`).
 pub const DATABASE_RECORD: &str = "database.json";
 /// The user's FASTA of a search with contaminants (which searched the folder's copy): for Re-run only.
 pub const DATABASE_SOURCE: &str = "database-source.json";
 
-/// The QPX output of ProSE in the search folder: `-out_qpx`, with `-qpx_extended` (the columns and the footer
+/// The QPX output of VerSE in the search folder: `-out_qpx`, with `-qpx_extended` (the columns and the footer
 /// the results reader needs, docs/parity.md).
 pub const QPX_DIR: &str = "qpx";
 
-/// The peak filter of the stored spectra (`-qpx_peak_window`, `-qpx_peak_top`; ProSE's QPX mz view): the 100
-/// most intense peaks per 100 m/z and every peak ProSE annotated (the user's choice). On an Orbitrap HCD run
+/// The peak filter of the stored spectra (`-qpx_peak_window`, `-qpx_peak_top`; VerSE's QPX mz view): the 100
+/// most intense peaks per 100 m/z and every peak VerSE annotated (the user's choice). On an Orbitrap HCD run
 /// (~1,100 peaks per MS2 spectrum) it keeps 631 peaks per spectrum and removes 6.2 % of the peaks the PSM view's
 /// annotation matches (b/y/a/c/x/z, charge 1-2), nearly all of intensity 0; of b/y matches 1.2 % (docs/parity.md).
 pub const PEAK_WINDOW: f64 = 100.0;
@@ -203,12 +203,12 @@ pub const PEAK_TOP: u32 = 100;
 pub const MERGED_IDXML: &str = "merged.idXML";
 pub const SINGLE_IDXML: &str = "search.idXML";
 
-/// The FDR the shim uses when the request has no `FDR:PSM`: ProSE's default (0) filters nothing and
+/// The FDR the shim uses when the request has no `FDR:PSM`: VerSE's default (0) filters nothing and
 /// leaves a search without q-values, which the results need. Not for a search without decoys
 /// ([`FDR_PARAMETERS`]), which has no FDR.
 pub const DEFAULT_PSM_FDR: f64 = 0.01;
 
-/// The FDR parameters, which a search without decoys (`decoys` 'ignore') leaves out: ProSE cannot estimate an FDR
+/// The FDR parameters, which a search without decoys (`decoys` 'ignore') leaves out: VerSE cannot estimate an FDR
 /// then and would skip a PSM or protein FDR above 0 with only a warning in its log (and the inference's PSM cutoff,
 /// a q-value, has nothing to cut). The front end turns them off then; the shim leaves them out too, so that no
 /// search claims an FDR it did not apply.
@@ -220,7 +220,7 @@ pub fn without_decoys(params: &Map<String, Value>) -> bool {
 }
 
 /// The most threads a search may ask for (`-threads`): far beyond any computer the app runs on, but a typo of
-/// a few more digits is refused here, before ProSE starts that many OpenMP threads (or refuses the number).
+/// a few more digits is refused here, before VerSE starts that many OpenMP threads (or refuses the number).
 pub const MAX_THREADS: u32 = 1024;
 
 /// Where `suffix` (ASCII, with the dot) begins at the end of `name`, compared ignoring ASCII case as
@@ -237,8 +237,8 @@ fn has_suffix(name: &str, suffixes: &[&str]) -> bool {
     suffixes.iter().any(|s| suffix_start(name, s).is_some())
 }
 
-/// The inputs ProSE reads: mzML (also gzipped), mzPeak, Thermo .raw and Bruker .d (a folder), as the
-/// ProSE of the app is built (`native/scripts/build-openms.sh`: mzPeak, Thermo RAW and OpenTIMS on).
+/// The inputs VerSE reads: mzML (also gzipped), mzPeak, Thermo .raw and Bruker .d (a folder), as the
+/// VerSE of the app is built (`native/scripts/build-openms.sh`: mzPeak, Thermo RAW and OpenTIMS on).
 pub const SPECTRUM_SUFFIXES: &[&str] = &[".mzml", ".mzml.gz", ".mzpeak", ".raw", ".d"];
 
 pub fn is_spectrum_file(name: &str) -> bool {
@@ -288,7 +288,7 @@ fn check_file(
 }
 
 /// A string for the command line: not empty (unless `allow_empty`), no control characters, and not
-/// starting with `-`, which ProSE would take for an option.
+/// starting with `-`, which VerSE would take for an option.
 fn text_value(name: &str, value: &str, allow_empty: bool) -> Result<String, String> {
     if value.is_empty() && !allow_empty {
         return Err(format!("The value of {name} is empty."));
@@ -323,10 +323,10 @@ fn parameter_args(name: &str, kind: Kind, value: &Value) -> Result<Vec<OsString>
                     "The value of {name} must be a whole number, not {value}."
                 ));
             }
-            // ProSE's integers are 32-bit: a larger one makes it print its whole help and stop
+            // VerSE's integers are 32-bit: a larger one makes it print its whole help and stop
             if f < f64::from(i32::MIN) || f > f64::from(i32::MAX) {
                 return Err(format!(
-                    "The value of {name} is outside the range ProSE accepts: {value} (whole numbers from {} to {}).",
+                    "The value of {name} is outside the range VerSE accepts: {value} (whole numbers from {} to {}).",
                     i32::MIN,
                     i32::MAX
                 ));
@@ -374,7 +374,7 @@ fn number_or(params: &Map<String, Value>, name: &str, default: f64) -> f64 {
     params.get(name).and_then(Value::as_f64).unwrap_or(default)
 }
 
-/// ProSE's rule (`FragmentIndex::isOpenSearchMode`): a precursor window of more than 1000 ppm or 1 Da on
+/// VerSE's rule (`FragmentIndex::isOpenSearchMode`): a precursor window of more than 1000 ppm or 1 Da on
 /// either side is an open search, which gets the modification analysis.
 pub fn is_open_search(params: &Map<String, Value>) -> bool {
     let ppm = params
@@ -387,7 +387,7 @@ pub fn is_open_search(params: &Map<String, Value>) -> bool {
     lower.max(upper) > if ppm { 1000.0 } else { 1.0 }
 }
 
-/// `args` (of [`build_args`]) with `option` for a one-input search's idXML in place of `-out`: `-out_idxml` for a ProSE
+/// `args` (of [`build_args`]) with `option` for a one-input search's idXML in place of `-out`: `-out_idxml` for a VerSE
 /// older than OpenMS 3.7 (`tool::idxml_option_of`).
 pub fn with_idxml_option(mut args: Vec<OsString>, option: &str) -> Vec<OsString> {
     if let Some(arg) = args.iter_mut().find(|a| *a == "-out") {
@@ -404,7 +404,7 @@ pub fn build_args(req: &SearchRequest, out_dir: &Path) -> Result<Vec<OsString>, 
 /// The command line of a search whose folder is `out_dir`: the inputs as the links `<n>__<name>` in it
 /// or by their own paths ([`input_placements`]), the database (the folder's `database.fasta` with
 /// contaminants, else the user's file), and the outputs the app reads (`docs/parity.md`, "How the app
-/// runs ProSE"). Checks the request first.
+/// runs VerSE"). Checks the request first.
 pub fn build_args_with(
     req: &SearchRequest,
     out_dir: &Path,
@@ -418,7 +418,7 @@ pub fn build_args_with(
             "input file",
             &file.path,
             is_spectrum_file,
-            "a spectrum file ProSE reads (.mzML, .mzML.gz, .mzpeak, .raw, or a Bruker .d folder)",
+            "a spectrum file VerSE reads (.mzML, .mzML.gz, .mzpeak, .raw, or a Bruker .d folder)",
         )?;
     }
     check_file(
@@ -431,7 +431,7 @@ pub fn build_args_with(
     let mut params = req.settings.parameters.clone();
     let mut threads = req.settings.threads;
     let mut parameter_args_list: Vec<OsString> = Vec::new();
-    // ProSE ignores co-isolated precursors with database chunks (with a warning): the front end leaves the
+    // VerSE ignores co-isolated precursors with database chunks (with a warning): the front end leaves the
     // switch out then, and so does the shim, so that the record of the search does not claim them
     let chunked = params
         .get("database:chunk_size")
@@ -452,7 +452,7 @@ pub fn build_args_with(
         }
         let Some((_, kind)) = PARAMETERS.iter().find(|(n, _)| n == name) else {
             return Err(format!(
-                "The parameter {name} is not one of ProSE's search parameters the app sets."
+                "The parameter {name} is not one of VerSE's search parameters the app sets."
             ));
         };
         let args = parameter_args(name, *kind, value)?;
@@ -488,12 +488,12 @@ pub fn build_args_with(
         }
     }
 
-    // (Windows) a search folder whose path leaves no room for ProSE's outputs within MAX_PATH
+    // (Windows) a search folder whose path leaves no room for VerSE's outputs within MAX_PATH
     let max = max_stem(links, out_dir);
     if max < shortest_stem(req.files.len()) {
         return Err(format!(
             "The app's data folder ({}) has too long a path: Windows limits a path to {WINDOWS_MAX_PATH} \
-             characters, and ProSE's result files in it would be longer. Move the app's data to a folder of a \
+             characters, and VerSE's result files in it would be longer. Move the app's data to a folder of a \
              shorter path.",
             out_dir.parent().unwrap_or(out_dir).display()
         ));

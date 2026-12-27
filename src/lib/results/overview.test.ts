@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { ProSEFileSummary, ProSEMultiSummary } from '../results/types'
+import type { VerSEFileSummary, VerSEMultiSummary } from '../results/types'
 import { sampleDesign, sampleTables } from './fixtures'
 import { buildModel } from './model'
 import {
@@ -17,7 +17,7 @@ import {
   PSM_FDR_SKIPPED_WHY,
 } from './overview'
 
-const file = (path: string, more: Partial<ProSEFileSummary> = {}): ProSEFileSummary => ({
+const file = (path: string, more: Partial<VerSEFileSummary> = {}): VerSEFileSummary => ({
   path,
   status: 'EXECUTION_OK',
   ms2Spectra: 1000,
@@ -31,7 +31,7 @@ const file = (path: string, more: Partial<ProSEFileSummary> = {}): ProSEFileSumm
   ...more,
 })
 
-const summary = (files: ProSEFileSummary[]): ProSEMultiSummary => ({
+const summary = (files: VerSEFileSummary[]): VerSEMultiSummary => ({
   files,
   search: {
     databaseFile: 'db.fasta',
@@ -68,7 +68,7 @@ describe('percolatorStatus', () => {
     expect(percolatorStatus({ applied: true, skipped: null, warning: 'Few decoys' }).warning).toEqual({ short: 'Few decoys', full: 'Few decoys' })
   })
 
-  it("puts ProSE's long texts in short plain words, the full text kept for the tooltip", () => {
+  it("puts VerSE's long texts in short plain words, the full text kept for the tooltip", () => {
     const sanity =
       "Percolator's sanity check rejected the learned model (on the held-out folds it found no target PSM at q < 0.01, or fewer than the best single feature; typical for blank runs and runs with few confident PSMs), so the PSMs are scored with that feature alone."
     expect(engineNote(sanity)).toEqual({ short: 'Too few confident PSMs, so scored by the best single feature', full: sanity })
@@ -130,7 +130,7 @@ describe('totalsOf', () => {
   })
 })
 
-describe('the PSM FDR that ProSE skipped', () => {
+describe('the PSM FDR that VerSE skipped', () => {
   const skipped = { psmFdrApplied: false, decoyPSMs: 0 }
   const a = file('/input/0/ctrl_a.mzML', { psmFdrApplied: true })
   const b = file('/input/1/egf_a.mzML', skipped)
@@ -170,8 +170,8 @@ describe('the PSM FDR that ProSE skipped', () => {
   })
 })
 
-describe("ProSE's notes on the inputs' spectra", () => {
-  const texts = (f: ProSEFileSummary) => inputWarnings(f).map((w) => w.text)
+describe("VerSE's notes on the inputs' spectra", () => {
+  const texts = (f: VerSEFileSummary) => inputWarnings(f).map((w) => w.text)
 
   it('say nothing when nothing applies, or when the summary has no such counts (a ProSE before them)', () => {
     expect(inputWarnings(file('/input/0/a.mzML'))).toEqual([])
@@ -194,12 +194,12 @@ describe("ProSE's notes on the inputs' spectra", () => {
         kind: 'profile',
         short: '1,500 profile spectra',
         text:
-          'raw.mzML: all 1,500 MS2 spectra are in profile mode. ProSE expects centroided spectra and searched them as they are, ' +
+          'raw.mzML: all 1,500 MS2 spectra are in profile mode. VerSE expects centroided spectra and searched them as they are, ' +
           'which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
       },
     ])
     expect(texts(file('/raw.mzML', { ms2Spectra: 1000, profileSpectra: 1 }))).toEqual([
-      'raw.mzML: 1 of 1,000 MS2 spectra is in profile mode. ProSE expects centroided spectra and searched it as it is, ' +
+      'raw.mzML: 1 of 1,000 MS2 spectra is in profile mode. VerSE expects centroided spectra and searched it as it is, ' +
         'which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
     ])
   })

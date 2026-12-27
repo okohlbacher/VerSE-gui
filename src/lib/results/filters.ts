@@ -200,7 +200,7 @@ export function applyFilters(m: ResultModel, level: Level, f: FilterState): Uint
       if (!f.showDecoys && pr.decoy[p]) continue
       if (f.hideContaminants && m.protein.contaminant[p]) continue
       if (!passesQ(pr.qValue[p], limit, m.proteinFdr)) continue
-      // a protein without PSMs within the PSM FDR is no identification (ProSE may list proteins that no reported
+      // a protein without PSMs within the PSM FDR is no identification (VerSE may list proteins that no reported
       // PSM maps to: one input without protein FDR)
       if (m.protein.psms[p] === 0) continue
       if (m.protein.peptides[p] < f.minPeptides) continue

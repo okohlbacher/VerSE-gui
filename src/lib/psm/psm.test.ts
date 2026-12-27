@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { PeakMatch, ProSEFileSummary, StoredSpectra } from '../results/types'
+import type { PeakMatch, VerSEFileSummary, StoredSpectra } from '../results/types'
 import { sampleTables } from '../results/fixtures'
 import { makeTables } from '../results/synthetic'
 import {
@@ -58,11 +58,11 @@ const theo = (ion: string, mz: number): TheoreticalIon => {
 const user: PsmOptionState = { ions: ['b', 'y'], charges: null, losses: null, precursor: false, bottom: null }
 
 describe('search settings of the view', () => {
-  it('takes the fragment tolerance from the search, else from ProSE’s defaults', () => {
+  it('takes the fragment tolerance from the search, else from VerSE’s defaults', () => {
     expect(fragmentTolerance({ 'fragment:mass_tolerance': 0.02, 'fragment:mass_tolerance_unit': 'Da' })).toEqual({ value: 0.02, unit: 'Da' })
     expect(fragmentTolerance({}, { 'fragment:mass_tolerance': 15, 'fragment:mass_tolerance_unit': 'ppm' })).toEqual({ value: 15, unit: 'ppm' })
     expect(fragmentTolerance({ 'fragment:mass_tolerance': 40 })).toEqual({ value: 40, unit: 'ppm' })
-    expect(fragmentTolerance({})).toEqual({ value: 20, unit: 'ppm' }) // ProSE's own default
+    expect(fragmentTolerance({})).toEqual({ value: 20, unit: 'ppm' }) // VerSE's own default
   })
 
   it("takes the instrument from the search's peptdeep:instrument, else QE", () => {
@@ -79,7 +79,7 @@ describe('search settings of the view', () => {
   })
 
   it("takes the NCE the search used for the PSM's file, else the spectrum's, else 30, and says which", () => {
-    const file = (peptdeepNce: number | null) => ({ peptdeepNce }) as ProSEFileSummary
+    const file = (peptdeepNce: number | null) => ({ peptdeepNce }) as VerSEFileSummary
     expect(nceFor(file(36), NaN, {})).toEqual({ nce: 36, source: 'calibrated', label: 'NCE 36 (calibrated)' })
     expect(nceFor(file(28), 35, { 'peptdeep:nce': 28 })).toEqual({ nce: 28, source: 'search', label: 'NCE 28 (search setting)' })
     expect(nceFor(file(null), 35, {})).toEqual({ nce: 35, source: 'spectrum', label: 'NCE 35 (from the spectrum)' })
@@ -404,7 +404,7 @@ describe('numbers', () => {
   })
 })
 
-describe('the prediction ProSE wrote', () => {
+describe('the prediction VerSE wrote', () => {
   const predicted = {
     psmOffsets: new Uint32Array([0, 3, 3, 5]),
     ion: ['y1', 'b2', 'y2++', 'b2', 'x'],

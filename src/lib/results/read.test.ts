@@ -1,5 +1,5 @@
 /// <reference types="node" />
-// The reader against the web app: each fixture (fixtures/<case>/) is a search of the pinned ProSE tool
+// The reader against the web app: each fixture (fixtures/<case>/) is a search of the pinned VerSE tool
 // in a search folder as the shim makes it (scripts/results-fixture-native.mjs), and fixtures/web-<case>.json
 // is the web app's result of the same search with its WebAssembly module (scripts/results-fixture-web.mjs).
 // The cases are in scripts/results-example.mjs. Where the two legitimately differ, the test says why.
@@ -19,7 +19,7 @@ import { keyFigures } from './figures'
 import { buildModel } from './model'
 import { inputNotices, inputWarnings, psmFdrFact, psmFdrNotice } from './overview'
 import { bytesOfRange, FileNotFound, OldLayoutError, readSearch, ZSTD, type ByteRange, type PsmSpectra } from './read'
-import type { ProSEMultiSummary, ResultTables, StoredSpectra } from './types'
+import type { VerSEMultiSummary, ResultTables, StoredSpectra } from './types'
 
 const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url))
 
@@ -46,7 +46,7 @@ function folder(dir: string) {
 
 /** A copy of fixture `name` to change, removed after `use`. */
 async function withCopy<T>(name: string, use: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), `prose-reader-${name}-`))
+  const dir = mkdtempSync(join(tmpdir(), `verse-reader-${name}-`))
   try {
     cpSync(join(fixtures, name), dir, { recursive: true })
     return await use(dir)
@@ -56,7 +56,7 @@ async function withCopy<T>(name: string, use: (dir: string) => Promise<T>): Prom
 }
 
 type Json = Record<string, any>
-type WebResult = { names: string[]; summary: ProSEMultiSummary; tables: Json; spectra: Json; predicted: Json }
+type WebResult = { names: string[]; summary: VerSEMultiSummary; tables: Json; spectra: Json; predicted: Json }
 const web = (name: string): WebResult => JSON.parse(readFileSync(join(fixtures, `web-${name}.json`), 'utf8'))
 
 /** null (NaN in JSON) as NaN */
@@ -108,7 +108,7 @@ const PEPTDEEP_FEATURES = ['ms2_cosine', 'ms2_spectral_angle', 'ms2_pearson', 'm
 const CANDIDATE_FEATURES = ['hyperscore_zscore', 'ln_num_candidates', 'delta_score']
 /** The .pin features of the precursor's m/z: QPX calculated_mz and observed_mz (float32) */
 const MASS_FEATURES = ['CalcMass', 'mass']
-/** The .pin features of ProSE's ion priors, trained on the confident PSMs of the run (other ones with other candidates) */
+/** The .pin features of VerSE's ion priors, trained on the confident PSMs of the run (other ones with other candidates) */
 const ION_PRIOR_FEATURES = ['ion_prior_llr', 'ion_prior_explained']
 
 /**
@@ -124,7 +124,7 @@ interface Tolerances {
   /** 'differs': the PEPs are known to differ (the web app's example: test below) */
   pep?: 'differs'
   /**
-   * 'conservative': the q-values of the pinned ProSE are at or above the web app's (the web app's ProSE is older):
+   * 'conservative': the q-values of the pinned VerSE are at or above the web app's (the web app's ProSE is older):
    * without a decoy PSM they are 1/T (OpenMS #10714; the web app's 0), and Percolator's are (decoys + 1) / targets
    * without pi0, as the percolator executable's (#10721; the web app's were weighted by pi0).
    */
@@ -136,7 +136,7 @@ interface Tolerances {
    */
   candidates?: 'more'
   /**
-   * The spectra ("<file> <native ID>") whose best hit is another peptide than the web app's, when the pinned ProSE also
+   * The spectra ("<file> <native ID>") whose best hit is another peptide than the web app's, when the pinned VerSE also
    * reports PSMs that the web app's does not (the candidates above): the web app's other PSMs, their peptides and
    * proteins are compared, each with its row here. Without it, the tables have the same rows in the same order.
    */
@@ -306,11 +306,11 @@ function expectTables(t: ResultTables, features: Float64Array, w: Json, names: s
 }
 
 /**
- * ProSEMultiSummary equals the web app's, but for the times and the paths (the app's: the user's files). `index`
+ * VerSEMultiSummary equals the web app's, but for the times and the paths (the app's: the user's files). `index`
  * 'differs': the sizes of the fragment index differ (the app's example: test). `psms`: the PSMs of each file, where
  * they differ from the web app's (the web app's example: test).
  */
-function expectSummary(s: ProSEMultiSummary, w: ProSEMultiSummary, index?: 'differs', psms?: { targetPSMs: number; decoyPSMs: number }) {
+function expectSummary(s: VerSEMultiSummary, w: VerSEMultiSummary, index?: 'differs', psms?: { targetPSMs: number; decoyPSMs: number }) {
   expect(s.files.map((f) => basename(f.path))).toEqual(w.files.map((f) => basename(f.path)))
   s.files.forEach((f, i) => {
     const e = w.files[i]
@@ -334,7 +334,7 @@ function expectSummary(s: ProSEMultiSummary, w: ProSEMultiSummary, index?: 'diff
       const [a, b] = [f[key], e[key]]
       expect(a === null, key).toBe(b === null)
       // (an error of the simulated example's spectra, 0 within 1e-9 ppm, compares absolutely; the recommended
-      // tolerance of ProSE since OpenMS #10715 is a whole number of ppm, at least 1, the web app's ProSE's was not
+      // tolerance of VerSE since OpenMS #10715 is a whole number of ppm, at least 1, the web app's ProSE's was not
       // rounded)
       if (a && b) {
         for (const k of ['median', 'mad'] as const) if (Math.abs(a[k] - b[k]) > 1e-9) expectRelative(`${key}.${k}`, a[k], b[k], 1e-5)
@@ -366,7 +366,7 @@ describe('readSearch', () => {
     const { summary, tables, spectra } = await readSearch(files)
 
     // the web app's example with PeptDeep: 1,790 target PSMs at 1 % (895 of each replicate) and one decoy of each. The
-    // pinned ProSE reports 4 PSMs more of each replicate, 2 targets and 2 decoys: spectra whose candidates match too few
+    // pinned VerSE reports 4 PSMs more of each replicate, 2 targets and 2 decoys: spectra whose candidates match too few
     // ions of the index, which it scores since OpenMS #11229 (Tolerances.candidates); and the web app's decoy is a target
     // (below)
     expect(tables.psms.count).toBe(1800)
@@ -393,11 +393,11 @@ describe('readSearch', () => {
     const { files, asked } = folder(join(fixtures, 'example'))
     const { summary, tables, spectra } = await readSearch(files)
 
-    // one run of 139 spectra searched as two replicates with the ProSE tool's defaults (since OpenMS #10740: decoys
+    // one run of 139 spectra searched as two replicates with the VerSE tool's defaults (since OpenMS #10740: decoys
     // generate with decoy_method keep_termini, the terminal rescoring features; since #10804: the second 13C peak as
     // a precursor isotope error, precursor:isotope_error_min -2), at its PSM FDR of 2 %: 58 and 59 target PSMs
     // and no decoy (the fixture keeps the decoys that pass, -keep_decoys). Percolator can model neither replicate on its
-    // own, so ProSE rescores the two together since #11227 and gives each its q-values, (decoys + 1) / targets: 1/58 and
+    // own, so VerSE rescores the two together since #11227 and gives each its q-values, (decoys + 1) / targets: 1/58 and
     // 1/59, so that none passes 1 % (the pins before found 55 of each at 1 %).
     expect(tables.psms.count).toBe(117)
     const targets = Array.from(tables.psms.qValue).filter((q, i) => q <= 0.02 && tables.psms.decoy[i] === 0)
@@ -468,19 +468,19 @@ describe('readSearch', () => {
 
   test('Percolator\'s scores of the web app\'s example differ from the web app\'s (one decoy per file); its q-values hardly', async () => {
     // A known difference, not of the reader: with a single decoy PSM per file Percolator's model and PEP estimate are
-    // degenerate, and the pinned ProSE's Percolator (develop since #10740: the Newton solver, the runner-up hit of each
+    // degenerate, and the pinned VerSE's Percolator (develop since #10740: the Newton solver, the runner-up hit of each
     // spectrum among its training rows, pi0; upstream's 3.09 since #10931, its PEPs fitted on the score) learns
     // another one than the web app's older ProSE: its scores are on another scale (even in another order), its PEPs
     // all but 0 (at most 7e-14; the two decoys of each file score like targets; the web app's up to 0.45). The
     // q-values, from target-decoy competition, hardly differ: the same PSMs pass 1 %, and so do the proteins. The
-    // reader passes on ProSE's QPX scores.
+    // reader passes on VerSE's QPX scores.
     const w = web('suitability')
     const { tables } = await readSearch(folder(join(fixtures, 'suitability')).files)
     const p = tables.psms
     const wp = w.tables.psms
     const rows = webRows(tables, w.tables)
     expectClose('psms.qValue', rows.map((i) => p.qValue[i]), wp.qValue, 0.003)
-    // the web app's targets at 1 % pass here too (the PSMs that only the pinned ProSE reports: the first test)
+    // the web app's targets at 1 % pass here too (the PSMs that only the pinned VerSE reports: the first test)
     const passes = (q: number | null, decoy: number) => q !== null && q <= 0.01 && !decoy
     rows.forEach((i, k) => {
       if (passes(wp.qValue[k], wp.decoy[k])) expect(passes(p.qValue[i], p.decoy[i]), `PSM ${k} of the web app passes`).toBe(true)
@@ -492,7 +492,7 @@ describe('readSearch', () => {
     const wr = w.tables.proteins
     // the proteins' q-values: (decoys + 1) / targets since OpenMS #10874, where the web app's ProSE divided by
     // targets + 1 (1/48 where the web app has 1/49): never lower than the web app's, and at most one decoy more: the
-    // pinned ProSE has a decoy protein more, of the decoy PSMs that only it reports (the first test)
+    // pinned VerSE has a decoy protein more, of the decoy PSMs that only it reports (the first test)
     r.accession.forEach((accession, i) => {
       const k = wr.accession.indexOf(accession)
       if (k < 0) return
@@ -530,7 +530,7 @@ describe('readSearch', () => {
     const { entries: deltas, ...deltaTotals } = m.deltaMasses
     const { entries: webDeltas, ...webDeltaTotals } = e.deltaMasses
     for (const [k, v] of Object.entries(webDeltaTotals)) expectRelative(`deltaMasses.${k}`, deltaTotals[k as keyof typeof deltaTotals] ?? NaN, v as number, 1e-5)
-    // ProSE since OpenMS #10715 counts the target PSMs only, and a peak's unique peptides are its own (the web app's
+    // VerSE since OpenMS #10715 counts the target PSMs only, and a peak's unique peptides are its own (the web app's
     // ProSE gave every peak the run's unique peptides, 3 for one PSM)
     expect(m.deltaMasses.decoyPSMs).toBe(0)
     expect(e.deltaMasses.decoyPSMs).toBeUndefined()
@@ -583,12 +583,12 @@ describe('peaks and predictions belong to their PSM', () => {
       const { spectra: sp, spectrumRow } = await spectra.load(i)
       const s = sp.psmSpectrum[spectrumRow] ?? -1
       const k = webRow.get(i)
-      if (k === undefined) continue // (a PSM that only the pinned ProSE reports)
+      if (k === undefined) continue // (a PSM that only the pinned VerSE reports)
       const ws = w.spectra.psmSpectrum[k]
       expect(s >= 0, `row ${i} has peaks`).toBe(ws >= 0)
       expect(peaks(sp, s), `peaks of row ${i}`).toEqual(peaks(w.spectra, ws))
       expectCloseRelative(`precursorMz of row ${i}`, [sp.precursorMz[s]], [w.spectra.precursorMz[ws]], FLOAT32)
-      // the collision energy is not read (docs/parity.md: the predictions are ProSE's)
+      // the collision energy is not read (docs/parity.md: the predictions are VerSE's)
       expect(Number.isNaN(sp.collisionEnergy[s])).toBe(true)
     }
     // the footer of each input's psm file and mz view once, then the columns of each row group once (the last few
@@ -664,11 +664,20 @@ describe('peaks and predictions belong to their PSM', () => {
   })
 
   test('the peak filter of the mz view\'s footer is passed on, for the PSM view\'s note', async () => {
+    // (the fixtures are ProSE's: prose_peak_top, prose_peak_window)
     const example = await readSearch(folder(join(fixtures, 'suitability')).files)
     expect((await example.spectra.load(0)).peakFilter).toEqual({ top: 100, window: 100 })
+    await withCopy('suitability', async (dir) => {
+      const path = join(dir, 'qpx', 'runs', '1__DatabaseSuitability_1.mz.parquet')
+      const verse = (f: Map<string, string>) => {
+        for (const [key, value] of [...f].filter(([k]) => k.startsWith('prose_'))) f.set(key.replace('prose_', 'verse_'), value).delete(key)
+      }
+      writeFileSync(path, await withFooter(new Uint8Array(readFileSync(path)), verse))
+      expect((await (await readSearch(folder(dir).files)).spectra.load(0)).peakFilter).toEqual({ top: 100, window: 100 })
+    })
     await withCopy('mods', async (dir) => {
       const path = join(dir, 'qpx', 'runs', '1__SimpleSearchEngine_1.mz.parquet')
-      writeFileSync(path, await withFooter(new Uint8Array(readFileSync(path)), (f) => f.set('prose_peak_top', '0')))
+      writeFileSync(path, await withFooter(new Uint8Array(readFileSync(path)), (f) => f.set('verse_peak_top', '0')))
       expect((await (await readSearch(folder(dir).files)).spectra.load(0)).peakFilter).toBeNull()
     })
   })
@@ -737,7 +746,7 @@ describe('peaks and predictions belong to their PSM', () => {
   test('a PSM without a native ID (QPX spectrum_reference null) has no spectrum, the others theirs', async () => {
     const { spectra: own } = await readSearch(folder(join(fixtures, 'suitability')).files)
     await withCopy('suitability', async (dir) => {
-      // (ProSE leaves it null for a second spectrum of a native ID: the mz view has the first's row, never this one's)
+      // (VerSE leaves it null for a second spectrum of a native ID: the mz view has the first's row, never this one's)
       const id = (await readSearch(folder(dir).files)).tables.psms.nativeId[1]
       await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => {
         rows[1].spectrum_reference = null
@@ -840,7 +849,7 @@ function topColumns(metadata: ReturnType<typeof parquetMetadata>): string[] {
 }
 
 /**
- * A Parquet file with `rows` in the schema of `bytes` (hyparquet-writer, Zstandard as ProSE's: Node's zlib), with
+ * A Parquet file with `rows` in the schema of `bytes` (hyparquet-writer, Zstandard as VerSE's: Node's zlib), with
  * the footer key-value metadata of `bytes` changed by `footer`.
  */
 function rewrite(
@@ -953,7 +962,7 @@ describe('missing and broken files', () => {
         join(dir, 'qpx', 'quantms.psm.parquet'),
         new Uint8Array(parquetWriteBuffer({ columnData: [{ name: 'sequence', data: ['PEPTIDE'] }, { name: 'charge', data: [2] }] })),
       )
-      await expect(readSearch(folder(dir).files)).rejects.toThrow("qpx/quantms.psm.parquet: the QPX psm view has not the columns of ProSE's -qpx_extended")
+      await expect(readSearch(folder(dir).files)).rejects.toThrow("qpx/quantms.psm.parquet: the QPX psm view has not the columns of VerSE's -qpx_extended")
     })
   })
 
@@ -970,7 +979,7 @@ describe('missing and broken files', () => {
       await expect(readSearch(folder(dir).files)).rejects.toThrow('saved by an earlier version of ProSE Desktop')
       // no results at all
       rmSync(join(dir, 'summary.yaml'))
-      await expect(readSearch(folder(dir).files)).rejects.toThrow('The search folder has no results of ProSE')
+      await expect(readSearch(folder(dir).files)).rejects.toThrow('The search folder has no results of VerSE')
     })
   })
 
@@ -1003,7 +1012,7 @@ describe('missing and broken files', () => {
   })
 
   test('an input whose search reports PSMs but has no rows is named in a warning', async () => {
-    // (its psm file could not be written: ProSE leaves its rows out of quantms.psm.parquet)
+    // (its psm file could not be written: VerSE leaves its rows out of quantms.psm.parquet)
     await withCopy('suitability', async (dir) => {
       await changeRows(dir, 'qpx/quantms.run.parquet', (rows) => {
         rows[1].psm_rows = 0n
@@ -1012,7 +1021,7 @@ describe('missing and broken files', () => {
       const { tables, warnings } = await readSearch(folder(dir).files)
       expect(tables.psms.count).toBe(900)
       expect(warnings).toEqual([
-        'DatabaseSuitability_2.mzML: ProSE reports 898 target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.',
+        'DatabaseSuitability_2.mzML: VerSE reports 898 target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.',
       ])
     })
   })
@@ -1044,8 +1053,8 @@ describe('missing and broken files', () => {
     })
   })
 
-  test("ProSE's output of a search in which no PSM passes the FDR reads as an empty result", async () => {
-    // fixtures/empty: two inputs with the protein FDR and Percolator, the files as ProSE writes them (header only)
+  test("VerSE's output of a search in which no PSM passes the FDR reads as an empty result", async () => {
+    // fixtures/empty: two inputs with the protein FDR and Percolator, the files as VerSE writes them (header only)
     const { tables, summary, warnings } = await readSearch(folder(join(fixtures, 'empty')).files)
     expect(tables.files).toEqual(['/data/DatabaseSuitability_1.mzML', '/data/DatabaseSuitability_2.mzML'])
     expect(tables.psms.count).toBe(0)
@@ -1061,9 +1070,9 @@ describe('missing and broken files', () => {
     expect(warnings).toEqual([])
   })
 
-  test('a search whose PSM FDR ProSE skipped (no decoy PSM) says so, also from a ProSE that does not report it', async () => {
+  test('a search whose PSM FDR VerSE skipped (no decoy PSM) says so, also from a ProSE that does not report it', async () => {
     // fixtures/no-psm-fdr: the app's example run against three random proteins, PSM FDR 1 %: one PSM, no decoy PSM,
-    // so ProSE skipped the PSM FDR and the PSM has no q-value (the pin: no psm_fdr_applied, inferred from that)
+    // so VerSE skipped the PSM FDR and the PSM has no q-value (the pin: no psm_fdr_applied, inferred from that)
     const { tables, summary } = await readSearch(folder(join(fixtures, 'no-psm-fdr')).files)
     expect(tables.psms.count).toBe(1)
     expect(tables.psms.qValue[0]).toBeNaN()
@@ -1093,7 +1102,7 @@ describe('missing and broken files', () => {
     const figures = keyFigures(model, summary)
     expect([figures.psms, figures.psmsWithoutFdr, figures.fdrOff]).toEqual([118, 118, true])
     expect(psmFdrFact(summary).value).toBe('off (no decoys)')
-    expect(psmFdrNotice(summary)).toMatch(/^The search had no decoys, so ProSE could not estimate an FDR and applied none/)
+    expect(psmFdrNotice(summary)).toMatch(/^The search had no decoys, so VerSE could not estimate an FDR and applied none/)
   })
 
   test("the run view's profile and charge-out-of-range counts become the files' notes, and MS2 count 0 one", async () => {
@@ -1119,7 +1128,7 @@ describe('missing and broken files', () => {
         [0, { spectra: 12, min: 2, max: 5 }],
       ])
       expect(inputNotices(summary)).toEqual([
-        'DatabaseSuitability_1.mzML: all 2,789 MS2 spectra are in profile mode. ProSE expects centroided spectra and searched them ' +
+        'DatabaseSuitability_1.mzML: all 2,789 MS2 spectra are in profile mode. VerSE expects centroided spectra and searched them ' +
           'as they are, which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
         'DatabaseSuitability_2.mzML: 12 of 2,789 MS2 spectra were not searched: their recorded precursor charge is outside the charge range 2–5.',
       ])
@@ -1144,7 +1153,7 @@ describe('missing and broken files', () => {
   })
 
   test("the run view's psm_fdr_applied, else the provenance's, says whether the PSM FDR was applied", async () => {
-    /** the run view of `dir` with the column psm_fdr_applied (the pinned ProSE's; added to an older one's) */
+    /** the run view of `dir` with the column psm_fdr_applied (the pinned VerSE's; added to an older one's) */
     const withColumn = async (dir: string, values: (boolean | null)[]) => {
       const path = join(dir, RUN_VIEW)
       const bytes = new Uint8Array(readFileSync(path))
@@ -1190,7 +1199,7 @@ describe('missing and broken files', () => {
   })
 
   test("a PSM whose proteins all failed the protein FDR keeps its .pin features but enzN and enzC", async () => {
-    // one input with the protein FDR: ProSE removes the references to the proteins that failed it, so the PSM has
+    // one input with the protein FDR: VerSE removes the references to the proteins that failed it, so the PSM has
     // no protein mappings left (the PSMs of the iPRG2015 subset showed empty features)
     const before = await readSearch(folder(join(fixtures, 'suitability')).files)
     const featuresBefore = await featureMatrix(before)
@@ -1270,7 +1279,7 @@ describe('values the reader computes or picks', () => {
       const sequence = String(r.sequence)
       for (const m of r.protein_mappings as { accession: string; start: number; end: number; aa_before: string; aa_after: string }[]) {
         const protein = fasta.get(m.accession)
-        if (protein === undefined) continue // a decoy ProSE generated
+        if (protein === undefined) continue // a decoy VerSE generated
         expect(protein.slice(m.start - 1, m.end), `${sequence} in ${m.accession}`).toBe(sequence)
         expect(m.aa_before).toBe(m.start === 1 ? '-' : protein[m.start - 2])
         expect(m.aa_after).toBe(m.end === protein.length ? '-' : protein[m.end])
@@ -1292,7 +1301,7 @@ describe('values the reader computes or picks', () => {
     })
   })
 
-  test("the isotope error is QPX's; its feature and dm have the sign of ProSE's convention, as Percolator saw them", async () => {
+  test("the isotope error is QPX's; its feature and dm have the sign of VerSE's convention, as Percolator saw them", async () => {
     await withCopy('suitability', async (dir) => {
       // row 0 at its 13C peak: observed minus theoretical +1
       // (in the rows of the search and of the PSM's input, which are the same rows)
@@ -1459,7 +1468,7 @@ describe('the PSM rows are read a batch of row groups at a time', () => {
 describe('performance', () => {
   test('reads a 150k-PSM fixture in under 3 s, and the spectrum of a PSM in under 300 ms', async () => {
     const N = 150_000
-    const dir = mkdtempSync(join(tmpdir(), 'prose-reader-150k-'))
+    const dir = mkdtempSync(join(tmpdir(), 'verse-reader-150k-'))
     try {
       await writeLargeFolder(dir, N)
       // (the files in memory, as the app reads the bytes asked for only: the times are the reader's)
@@ -1491,18 +1500,18 @@ describe('performance', () => {
     }
   }, 300_000)
 
-  // On demand: the time to open a real search folder (PROSE_SEARCH_DIR, as the shim makes it) and to read the
+  // On demand: the time to open a real search folder (VERSE_SEARCH_DIR, as the shim makes it) and to read the
   // spectra of PSMs as the PSM view does, one after the other at random (the first reads its input's footer).
-  //   PROSE_SEARCH_DIR=/path/to/search npx vitest run src/lib/results/read.test.ts -t 'a real search'
-  test.runIf(Boolean(process.env.PROSE_SEARCH_DIR))('opens a real search and reads the spectra of its PSMs', async () => {
+  //   VERSE_SEARCH_DIR=/path/to/search npx vitest run src/lib/results/read.test.ts -t 'a real search'
+  test.runIf(Boolean(process.env.VERSE_SEARCH_DIR))('opens a real search and reads the spectra of its PSMs', async () => {
     // (the files in memory, as the app reads the bytes asked for only: the times are the reader's)
-    const own = folder(process.env.PROSE_SEARCH_DIR!).files
+    const own = folder(process.env.VERSE_SEARCH_DIR!).files
     const cache = new Map<string, Uint8Array>()
     const files = async (name: string, range?: ByteRange) => {
       if (!cache.has(name)) cache.set(name, await own(name))
       return bytesOfRange(cache.get(name)!, range)
     }
-    await files(`qpx/runs/${JSON.parse(readFileSync(join(process.env.PROSE_SEARCH_DIR!, 'inputs.json'), 'utf8'))[0].stem}.psm.parquet`)
+    await files(`qpx/runs/${JSON.parse(readFileSync(join(process.env.VERSE_SEARCH_DIR!, 'inputs.json'), 'utf8'))[0].stem}.psm.parquet`)
     let started = performance.now()
     const { tables, spectra } = await readSearch(files)
     console.log(
@@ -1522,15 +1531,15 @@ describe('performance', () => {
     console.log(`REAL spectra: first ${times[0].toFixed(0)} ms, median ${sorted[25].toFixed(0)} ms, max of the others ${Math.max(...times.slice(1)).toFixed(0)} ms`)
   }, 600_000)
 
-  // On demand: search folders of PROSE_LARGE_PSMS PSMs (default 500k, 1M, 2M, 4M) in PROSE_LARGE_DIR/<id>/,
+  // On demand: search folders of VERSE_LARGE_PSMS PSMs (default 500k, 1M, 2M, 4M) in VERSE_LARGE_DIR/<id>/,
   // saved searches (with search.json) that e2e/large.spec.ts opens in the app to measure the largest result
   // that opens in WebKit. Each is read here too, in Node, with its time.
-  //   PROSE_LARGE_DIR=/path/to/folder NODE_OPTIONS=--max-old-space-size=60000 npx vitest run src/lib/results/read.test.ts -t 'large search folders'
-  test.runIf(Boolean(process.env.PROSE_LARGE_DIR))('writes large search folders for the measurement in the app', async () => {
-    const counts = (process.env.PROSE_LARGE_PSMS ?? '500000,1000000,2000000,4000000').split(',').map(Number)
+  //   VERSE_LARGE_DIR=/path/to/folder NODE_OPTIONS=--max-old-space-size=60000 npx vitest run src/lib/results/read.test.ts -t 'large search folders'
+  test.runIf(Boolean(process.env.VERSE_LARGE_DIR))('writes large search folders for the measurement in the app', async () => {
+    const counts = (process.env.VERSE_LARGE_PSMS ?? '500000,1000000,2000000,4000000').split(',').map(Number)
     for (const n of counts) {
       const id = `9000-${n}`
-      const dir = join(process.env.PROSE_LARGE_DIR!, id)
+      const dir = join(process.env.VERSE_LARGE_DIR!, id)
       rmSync(dir, { recursive: true, force: true })
       await writeLargeFolder(dir, n)
       const record = {

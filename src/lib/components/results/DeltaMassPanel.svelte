@@ -12,11 +12,11 @@
   import { massShiftBars, massShiftRows, ptmRows, shiftSummary } from '$lib/results/delta-mass'
 
   // targetShifts: the delta masses of the target PSMs at the search's FDR, which the summary counts (the engine's
-  // analysis, the histogram and the tables, counts the decoy PSMs too, but for ProSE since OpenMS #10715)
+  // analysis, the histogram and the tables, counts the decoy PSMs too in results before OpenMS #10715)
   let { analysis, targetShifts }: { analysis: NonNullable<ModificationAnalysis>; targetShifts?: ArrayLike<number> } = $props()
 
   const summary = $derived(shiftSummary(analysis, targetShifts))
-  /** The engine's analysis counts the target PSMs only (ProSE since OpenMS #10715: it names the decoy PSMs it left out). */
+  /** The engine's analysis counts the target PSMs only (since OpenMS #10715: it names the decoy PSMs it left out). */
   const engineTargets = $derived(analysis.deltaMasses.decoyPSMs !== undefined)
   const bars = $derived(massShiftBars(analysis))
   const shifts = $derived(massShiftRows(analysis))

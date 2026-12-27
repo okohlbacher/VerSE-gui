@@ -1,4 +1,4 @@
-//! Search setups (`.prose-setup.json`): saved, opened (also from File › Open Recent) and the window's
+//! Search setups (`.verse-setup.json`): saved, opened (also from File › Open Recent) and the window's
 //! current one, whose unsaved changes make closing the window ask first.
 
 use super::*;
@@ -21,7 +21,7 @@ fn use_setup_path(app: &AppHandle, state: &AppState, path: &Path) {
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_title(&format!("{} — ProSE", setup_file::setup_stem(&name)));
+        let _ = window.set_title(&format!("{} — VerSE", setup_file::setup_stem(&name)));
     }
 }
 
@@ -59,7 +59,7 @@ pub async fn save_setup_file(
                         .file()
                         .set_title("Save the search setup: its files, database and settings, and the views (no results)")
                         .set_file_name(&suggested)
-                        .add_filter("ProSE setup", &["json"])
+                        .add_filter("VerSE setup", &["json"])
                         .blocking_save_file()
                     {
                         None => None,
@@ -68,7 +68,7 @@ pub async fn save_setup_file(
                 };
                 let Some(path) = chosen else { return Ok(None) };
                 // the file gets the setup's extension: one of that name the dialog did not ask about is not
-                // replaced without asking (`exp.json` chosen, `exp.prose-setup.json` there)
+                // replaced without asking (`exp.json` chosen, `exp.verse-setup.json` there)
                 let written = setup_file::with_setup_extension(&path);
                 if written != path
                     && written.exists()
@@ -131,8 +131,8 @@ pub async fn open_setup_file(
             None => match handle
                 .dialog()
                 .file()
-                .set_title("Open a setup (.prose-setup.json)")
-                .add_filter("ProSE setup", &["json"])
+                .set_title("Open a setup (.verse-setup.json)")
+                .add_filter("VerSE setup", &["json"])
                 .blocking_pick_file()
             {
                 None => None,
@@ -181,7 +181,7 @@ pub fn use_opened_setup_file(app: AppHandle, state: State<'_, AppState>) {
 pub fn forget_setup_file(app: AppHandle, state: State<'_, AppState>) {
     *state.setup_path.lock().unwrap() = None;
     if let Some(window) = app.get_webview_window("main") {
-        let _ = window.set_title("ProSE");
+        let _ = window.set_title("VerSE");
     }
 }
 

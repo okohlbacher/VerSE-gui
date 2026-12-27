@@ -1,18 +1,18 @@
 // Tolerance feedback after a search (guidance G3): the searched and the recommended mass windows, and whether the
 // errors of the passing PSMs say the window was off-centre, too narrow (PSMs pile up at its edge) or wider than
-// needed. Built so that it cannot make things worse: ProSE's recommendation is estimated from passing PSMs inside
+// needed. Built so that it cannot make things worse: VerSE's recommendation is estimated from passing PSMs inside
 // the searched window, so it can only ever narrow it; while an offset or a pile-up at the edge is suspected, the
 // only re-runs offered are a wider window or (for an offset, where the search switched it off: it is on by default
 // since OpenMS #10804) calibration, never a narrower one. Calibration sets
-// an asymmetric window from a first pass, at most as wide as the one set (ProSEAlgorithm, calibration pass), so it
+// an asymmetric window from a first pass, at most as wide as the one set (VerSEAlgorithm, calibration pass), so it
 // follows an offset but cannot bring back PSMs a window cut off: it is not offered for a pile-up at the edge.
 
 import { defaultsOf } from '../settings/parameters'
-import { PROSE_PARAMETERS } from '../settings/prose'
+import { VERSE_PARAMETERS } from '../settings/verse'
 import { UNMODIFIED_SHIFT_DA } from '../format/peptide'
 import { levelRows } from './figures'
 import type { ResultModel } from './model'
-import type { ProSEMultiSummary } from './types'
+import type { VerSEMultiSummary } from './types'
 
 /**
  * An offset is reported when the median error is more than this share of the window on its side: a third of the
@@ -31,7 +31,7 @@ export const EDGE_SHARE = 0.02
 /** The window is wider than needed when the recommended one is under this share of it (and the errors are clean). */
 export const TOO_WIDE_RATIO = 0.5
 /**
- * ProSE measures only matched fragment peaks, all inside the window, so a fragment recommendation can never exceed
+ * VerSE measures only matched fragment peaks, all inside the window, so a fragment recommendation can never exceed
  * the window; one this close to it means the errors fill the window (code review: "near it says too narrow").
  */
 export const FRAGMENT_NEAR_RATIO = 0.9
@@ -42,9 +42,9 @@ export const MIN_PSMS = 30
 
 export type Window = { lower: number; upper: number; unit: 'ppm' | 'Da' }
 
-/** The precursor and fragment windows a search used: its parameters on top of ProSE's defaults. */
+/** The precursor and fragment windows a search used: its parameters on top of VerSE's defaults. */
 export function searchedWindows(parameters: Record<string, unknown>): { precursor: Window; fragment: Window } {
-  const v = { ...defaultsOf(PROSE_PARAMETERS), ...parameters }
+  const v = { ...defaultsOf(VERSE_PARAMETERS), ...parameters }
   const unit = (x: unknown): 'ppm' | 'Da' => (x === 'Da' ? 'Da' : 'ppm')
   const fragment = Number(v['fragment:mass_tolerance'])
   return {
@@ -57,7 +57,7 @@ export function searchedWindows(parameters: Record<string, unknown>): { precurso
   }
 }
 
-/** What the tolerance feedback found; the re-run's changes are ProSE parameters. */
+/** What the tolerance feedback found; the re-run's changes are VerSE parameters. */
 export type ToleranceFinding = {
   id: 'tolerance-offset' | 'tolerance-edge' | 'tolerance-too-wide'
   target: 'precursor' | 'fragment'
@@ -113,11 +113,11 @@ const CALIBRATE = { label: 'Re-run with calibration', changes: { 'calibration:en
  * The tolerance findings of a search: offset and pile-up at the edge (too narrow), then too wide. `parameters` are
  * the search's (`settings.parameters`), `sample` its precursor errors (`precursorSample`).
  */
-export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record<string, unknown>, sample: PrecursorSample): ToleranceFinding[] {
+export function toleranceFindings(summary: VerSEMultiSummary, parameters: Record<string, unknown>, sample: PrecursorSample): ToleranceFinding[] {
   if (summary.openSearch) return []
   const w = searchedWindows(parameters)
-  // (on unless switched off: ProSE's default since OpenMS #10804; a choice "true"/"false", a switch before)
-  const enabled = { ...defaultsOf(PROSE_PARAMETERS), ...parameters }['calibration:enabled']
+  // (on unless switched off: VerSE's default since OpenMS #10804; a choice "true"/"false", a switch before)
+  const enabled = { ...defaultsOf(VERSE_PARAMETERS), ...parameters }['calibration:enabled']
   const calibrated = enabled === true || enabled === 'true'
   const out: ToleranceFinding[] = []
   const wider: ToleranceFinding['reruns'] = []
@@ -135,7 +135,7 @@ export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record
     const position = median(sample.position)
     const offset = Math.abs(position) > OFFSET_SHARE && Math.abs(mid) >= MIN_OFFSET_PPM
     const edge = sample.position.filter((p) => Math.abs(p) > 1 - EDGE_ZONE).length / sample.position.length
-    // calibration only narrows the window (ProSE clamps it to the one set): it follows an offset but cannot bring back
+    // calibration only narrows the window (VerSE clamps it to the one set): it follows an offset but cannot bring back
     // PSMs the window cut off, so it is offered only while nothing piles up at the edge
     const clipped = edge > EDGE_SHARE
     if (offset) {
@@ -175,7 +175,7 @@ export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record
         id: 'tolerance-too-wide',
         target: 'precursor',
         message:
-          `The precursor window (−${w.precursor.lower} / +${w.precursor.upper} ppm) is more than twice what the errors need: ProSE ` +
+          `The precursor window (−${w.precursor.lower} / +${w.precursor.upper} ppm) is more than twice what the errors need: VerSE ` +
           `recommends ${ppmLabel(precursorRecommended)} for every file. A narrower window separates targets from decoys better.`,
         reruns: [{ label: `Re-run with ±${ppm} ppm`, changes: precursorWindow(ppm) }],
       })
@@ -209,11 +209,11 @@ export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record
         target: 'fragment',
         message:
           `The fragment errors fill the ${tol} ppm window in ${full.length === files.length ? 'every file' : `${full.length} of ${files.length} files`}: ` +
-          'ProSE only sees peaks inside it, so the true spread may be wider. Search again with a wider fragment window.',
+          'VerSE only sees peaks inside it, so the true spread may be wider. Search again with a wider fragment window.',
         reruns: fragmentWider.filter((r) => r !== CALIBRATE),
       })
     }
-    // (not for a calibrated search: ProSE searched with the fragment tolerance its calibration pass measured, within
+    // (not for a calibrated search: VerSE searched with the fragment tolerance its calibration pass measured, within
     // the one set, so a narrower setting would change nothing)
     const fragmentRecommended = recommended('fragmentError')
     if (!calibrated && off.length === 0 && full.length === 0 && fragmentRecommended !== null && fragmentRecommended < TOO_WIDE_RATIO * tol) {
@@ -221,7 +221,7 @@ export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record
       out.push({
         id: 'tolerance-too-wide',
         target: 'fragment',
-        message: `The fragment window (${tol} ppm) is more than twice what the errors need: ProSE recommends ${ppmLabel(fragmentRecommended)} for every file.`,
+        message: `The fragment window (${tol} ppm) is more than twice what the errors need: VerSE recommends ${ppmLabel(fragmentRecommended)} for every file.`,
         reruns: [{ label: `Re-run with ${ppm} ppm fragments`, changes: { 'fragment:mass_tolerance': ppm } }],
       })
     }
@@ -230,7 +230,7 @@ export function toleranceFindings(summary: ProSEMultiSummary, parameters: Record
 }
 
 /** The windows to draw on the precursor error histogram (ppm, relative to 0); null for Da windows. */
-export function precursorRanges(summary: ProSEMultiSummary, parameters: Record<string, unknown>): { from: number; to: number; label: string; kind: 'searched' | 'recommended' }[] {
+export function precursorRanges(summary: VerSEMultiSummary, parameters: Record<string, unknown>): { from: number; to: number; label: string; kind: 'searched' | 'recommended' }[] {
   const w = searchedWindows(parameters).precursor
   if (summary.openSearch || w.unit !== 'ppm') return []
   const out: { from: number; to: number; label: string; kind: 'searched' | 'recommended' }[] = [

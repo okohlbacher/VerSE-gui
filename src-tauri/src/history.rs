@@ -16,7 +16,7 @@
 //! when it can take that lock itself (an owner that died has released it), so no app instance sweeps a
 //! live folder of another.
 //!
-//! A results archive (`.prose`) is a zip of the search folder's regular files, written and read by `archive`.
+//! A results archive (`.verse`) is a zip of the search folder's regular files, written and read by `archive`.
 //! [`import_archive`] makes a search of the file the user chose (`import_archive_file`), unpacking it entry by
 //! entry into a fresh folder after checking every name; [`import`] does the same for entries given as bytes
 //! (in the framing of [`frame`]).
@@ -43,7 +43,7 @@ pub const NO_RECORD: &str = "This search was not saved. Its folder has no record
      ended or the record could not be written when the search finished. Delete it to free the space.";
 /// The `error` of a folder of the searches folder whose name is no id the app gives a search.
 pub const NOT_A_SEARCH: &str =
-    "This folder is not a search of ProSE: its name is not one ProSE gives a search \
+    "This folder is not a search of VerSE: its name is not one VerSE gives a search \
      (only letters, digits, - and _), so it cannot be opened. Delete it to free the space.";
 /// The largest `search.json` (it holds the design; a few kB to a few MB).
 const MAX_RECORD: u64 = 64 << 20;
@@ -86,7 +86,7 @@ pub struct HistoryEntry {
     /// The search's cutoffs (q-values).
     pub psm_fdr: Option<f64>,
     pub protein_fdr: Option<f64>,
-    /// The record's `settings` as they are (the parameters that differ from ProSE's defaults, the preset, the
+    /// The record's `settings` as they are (the parameters that differ from VerSE's defaults, the preset, the
     /// rescoring switches): History tells searches of the same name apart by them.
     pub settings: Option<serde_json::Value>,
     /// What the folder takes on disk (its files, not the links to the inputs).
@@ -104,8 +104,8 @@ pub struct FolderFile {
 
 fn newer_message(schema: u64) -> String {
     format!(
-        "This search was saved by a newer version of ProSE (schema {schema}) and cannot be opened by this one \
-         (it reads schema {SCHEMA}). Open it with the latest version of ProSE."
+        "This search was saved by a newer version of VerSE (schema {schema}) and cannot be opened by this one \
+         (it reads schema {SCHEMA}). Open it with the latest version of VerSE."
     )
 }
 
@@ -121,7 +121,7 @@ fn parse_record(text: &str) -> Result<serde_json::Map<String, serde_json::Value>
         Some(newer) if newer > SCHEMA => Err(newer_message(newer)),
         Some(other) => Err(format!("{RECORD} has the unknown schema {other}.")),
         None => Err(format!(
-            "{RECORD} has no schema: it is not a ProSE search record."
+            "{RECORD} has no schema: it is not a VerSE search record."
         )),
     }
 }
@@ -365,7 +365,7 @@ pub fn save_record(dir: &Path, id: &str, record_json: &str) -> Result<(), String
 
 /// The proteins of a saved search, written once its results have been read: `proteins.fasta` (every
 /// protein of the result's protein table, from which the search opens without its database), and then the
-/// folder's `database.fasta` (the user's FASTA with the contaminants, which ProSE searched) is removed:
+/// folder's `database.fasta` (the user's FASTA with the contaminants, which VerSE searched) is removed:
 /// `proteins.fasta` replaces it. The search has to have its record.
 pub fn save_proteins(dir: &Path, id: &str, proteins_fasta: &str) -> Result<(), String> {
     let folder = existing_folder(dir, id)?;
@@ -726,7 +726,7 @@ impl Entry<'_> {
 
 /// The file the user chose as a results archive (the open dialog; the page never names a path), checked: an
 /// absolute path that is a regular file itself (a link is not followed) and not empty. Any name will do (an
-/// archive renamed, or sent without its `.prose`): what it holds is checked as it is read. -> its size.
+/// archive renamed, or sent without its `.verse`): what it holds is checked as it is read. -> its size.
 pub fn chosen_archive(path: &Path) -> Result<u64, String> {
     let shown = path.display();
     if !path.is_absolute() {
@@ -812,7 +812,7 @@ fn import_entries_with(
     }
     let Some((_, record)) = entries.iter().find(|(name, _)| name == RECORD) else {
         return Err(format!(
-            "The archive has no {RECORD}: it is not a ProSE results archive."
+            "The archive has no {RECORD}: it is not a VerSE results archive."
         ));
     };
     let record = record.bytes()?;
@@ -882,19 +882,19 @@ fn import_entries_with(
 // QPX folders
 
 /// The QPX view of a folder the user chose: the folder itself if it holds `quantms.psm.parquet`, else its
-/// `qpx` subfolder (a search folder of ProSE run by hand, `-out_qpx <folder>/qpx`).
+/// `qpx` subfolder (a search folder of VerSE run by hand, `-out_qpx <folder>/qpx`).
 pub fn qpx_dir(folder: &Path) -> Option<PathBuf> {
     [folder.to_path_buf(), folder.join("qpx")]
         .into_iter()
         .find(|d| d.join("quantms.psm.parquet").is_file() && d.join("runs").is_dir())
 }
 
-/// The runs of a QPX folder, by their stems (`runs/<stem>.psm.parquet`), in input order (ProSE names them
-/// `<n>__<name>`); an error says what the folder lacks (`-out_qpx -qpx_extended` of ProSE writes it all).
+/// The runs of a QPX folder, by their stems (`runs/<stem>.psm.parquet`), in input order (VerSE names them
+/// `<n>__<name>`); an error says what the folder lacks (`-out_qpx -qpx_extended` of VerSE writes it all).
 pub fn qpx_stems(folder: &Path) -> Result<Vec<String>, String> {
     let Some(qpx) = qpx_dir(folder) else {
         return Err(format!(
-            "{} has no QPX results (quantms.psm.parquet and runs/). Run ProSE with -out_qpx <folder> -qpx_extended -keep_decoys.",
+            "{} has no QPX results (quantms.psm.parquet and runs/). Run VerSE with -out_qpx <folder> -qpx_extended -keep_decoys.",
             folder.display()
         ));
     };
@@ -912,7 +912,7 @@ pub fn qpx_stems(folder: &Path) -> Result<Vec<String>, String> {
     stems.sort_by_key(|s| (order(s), s.clone()));
     if stems.is_empty() {
         return Err(format!(
-            "{} has no runs/<file>.psm.parquet: was ProSE run with -qpx_extended?",
+            "{} has no runs/<file>.psm.parquet: was VerSE run with -qpx_extended?",
             qpx.display()
         ));
     }
@@ -923,7 +923,7 @@ pub fn qpx_stems(folder: &Path) -> Result<Vec<String>, String> {
             .is_file()
         {
             return Err(format!(
-                "runs/{stem}.mz.parquet is missing: the spectra need ProSE's -qpx_extended."
+                "runs/{stem}.mz.parquet is missing: the spectra need VerSE's -qpx_extended."
             ));
         }
     }
@@ -988,7 +988,7 @@ pub fn import_qpx(dir: &Path, folder: &Path, record: &str, inputs: &str) -> Resu
 /// last line).
 fn last_written(folder: &Path) -> Option<SystemTime> {
     let own = fs::metadata(folder).and_then(|m| m.modified()).ok();
-    let log = fs::metadata(folder.join("prose.log"))
+    let log = fs::metadata(folder.join("verse.log"))
         .and_then(|m| m.modified())
         .ok();
     own.max(log)

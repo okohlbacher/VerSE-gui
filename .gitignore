@@ -4,7 +4,7 @@ src-tauri/target/
 src-tauri/gen/
 *.log
 .superpowers/
-src-tauri/resources/prose/
+src-tauri/resources/verse/
 src-tauri/resources/notices/
 e2e-web/screenshots/
 e2e-web/test-results/

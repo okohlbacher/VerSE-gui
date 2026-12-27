@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /// <reference types="node" />
-// The PSM view on the app's example (src/lib/results/fixtures/example: a search of the pinned ProSE with PeptDeep):
+// The PSM view on the app's example (src/lib/results/fixtures/example: a search of the pinned VerSE with PeptDeep):
 // the fragment mass errors of every annotated ion shown (any ion type, charge, loss, the precursor), in the colours of
 // the spectrum, and the strip collapsed; the ways up to the PSM's peptide and protein, and its place in the PSM table;
 // the features and the ion table beside the spectrum; the tools Measure (Δm/z, the residue it may be) and Label

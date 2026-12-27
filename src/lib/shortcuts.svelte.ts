@@ -1,6 +1,6 @@
 // The state of the keyboard shortcuts: the overlay is open; the single-key shortcuts are on (kept on this computer).
 
-const KEY = 'prose.characterShortcuts'
+const KEY = 'verse.characterShortcuts'
 
 function stored(): boolean {
   try {

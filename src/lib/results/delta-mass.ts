@@ -95,7 +95,7 @@ export type ShiftSummary = {
   targetsOnly: boolean
 }
 
-/** ProSE's limits (OpenSearchModificationAnalysis): a shift up to this (Da) is no shift. */
+/** VerSE's limits (OpenSearchModificationAnalysis): a shift up to this (Da) is no shift. */
 export const ZERO_SHIFT = 0.05
 /** A PSM's shift names a mapped modification within this distance (Da) of its mass (MAX_MOD_MAPPING_TOL_). */
 const MAPPING_TOLERANCE = 0.02

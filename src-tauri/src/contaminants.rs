@@ -61,9 +61,9 @@ fn crap_entries(text: &str) -> Vec<CrapEntry> {
 /// the user's last line if it has none. The user's file is only read.
 ///
 /// - A cRAP entry whose accession (with `CON__`) the user's FASTA has already (the `database.fasta` of an
-///   earlier search, which holds them) is left out: ProSE would get the accession twice.
-/// - When the user's FASTA has decoys of its own, which ProSE then uses instead of generating any (`decoys`
-///   `auto`), each appended entry gets its decoy, with the database's marker, as ProSE would generate it
+///   earlier search, which holds them) is left out: VerSE would get the accession twice.
+/// - When the user's FASTA has decoys of its own, which VerSE then uses instead of generating any (`decoys`
+///   `auto`), each appended entry gets its decoy, with the database's marker, as VerSE would generate it
 ///   ([`crate::decoys`]).
 /// - A FASTA without any entry is refused (`InvalidData`, with the message for the user): the search would
 ///   search the contaminants alone.
@@ -134,8 +134,8 @@ pub fn with_contaminants(
             out.write_all(line.as_bytes())?;
         }
     }
-    // ProSE reuses the database's decoys (decoys auto): the appended entries need theirs. The marker is the
-    // user's database's; ProSE detects it in the whole database the same way (the appended targets and their
+    // VerSE reuses the database's decoys (decoys auto): the appended entries need theirs. The marker is the
+    // user's database's; VerSE detects it in the whole database the same way (the appended targets and their
     // decoys only add to its share)
     let marker = if rules.mode == "auto" {
         stats.marker(&rules.decoy_prefix)

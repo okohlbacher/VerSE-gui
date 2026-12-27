@@ -1,5 +1,5 @@
 // An error of a search for people: where it happened (the stage and file of the last progress report)
-// and what happened, led by how ProSE ended (a crash's signal, an exit code), with ProSE's last lines on
+// and what happened, led by how VerSE ended (a crash's signal, an exit code), with VerSE's last lines on
 // stderr (or OpenMS' own text) as a secondary detail and the path of the kept log.
 
 export type FailureStage = {
@@ -18,12 +18,12 @@ export type Failure = {
   context: string
   /** What happened, in one or two sentences. */
   summary: string
-  /** ProSE's last lines on stderr; else OpenMS' raw text, when the summary shortens it. */
+  /** VerSE's last lines on stderr; else OpenMS' raw text, when the summary shortens it. */
   detail: string | null
   /** Where the search's whole log was kept. */
   log?: string
   /**
-   * The search, when ProSE finished it but its results could not be read: it is kept in History and can be
+   * The search, when VerSE finished it but its results could not be read: it is kept in History and can be
    * opened again from there.
    */
   searchId?: string
@@ -33,7 +33,7 @@ export type Failure = {
 export const SILENT_MS = 2000
 
 const steps: [RegExp, string][] = [
-  [/^Starting ProSE/, 'While starting ProSE'],
+  [/^Starting VerSE/, 'While starting VerSE'],
   [/^Starting OpenMS/, 'While starting OpenMS'],
   [/^Reading the files/, 'While reading the files'],
   [/^Reading the spectra$/, 'While reading the spectra'],
@@ -84,7 +84,7 @@ function exceptionText(message: string): string | null {
   return location ? message.slice(0, location.index) : null
 }
 
-/** How ProSE ended, its last lines and its kept log (`search://failed`); all optional. */
+/** How VerSE ended, its last lines and its kept log (`search://failed`); all optional. */
 export type FailureOutput = { ended?: string | null; detail?: string | null; log?: string | null }
 
 export function describeFailure(stage: FailureStage, message: string, output: FailureOutput = {}): Failure {
@@ -99,7 +99,7 @@ export function describeFailure(stage: FailureStage, message: string, output: Fa
     summary = `${text}${hint}`
     detail = message
   }
-  // how ProSE ended leads: "ProSE crashed (signal 11, SIGSEGV): <its last words>"
+  // how VerSE ended leads: "VerSE crashed (signal 11, SIGSEGV): <its last words>"
   if (output.ended) {
     const words = summary.trim().replace(/^Error:\s*/, '')
     summary = words === '' ? `${output.ended}.` : `${output.ended}: ${words}`

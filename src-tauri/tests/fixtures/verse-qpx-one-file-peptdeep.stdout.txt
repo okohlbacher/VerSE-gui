@@ -1,4 +1,4 @@
-[ProSE] [1/1] Searching /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML
+[VerSE] [1/1] Searching /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML
 Warning: FragmentIndex received the unknown parameter 'decoy_prefix'!
 Warning: FragmentIndex received the unknown parameter 'rescore'!
 Warning: FragmentIndex received the unknown parameter 'fragment:deisotope'!
@@ -42,7 +42,7 @@ Collapsed 120013 repeated peptidoform occurrences.
 Sorting fragments...
 Creating DB with bucket_size 4096
 Fragment index built!
-[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[VerSE] open_search=false (precursor tolerance [-10, +10] ppm)
 
 
 
@@ -654,14 +654,14 @@ Fragment index built!
 
 
 
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:48': NCE 21 selected from a grid centred on 27 (median cosine 0.952886)
-[PeptDeepRescoring] run 'ProSE_2026-10-24 11:01:48': retention-time calibration (b_spline) on 11875 PSMs, median residual 83.1894 s
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:48': NCE 21 selected from a grid centred on 27 (median cosine 0.952886)
+[PeptDeepRescoring] run 'VerSE_2026-10-24 11:01:48': retention-time calibration (b_spline) on 11875 PSMs, median residual 83.1894 s
 [PeptDeepRescoring] Predicted features added: 23750 / 23750 PSMs (ms2_cosine, ms2_spectral_angle, ms2_pearson, ms2_frac_pred_found, rt_abs_error), NCE=21
-[ProSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
+[VerSE] Protein mapping with PeptideIndexing (the fragment index does not list every protein occurrence of its peptides (low_memory, protein-terminal modifications, or not built from this database)).
 Merge took: 0.00 s (wall), 0.03 s (CPU), 0.00 s (system), 0.03 s (user)
 Memory usage (Aho-Corasick): 1 MB (working set delta), 0 MB (peak working set delta)
 
-Peptide identification engine: PROSE
+Peptide identification engine: VERSE
 Enzyme: Trypsin/P
 Building trie ... done (0s)
 Compressing trie to BFS format ...
@@ -696,8 +696,8 @@ Protein statistics
   matched decoy proteins : 1258 (25 %)
   orphaned proteins      : 0 (all removed)
 -----------------------------------
-[ProSE] Ion priors (rich model, all peaks): trained on 10003 + 10127 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.104693 s; 23750 hits annotated in 0.01697 s; peak lists 5053695 peaks of 49514 spectra, 26.3645 MiB.
-[ProSE] Rescoring the PSMs with Percolator...
+[VerSE] Ion priors (rich model, all peaks): trained on 10003 + 10127 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.104693 s; 23750 hits annotated in 0.01697 s; peak lists 5053695 peaks of 49514 spectra, 26.3645 MiB.
+[VerSE] Rescoring the PSMs with Percolator...
 Stamped PIN feature meta values; 0 PSMs skipped (no evidence or unknown TD).
 Rescoring 23750 PSMs in-process with 36 features.
 Features:
@@ -758,7 +758,7 @@ Learned normalized SVM weights for the 3 cross-validation splits:
 -0.2484	-0.1740	-0.1376	ion_prior_explained
  2.4227	 2.3835	 2.8907	m0
 Found 21021 test set PSMs with q<0.01.
-[ProSE] Closed search mode - per-file modification analysis skipped
+[VerSE] Closed search mode - per-file modification analysis skipped
 Found score type q-value to be of type 5
 Found score type MS:1001493 to be of type 3
 Building graph on 23750 spectra and 4897 proteins.
@@ -768,8 +768,8 @@ Progress of 'Annotating indistinguishable proteins...':
 -- done [took 0.18 s (CPU), 0.02 s (Wall)] -- 
 <Found score type MS:1001493 to be of type 3> occurred 2 times
 Found 4473 connected components.
-[ProSE] Protein inference on 23750 PSMs (2513 of them up to FDR:protein_inference_PSM, not reported), protein score PEP: 3639 target and 1258 decoy proteins.
-[ProSE] Protein inference + picked-protein FDR: 3224 proteins at 1% FDR.
+[VerSE] Protein inference on 23750 PSMs (2513 of them up to FDR:protein_inference_PSM, not reported), protein score PEP: 3639 target and 1258 decoy proteins.
+[VerSE] Protein inference + picked-protein FDR: 3224 proteins at 1% FDR.
 Progress of 'loading mzML':
   Progress of 'loading spectra list':
     8.02 %                   31.67 %                   55.74 %                   81.09 %                 -- done [took 4.11 s (CPU), 4.12 s (Wall)] -- 
@@ -782,33 +782,33 @@ Progress of 'loading mzML':
   Progress of 'loading chromatogram list':
   -- done [took 0.03 s (CPU), 0.00 s (Wall)] -- 
 -- done [took 01:02 m (CPU), 7.55 s (Wall) @ 180.1 MiB/s] -- 
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML: PeptDeep predictions of 20146 peptide(s) at NCE 21 (from PeptDeep rescoring)
--qpx_extended: /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML: 21237 spectra of its PSMs, 13393521 of 23944010 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML: PeptDeep predictions of 20146 peptide(s) at NCE 21 (from PeptDeep rescoring)
+-qpx_extended: /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/1__JD_06232014_sample1_A.mzML: 21237 spectra of its PSMs, 13393521 of 23944010 peaks kept (the 100 most intense per 100 Th and the annotated ones)
 Omitted writing of 2513 peptide identifications due to empty hits.
 
-[ProSE] ===================== Search Report =====================
-[ProSE] Input        : 1__JD_06232014_sample1_A.mzML  (49514 MS2 spectra)
-[ProSE] Config       : Trypsin/P, 2 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5
-[ProSE]                fixed: Carbamidomethyl (C) | variable: Oxidation (M), Acetyl (Protein N-term)
-[ProSE]                ions: b,y,+c/z+1 for ETD/ECD/EThcD/ETciD | calibration: off | mode: closed
-[ProSE] Database     : /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/database.fasta  (6744 target + 6744 decoy proteins, decoys: generated)
-[ProSE] Fragment idx : 2032895 peptides / 48749218 fragments  (build 0.6 s)
-[ProSE] --------------------------- Results ---------------------------
-[ProSE] Matched      : 21237 / 49514 spectra   (ID rate 42.9%)
-[ProSE] Peptides/prot: 18079 unique peptides | 3224 unique proteins
-[ProSE] Target/decoy : 21025 target / 212 decoy PSMs  | PSM FDR <= 1.0%, achieved 1.00%
-[ProSE] Charges      : 2:15787 3:5199 4:243 5:7 6:1
-[ProSE] Missed clv   : 0:17135 1:3887 2:215
-[ProSE] HyperScore   : min 0.0  median 7.2  max 40.0
-[ProSE] --------------------- Tolerance estimate ---------------------
-[ProSE] Precursor    : median 2.51 ppm, MAD 1.06  -> recommend 6 ppm
-[ProSE] Fragment     : median 4.98 ppm, MAD 1.22  -> recommend 9 ppm
-[ProSE] ------------------------- Timing -----------------------------
-[ProSE] search 21.9s | fdr 0.0s | index(shared) 0.6s
-[ProSE] Percolator   : rescored 1 / 1 file(s)
-[ProSE] ------------------------- Outputs ----------------------------
-[ProSE]   idXML           -> /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/search.idXML
-[ProSE]   QPX parquet     -> /home/user/.local/share/org.openms.prose.desktop/searches/1792832505192-0.partial/qpx
-[ProSE] ==============================================================
+[VerSE] ===================== Search Report =====================
+[VerSE] Input        : 1__JD_06232014_sample1_A.mzML  (49514 MS2 spectra)
+[VerSE] Config       : Trypsin/P, 2 MC | prec [-10, +10] ppm | frag 20 ppm | z 2-5
+[VerSE]                fixed: Carbamidomethyl (C) | variable: Oxidation (M), Acetyl (Protein N-term)
+[VerSE]                ions: b,y,+c/z+1 for ETD/ECD/EThcD/ETciD | calibration: off | mode: closed
+[VerSE] Database     : /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/database.fasta  (6744 target + 6744 decoy proteins, decoys: generated)
+[VerSE] Fragment idx : 2032895 peptides / 48749218 fragments  (build 0.6 s)
+[VerSE] --------------------------- Results ---------------------------
+[VerSE] Matched      : 21237 / 49514 spectra   (ID rate 42.9%)
+[VerSE] Peptides/prot: 18079 unique peptides | 3224 unique proteins
+[VerSE] Target/decoy : 21025 target / 212 decoy PSMs  | PSM FDR <= 1.0%, achieved 1.00%
+[VerSE] Charges      : 2:15787 3:5199 4:243 5:7 6:1
+[VerSE] Missed clv   : 0:17135 1:3887 2:215
+[VerSE] HyperScore   : min 0.0  median 7.2  max 40.0
+[VerSE] --------------------- Tolerance estimate ---------------------
+[VerSE] Precursor    : median 2.51 ppm, MAD 1.06  -> recommend 6 ppm
+[VerSE] Fragment     : median 4.98 ppm, MAD 1.22  -> recommend 9 ppm
+[VerSE] ------------------------- Timing -----------------------------
+[VerSE] search 21.9s | fdr 0.0s | index(shared) 0.6s
+[VerSE] Percolator   : rescored 1 / 1 file(s)
+[VerSE] ------------------------- Outputs ----------------------------
+[VerSE]   idXML           -> /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/search.idXML
+[VerSE]   QPX parquet     -> /home/user/.local/share/org.openms.verse.desktop/searches/1792832505192-0.partial/qpx
+[VerSE] ==============================================================
 
-ProSE took 55.53 s (wall), 09:42 m (CPU), 4.84 s (system), 09:37 m (user); Peak Memory Usage: 2296 MB.
+VerSE took 55.53 s (wall), 09:42 m (CPU), 4.84 s (system), 09:37 m (user); Peak Memory Usage: 2296 MB.

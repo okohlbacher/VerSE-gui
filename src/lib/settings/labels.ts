@@ -1,4 +1,4 @@
-// Labels for people of the allowed values of some ProSE parameters, the same on the page and in the
+// Labels for people of the allowed values of some VerSE parameters, the same on the page and in the
 // "All parameters" dialog.
 
 export const DECOY_LABELS: Readonly<Record<string, string>> = {

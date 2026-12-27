@@ -1,15 +1,15 @@
-// The results reader: ProSE's QPX outputs in a search folder (docs/parity.md) as the web app's result types,
+// The results reader: VerSE's QPX outputs in a search folder (docs/parity.md) as the web app's result types,
 // so that the web app's screens show them unchanged.
 //
 // The folder is the shim's (src-tauri/src/run/folder.rs, args/inputs.rs): inputs.json (the inputs in order, with the
-// links `<n>__<name>` ProSE saw and their stems), and in qpx/ the QPX views of ProSE's -qpx_extended:
+// links `<n>__<name>` VerSE saw and their stems), and in qpx/ the QPX views of VerSE's -qpx_extended:
 // quantms.psm.parquet (the PSM rows of all inputs, in input order, with the optional columns but without the
 // spectra), quantms.run.parquet (one row per input: its statistics and its rows in quantms.psm.parquet),
 // quantms.provenance.parquet (the steps of the search with their parameters), quantms.pg.parquet (the protein
 // groups: of several inputs the pooled inference), and of each input in qpx/runs/ <stem>.psm.parquet (the same rows
 // with PeptDeep's prediction) and <stem>.mz.parquet (the QPX mz view of the spectra of its PSMs, filtered peaks), read
 // by row group when a PSM is opened (a search of app 0.1.x has them in qpx/, next to quantms.*); mods/ (open search: the
-// tables the provenance names), and database.fasta (with the contaminants). Without contaminants ProSE
+// tables the provenance names), and database.fasta (with the contaminants). Without contaminants VerSE
 // searched the user's FASTA: the reader asks for the path the provenance records (`database_file`), an
 // absolute path, which the `files` callback has to serve too. The protein sequences and descriptions come
 // from proteins.fasta (the identified proteins, if the folder has it), else the database, else they are left
@@ -50,7 +50,7 @@ import {
 } from './parquet'
 import { CHIMERIC_RANK } from './coisolated'
 import { parameterFlag, parameterNumber, parseModificationAnalysis, readMeta, toSummary, type SearchMeta } from './summary'
-import type { ProSESummary, ProSEMultiSummary, ResultTables } from './types'
+import type { VerSESummary, VerSEMultiSummary, ResultTables } from './types'
 import { psmSpectra, type PsmSpectra } from './psm-spectra'
 import {
   EXTENDED_COLUMNS,
@@ -90,7 +90,7 @@ export class OldLayoutError extends Error {
 }
 
 export interface SearchResult {
-  summary: ProSEMultiSummary
+  summary: VerSEMultiSummary
   tables: ResultTables
   /** the peaks and predictions of the PSMs (read when a PSM is opened) */
   spectra: PsmSpectra
@@ -101,10 +101,12 @@ export interface SearchResult {
    * write proteins.fasta for this search (it does when this is false: history.ts, `openSearch`).
    */
   proteinsSaved: boolean
-  /** ProSE's parameters of the search as its provenance view records them (step peptide_search), by key. */
+  /** VerSE's parameters of the search as its provenance view records them (step peptide_search), by key. */
   provenance?: Record<string, string>
-  /** The version of ProSE that searched, as its provenance view records it (step peptide_search); absent: not recorded. */
+  /** The version of VerSE that searched, as its provenance view records it (step peptide_search); absent: not recorded. */
   toolVersion?: string
+  /** The search engine's name in that view: VerSE, or ProSE for a search of the program VerSE continues; absent: VerSE. */
+  toolName?: string
 }
 
 /** A record of inputs.json (args/inputs.rs `InputRecord`). */
@@ -119,7 +121,7 @@ interface InputRecord {
 
 const utf8 = new TextDecoder()
 
-/** ProSE's ln(hyperscore): the name of its feature column (as the web app names it) */
+/** VerSE's ln(hyperscore): the name of its feature column (as the web app names it) */
 const HYPERSCORE = 'ln(hyperscore)'
 const PEPTDEEP_FEATURES = ['ms2_cosine', 'ms2_spectral_angle', 'ms2_pearson', 'ms2_frac_pred_found', 'rt_abs_error']
 
@@ -130,7 +132,7 @@ const fmax = (a: number, b: number) => (Number.isNaN(a) ? b : Number.isNaN(b) ? 
 class NotExtended extends Error {}
 
 /**
- * The fewest rows read at a time: the row groups of quantms.psm.parquet are read one after the other (ProSE writes
+ * The fewest rows read at a time: the row groups of quantms.psm.parquet are read one after the other (VerSE writes
  * about a million rows per group), small ones together until they have this many rows.
  */
 const BATCH_ROWS = 1 << 17
@@ -223,7 +225,7 @@ function readFasta(text: string): Map<string, FastaEntry> {
   return entries
 }
 
-/** The sequence as ProSE searches it: without the stop codons ('*') at its end. */
+/** The sequence as VerSE searches it: without the stop codons ('*') at its end. */
 const searched = (sequence: string) => sequence.replace(/\*+$/, '')
 
 /** The protein q-value of a pg row's additional_scores: the entry named q-value (any spelling). */
@@ -267,7 +269,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
   if (!runBytes || !provenanceBytes) {
     // the earlier layouts of the app's search folders: summary.yaml, or QPX files without these views
     if (psmMetadata || (await optional('summary.yaml'))) throw new OldLayoutError()
-    throw new Error(`The search folder has no results of ProSE (${RUNS}, ${PROVENANCE}).`)
+    throw new Error(`The search folder has no results of VerSE (${RUNS}, ${PROVENANCE}).`)
   }
   const meta: SearchMeta = await inFile(`${RUNS}, ${PROVENANCE}`, () => readMeta(runBytes, provenanceBytes))
   if (meta.runs.length !== inputs.length) {
@@ -278,7 +280,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
     const missing = EXTENDED_COLUMNS.filter((c) => !columns.has(c))
     if (missing.length > 0) {
       if (await optional('summary.yaml')) throw new OldLayoutError()
-      throw new NotExtended(`${MERGED_PSMS}: the QPX psm view has not the columns of ProSE's -qpx_extended`)
+      throw new NotExtended(`${MERGED_PSMS}: the QPX psm view has not the columns of VerSE's -qpx_extended`)
     }
   }
   // the rows of each input in quantms.psm.parquet: input k has rows from[k] .. from[k + 1]
@@ -293,7 +295,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
     const r = meta.runs[k]
     if (r.psm_rows === 0 && r.search_status === 'EXECUTION_OK' && r.identified_spectra_count > 0) {
       warnings.push(
-        `${input.name}: ProSE reports ${r.identified_spectra_count} target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.`,
+        `${input.name}: VerSE reports ${r.identified_spectra_count} target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.`,
       )
     }
   })
@@ -403,7 +405,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
       const decoy = proteinDecoy[p] === 1
       // proteins.fasta has the proteins as searched, decoys included
       const listed = identified ? fasta.get(a) : undefined
-      // a decoy ProSE generated is the decoy marker + the accession of its target (whose description it
+      // a decoy VerSE generated is the decoy marker + the accession of its target (whose description it
       // gets, as in the web app); generated decoys also replace decoys of the FASTA
       const ofTarget = !listed && decoy && generated && decoyIsPrefix && hasDecoyMarker(a)
       const entry = listed ?? (ofTarget ? fasta.get(a.slice(decoyString.length)) : fasta.get(a))
@@ -486,7 +488,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
   const [hyperscoreS, percolatorScoreS, qS, percolatorQS, percolatorPepS, precursorErrorS, isotopeErrorS, deltaMassS] = SCORES.map(slot)
   const enzyme = pinEnzymeName(S.get('enzyme') ?? '')
   // QPX has the isotope error observed minus theoretical (column and additional_scores); Percolator saw
-  // ProSE's meta value, whose sign 'report:isotope_error_convention' sets: its feature and dm have that sign
+  // VerSE's meta value, whose sign 'report:isotope_error_convention' sets: its feature and dm have that sign
   const isotopeSign = S.get('isotope_error_convention') === 'theoretical_minus_observed' ? -1 : 1
   const isotopeFeatureJ = featureIndex.get('isotope_error') ?? -1
 
@@ -505,7 +507,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
   const decoy = new Uint8Array(count)
   const psmId = new Float64Array(count)
   // the features of the PSMs are not kept (some 35 doubles per PSM, most of what the rows would take): the tables
-  // have their names, those some PSM has (`featurePresent`), and ProSE's rank of the co-isolated precursors, which
+  // have their names, those some PSM has (`featurePresent`), and VerSE's rank of the co-isolated precursors, which
   // the PSM table shows; the others are read with the spectrum of a PSM, when it is opened (PsmSpectra.load)
   const featurePresent = new Uint8Array(nFeatures)
   featurePresent[0] = 1
@@ -540,12 +542,12 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
     const isotope = first(f.isotope[r], values[isotopeErrorS])
 
     // the .pin features (PercolatorInfile::stampPinFeaturesOnHits). Percolator saw every hit with its proteins, but a
-    // hit whose proteins all failed the protein FDR has none left in QPX (one input: ProSE removes the references):
+    // hit whose proteins all failed the protein FDR has none left in QPX (one input: VerSE removes the references):
     // its features are those of the hit alone, without enzN and enzC, which need the residues around the peptide
     // in a protein
     const sequence = String(f.sequence[r] ?? '')
     const e0 = f.evidence.offsets[r]
-    // Percolator's dm: corrected by ProSE's isotope error meta value as it is (with its convention's sign)
+    // Percolator's dm: corrected by VerSE's isotope error meta value as it is (with its convention's sign)
     const iso = Math.fround(isotopeSign * isotope)
     const dm = (Number.isNaN(iso) ? observed : observed - (iso * C13C12_MASSDIFF_U) / z) - calc
     scratch[calcMassJ] = calc
@@ -749,7 +751,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
   //------------------------------------------------------------------------------
   // Summary
 
-  let modificationAnalysis: ProSESummary['modificationAnalysis'] = null
+  let modificationAnalysis: VerSESummary['modificationAnalysis'] = null
   const deltaName = S.get('mod_analysis_delta_masses')
   const ptmName = S.get('mod_analysis_ptms')
   if (parameterFlag(S, 'open_search') && deltaName && ptmName) {
@@ -775,6 +777,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
     proteinsSaved,
     provenance: Object.fromEntries(meta.search),
     ...(meta.toolVersion ? { toolVersion: meta.toolVersion } : {}),
+    toolName: meta.toolName,
   }
 }
 

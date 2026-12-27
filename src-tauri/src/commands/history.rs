@@ -80,7 +80,7 @@ pub async fn history_delete(app: AppHandle, search_id: String) -> Result<(), Str
             && std::fs::symlink_metadata(&folder).is_ok()
             && !history::is_search_folder(&folder)
         {
-            return Err(format!("{} is not a search of ProSE.", folder.display()));
+            return Err(format!("{} is not a search of VerSE.", folder.display()));
         }
         history::delete(&dir, &search_id)
     })
@@ -109,8 +109,8 @@ struct ImportProgress {
 /// A results archive as a new search: the open dialog (in Rust: the page never names a path), then the file
 /// the user chose unpacked entry by entry into a fresh search folder (`history::import_archive`: nothing of
 /// it is held in memory), with `archive://import-progress` as it goes (at most once per percent). -> the new
-/// id, or null if cancelled. The dialog offers `.prose` files first and any file second (what the file holds
-/// is checked as it is read).
+/// id, or null if cancelled. The dialog offers `.verse` files (and `.prose`, those of the ProSE app) first and any file
+/// second (what the file holds is checked as it is read).
 #[tauri::command]
 pub async fn import_archive_file(app: AppHandle) -> Result<Option<String>, String> {
     let data = data_dir(&app)?;
@@ -121,7 +121,7 @@ pub async fn import_archive_file(app: AppHandle) -> Result<Option<String>, Strin
                 let chosen = app
                     .dialog()
                     .file()
-                    .add_filter("ProSE results archive", &["prose"])
+                    .add_filter("VerSE results archive", &["verse", "prose"])
                     .add_filter("All files", &["*"])
                     .set_title("Open a results archive")
                     .blocking_pick_file();
@@ -149,7 +149,7 @@ pub async fn import_archive_file(app: AppHandle) -> Result<Option<String>, Strin
     .map_err(|e| e.to_string())?
 }
 
-/// A QPX results folder (ProSE run by hand or on a cluster): the folder dialog, then its runs' stems
+/// A QPX results folder (VerSE run by hand or on a cluster): the folder dialog, then its runs' stems
 /// (`history::qpx_stems`) -> `{ folder, stems }`, or null if cancelled.
 #[tauri::command]
 pub async fn open_qpx_folder(app: AppHandle) -> Result<Option<serde_json::Value>, String> {
@@ -225,7 +225,7 @@ pub async fn save_archive_file(
     let name = Path::new(&name)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "prose.prose".to_string());
+        .unwrap_or_else(|| "verse.verse".to_string());
     let data = data_dir(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let dir = Locations::load(&data).root_of(&search_id);

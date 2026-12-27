@@ -1,22 +1,23 @@
 //! Results archives: a search folder written as a zip entry by entry (`archive`), read back here as the front
 //! end reads it: the central directory, then each entry's local header and data (stored or deflated, its CRC).
 //! The zip of the fixture folder below is `src/lib/history/fixtures/rust-archive.prose`, which the front end's
-//! tests open with `unpackArchive` (fflate): the round trip. `PROSE_WRITE_FIXTURES=1 cargo test --test archive`
-//! writes it again after a change of the writer.
+//! tests open with `unpackArchive` (fflate): the round trip. `VERSE_WRITE_FIXTURES=1 cargo test --test archive`
+//! writes it again after a change of the writer. Its extension is the one of the ProSE app's archives, whose format
+//! is the same: it also stands for them.
 
 mod common;
 
 use common::TempDir;
 use flate2::read::DeflateDecoder;
-use prose_desktop_lib::archive::{
-    archive_files, dos_time, extract, read_directory, without_paths, write_archive, ZipEntry,
-    ZipWriter, INPUTS, RECORD,
-};
-use prose_desktop_lib::history::{import_archive, list, save_record};
 use std::fs;
 use std::io::{Cursor, Read};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use verse_desktop_lib::archive::{
+    archive_files, dos_time, extract, read_directory, without_paths, write_archive, ZipEntry,
+    ZipWriter, INPUTS, RECORD,
+};
+use verse_desktop_lib::history::{import_archive, list, save_record};
 
 /// 2026-10-24 12:34:56 UTC: the time of the fixture's entries.
 fn fixture_time() -> SystemTime {
@@ -50,13 +51,14 @@ fn folder(dir: &Path, id: &str) {
         r#"[{"id":"f1","name":"a.mzML","path":"/home/me/runs/a.mzML"},{"id":"f2","path":"C:\\data\\b.mzML"}]"#,
     )
     .unwrap();
-    // left out: the database copy, its path, the log
+    // left out: the database copy, its path, the log (also the ProSE app's)
     fs::write(folder.join("database.fasta"), ">P1\nPEPTIDEK\n").unwrap();
     fs::write(
         folder.join("database.json"),
         r#"{"path":"/home/me/db.fasta"}"#,
     )
     .unwrap();
+    fs::write(folder.join("verse.log"), "VerSE -in /home/me/runs/a.mzML").unwrap();
     fs::write(folder.join("prose.log"), "ProSE -in /home/me/runs/a.mzML").unwrap();
     let record = format!(
         r#"{{"schema":1,"id":"{id}","name":"Fixture","createdAt":"2026-10-24T12:34:56.000Z","appVersion":"0.1.3","toolVersion":"3.7.0","files":["a.mzML","b.mzML"],"database":"db.fasta","psms":2,"psmFdr":0.01,"proteinFdr":0.01,"seconds":1,"design":{{"rows":[],"samples":[],"conditions":[]}},"settings":{{"parameters":{{}},"fixedMods":[],"rescore":true,"peptdeep":false,"contaminants":true}}}}"#
@@ -148,7 +150,7 @@ fn an_archive_is_the_folder_as_a_zip_written_entry_by_entry() {
     let tmp = TempDir::new("archive");
     let dir = tmp.path().join("searches");
     folder(&dir, "1-0");
-    let target = tmp.path().join("out/Fixture.prose");
+    let target = tmp.path().join("out/Fixture.verse");
     fs::create_dir_all(target.parent().unwrap()).unwrap();
     let mut reports = Vec::new();
     write_archive(
@@ -210,14 +212,24 @@ fn an_archive_is_the_folder_as_a_zip_written_entry_by_entry() {
     assert_eq!(reports.last().unwrap().0, total);
 
     // the front end's round trip reads this zip (history.test.ts): it is the fixture
-    if std::env::var_os("PROSE_WRITE_FIXTURES").is_some() {
+    if std::env::var_os("VERSE_WRITE_FIXTURES").is_some() {
         fs::write(fixture_path(), &bytes).unwrap();
     }
     assert!(
         fs::read(fixture_path()).unwrap() == bytes,
-        "the writer changed: PROSE_WRITE_FIXTURES=1 cargo test --test archive writes {} again",
+        "the writer changed: VERSE_WRITE_FIXTURES=1 cargo test --test archive writes {} again",
         fixture_path().display()
     );
+}
+
+#[test]
+fn an_archive_of_the_prose_app_opens() {
+    let tmp = TempDir::new("archive-prose");
+    let dir = tmp.path().join("searches");
+    let id = import_archive(&dir, &fixture_path(), &mut |_, _| {}).unwrap();
+    let entry = &list(&dir)[0];
+    assert_eq!((&entry.id, &entry.error), (&id, &None));
+    assert_eq!(entry.name.as_deref(), Some("Fixture"));
 }
 
 #[test]
@@ -229,7 +241,7 @@ fn an_archive_is_refused_before_anything_is_written() {
     fs::write(dir.join("2-0/qpx/x.parquet"), "x").unwrap();
     let message = archive_files(&dir, "2-0").unwrap_err();
     assert!(message.contains("not saved to History"), "{message}");
-    let target = tmp.path().join("x.prose");
+    let target = tmp.path().join("x.verse");
     assert!(write_archive(&dir, "2-0", &target, fixture_time(), &mut |_, _| {}).is_err());
     assert!(!target.exists());
     // no such search, or not a search
@@ -243,7 +255,7 @@ fn an_archive_that_cannot_be_made_leaves_nothing_and_keeps_what_was_there() {
     let dir = tmp.path().join("searches");
     folder(&dir, "1-0");
     fs::write(dir.join("1-0").join(INPUTS), "{ not a list").unwrap();
-    let target = tmp.path().join("old.prose");
+    let target = tmp.path().join("old.verse");
     fs::write(&target, "the old archive").unwrap();
     let message = write_archive(&dir, "1-0", &target, fixture_time(), &mut |_, _| {}).unwrap_err();
     assert!(message.contains("inputs.json cannot be read"), "{message}");
@@ -258,7 +270,7 @@ fn an_archive_that_cannot_be_made_leaves_nothing_and_keeps_what_was_there() {
     let message = write_archive(
         &dir,
         "3-0",
-        &tmp.path().join("absent/x.prose"),
+        &tmp.path().join("absent/x.verse"),
         fixture_time(),
         &mut |_, _| {},
     )
@@ -363,7 +375,7 @@ fn an_archive_opens_as_the_search_it_was_made_of() {
     let tmp = TempDir::new("archive-import");
     let dir = tmp.path().join("searches");
     folder(&dir, "1-0");
-    let target = tmp.path().join("Fixture.prose");
+    let target = tmp.path().join("Fixture.verse");
     write_archive(&dir, "1-0", &target, fixture_time(), &mut |_, _| {}).unwrap();
 
     let other = tmp.path().join("elsewhere");
@@ -455,7 +467,7 @@ fn a_zip64_archive_is_written_and_read() {
     }
     // and it opens as a search
     let tmp = TempDir::new("archive-zip64");
-    let file = tmp.path().join("big.prose");
+    let file = tmp.path().join("big.verse");
     fs::write(&file, &zip64).unwrap();
     let dir = tmp.path().join("searches");
     let id = import_archive(&dir, &file, &mut |_, _| {}).unwrap();
@@ -591,37 +603,37 @@ fn a_file_that_is_not_an_archive_is_refused_and_leaves_nothing() {
     };
     let record = SMALL_RECORD.as_bytes();
     assert!(refused(
-        "text.prose",
+        "text.verse",
         b"hello, this is text and not a zip file at all"
     )
     .contains("not a zip file"));
-    assert!(refused("short.prose", b"PK").contains("not a zip file"));
+    assert!(refused("short.verse", b"PK").contains("not a zip file"));
     let good = zip_of(
         &[(RECORD, record, false), ("qpx/a.parquet", b"PAR1", true)],
         false,
     );
     // cut short: no end record, or a directory that does not lie in the file
-    assert!(refused("cut.prose", &good[..good.len() - 30]).contains("zip directory cannot be read"));
+    assert!(refused("cut.verse", &good[..good.len() - 30]).contains("zip directory cannot be read"));
     // no record, a record that is none, a newer one
     assert!(
-        refused("none.prose", &zip_of(&[("a.txt", b"x", false)], false)).contains("no search.json")
+        refused("none.verse", &zip_of(&[("a.txt", b"x", false)], false)).contains("no search.json")
     );
     assert!(
-        refused("json.prose", &zip_of(&[(RECORD, b"{ no", false)], false))
+        refused("json.verse", &zip_of(&[(RECORD, b"{ no", false)], false))
             .contains("not valid JSON")
     );
     assert!(
-        refused("schema.prose", &zip_of(&[(RECORD, b"{}", false)], false)).contains("no schema")
+        refused("schema.verse", &zip_of(&[(RECORD, b"{}", false)], false)).contains("no schema")
     );
     assert!(refused(
-        "newer.prose",
+        "newer.verse",
         &zip_of(&[(RECORD, br#"{"schema":99,"id":"1-0"}"#, false)], false)
     )
     .contains("newer version"));
     // names that are not plain names inside the folder, or twice, or a file that is also a folder
     for name in ["../x", "/abs/x", "a/../../x", "C:/x", "a\\b", ".lock"] {
         let message = refused(
-            "name.prose",
+            "name.verse",
             &zip_of(&[(RECORD, record, false), (name, b"x", false)], false),
         );
         assert!(
@@ -630,7 +642,7 @@ fn a_file_that_is_not_an_archive_is_refused_and_leaves_nothing() {
         );
     }
     assert!(refused(
-        "twice.prose",
+        "twice.verse",
         &zip_of(
             &[
                 (RECORD, record, false),
@@ -642,7 +654,7 @@ fn a_file_that_is_not_an_archive_is_refused_and_leaves_nothing() {
     )
     .contains("twice"));
     assert!(refused(
-        "clash.prose",
+        "clash.verse",
         &zip_of(
             &[
                 (RECORD, record, false),
@@ -692,33 +704,33 @@ fn a_damaged_or_dishonest_archive_is_refused_as_it_is_unpacked() {
     let mut flipped = good.clone();
     let at = directory[2].offset as usize + 30 + "qpx/a.parquet".len() + 100;
     flipped[at] ^= 0xff;
-    assert!(refused("crc.prose", &flipped).contains("another checksum"));
+    assert!(refused("crc.verse", &flipped).contains("another checksum"));
     // a deflated entry that unpacks to more than the directory says (a zip bomb's lie): nothing beyond is written
     let mut smaller = good.clone();
     let record = central(&smaller, "proteins.fasta");
     smaller[record + 24..record + 28].copy_from_slice(&100u32.to_le_bytes());
-    assert!(refused("bomb.prose", &smaller).contains("larger than the zip directory says"));
+    assert!(refused("bomb.verse", &smaller).contains("larger than the zip directory says"));
     // ... or to less
     let mut larger = good.clone();
     larger[record + 24..record + 28].copy_from_slice(&(data.len() as u32 + 1).to_le_bytes());
-    assert!(refused("short.prose", &larger).contains("shorter than the zip directory says"));
+    assert!(refused("short.verse", &larger).contains("shorter than the zip directory says"));
     // an encrypted entry, a symbolic link, another compression
     let mut encrypted = good.clone();
     encrypted[record + 8] |= 1;
-    assert!(refused("encrypted.prose", &encrypted).contains("encrypted"));
+    assert!(refused("encrypted.verse", &encrypted).contains("encrypted"));
     let mut link = good.clone();
     link[record + 5] = 3; // made on Unix
     link[record + 38..record + 42].copy_from_slice(&(0o120777u32 << 16).to_le_bytes());
-    assert!(refused("link.prose", &link).contains("contains a link"));
+    assert!(refused("link.verse", &link).contains("contains a link"));
     let mut method = good.clone();
     method[record + 10] = 12; // bzip2
-    assert!(refused("method.prose", &method).contains("not supported"));
+    assert!(refused("method.verse", &method).contains("not supported"));
     // an entry beyond the file
     let mut beyond = good.clone();
     beyond[record + 42..record + 46].copy_from_slice(&(good.len() as u32).to_le_bytes());
-    assert!(refused("beyond.prose", &beyond).contains("does not lie in the file"));
+    assert!(refused("beyond.verse", &beyond).contains("does not lie in the file"));
     // and the good one opens
-    let file = tmp.path().join("good.prose");
+    let file = tmp.path().join("good.verse");
     fs::write(&file, &good).unwrap();
     import_archive(&dir, &file, &mut |_, _| {}).unwrap();
 }
@@ -748,7 +760,7 @@ fn a_zip_of_another_tool_opens() {
         [RECORD, "qpx/a.parquet"]
     );
     let tmp = TempDir::new("archive-other");
-    let file = tmp.path().join("other.prose");
+    let file = tmp.path().join("other.verse");
     fs::write(&file, &bytes).unwrap();
     let dir = tmp.path().join("searches");
     let id = import_archive(&dir, &file, &mut |_, _| {}).unwrap();
