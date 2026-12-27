@@ -233,7 +233,7 @@ changed them. The search takes a few seconds and finds 58 and 59 target PSMs in 
 proteins), with a median precursor error of 3.9 ppm. Each replicate has too few PSMs for a Percolator model of its own,
 so VerSE rescores the two together (since OpenMS #11227) and gives each its own q-values, (decoys + 1) / targets: with
 fewer than 100 target PSMs no file can reach 1 %, and the example finds none there. Two to nine runs of your own that
-are as small have the same limit, together or alone: a PSM FDR of 2 to 5 % then gives results. The example is also
+are as small have the same limit, together or alone: they need a PSM FDR of 2 to 5 %. The example is also
 too small for the shared model: Percolator falls back to its best single feature
 (Overview says why).
 

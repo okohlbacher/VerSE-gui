@@ -13,7 +13,7 @@ import { DECOY_RATIO } from '../search/database'
 
 /**
  * All q-values 0 in a file with at least this many PSMs: decoys were probably not told from targets (a decoy marker
- * the search did not recognise), so every PSM looks certain. Without Percolator, VerSE's target-decoy q-values (D/T)
+ * the search did not recognise), so every PSM looks certain. Up to VerSE 1.0.0, the q-values without Percolator (D/T)
  * of PSMs that score above every decoy are 0 too, so the finding says to check, not that the FDR is wrong.
  */
 export const ALL_Q_ZERO_MIN_PSMS = 50
@@ -95,7 +95,7 @@ export function sanityFindings(s: SanityInput): SanityFinding[] {
     if (e.n >= ALL_Q_ZERO_MIN_PSMS && e.nonzero === 0) {
       out.push({
         id: 'all-q-zero',
-        message: `${baseName(m.tables.files[file])}: all ${e.n} PSMs have q-value 0. VerSE 1.0.0 and ProSE can give this to a short list without rescoring (no decoy scores among its best PSMs); otherwise the decoys were probably not recognised. Check the rescoring and the decoys before you trust the FDR.`,
+        message: `${baseName(m.tables.files[file])}: all ${e.n} PSMs have q-value 0. VerSE 1.0.0 or an earlier ProSE can give this to a short list without rescoring (no decoy scores among its best PSMs); otherwise the decoys were probably not recognised. Check the rescoring and the decoys before you trust the FDR.`,
       })
     }
   }
