@@ -448,6 +448,8 @@ jobs:
         run: tools/studio-runner/choose.sh
 
   # The shim's tests on macOS and Windows (cargo test: the fake tool, no OpenMS), minutes after a push.
+  # (Here and in the job macos every action is named by its commit, not by a name that can move: they run on the Studio, a
+  # machine that stays, and macos gets the signing secrets.)
   shim:
     name: Shim tests (${{ matrix.os }})
     needs: macos-runner
@@ -468,11 +470,10 @@ jobs:
       # (scripts and fixtures as they are in git, LF; .gitattributes says so too)
       - run: git config --global core.autocrlf false
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      # (by commit, not by a name that can move, as in the job macos: on the Studio they run on a machine that stays)
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
         with:
           toolchain: stable
@@ -543,7 +544,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -576,7 +577,7 @@ jobs:
 
       - name: Restore the bundled VerSE
         id: bundle
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/resources/verse
           key: ${{ steps.machine.outputs.bundle }}
@@ -605,7 +606,7 @@ jobs:
 
       - name: Check out OpenMS at the pin
         if: steps.bundle.outputs.cache-matched-key == ''
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.pin.outputs.repo }}
           ref: ${{ steps.pin.outputs.commit }}
@@ -619,7 +620,7 @@ jobs:
       # (vcpkg's asset cache: as in the Linux job)
       - name: Restore vcpkg's asset cache
         id: assets
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-assets
           key: vcpkg-assets-v1-${{ runner.os }}
@@ -636,7 +637,7 @@ jobs:
       - name: Restore vcpkg's binary cache
         if: steps.bundle.outputs.cache-matched-key == ''
         id: vcpkg
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-bincache
           key: vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
@@ -647,7 +648,7 @@ jobs:
       - name: Restore ccache's objects
         if: steps.bundle.outputs.cache-matched-key == ''
         id: ccache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
           key: ccache-v1-${{ steps.machine.outputs.name }}-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
@@ -676,7 +677,7 @@ jobs:
 
       - name: Save vcpkg's binary cache
         if: always() && steps.bundle.outputs.cache-matched-key == '' && hashFiles('vcpkg-bincache/**') != ''
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-bincache
           key: ${{ steps.vcpkg.outputs.cache-primary-key }}-${{ hashFiles('vcpkg-bincache/**') }}
@@ -700,7 +701,7 @@ jobs:
         if: >-
           always() && steps.bundle.outputs.cache-matched-key == '' && steps.assets-now.outputs.hash != '' &&
           steps.assets.outputs.cache-matched-key != format('{0}-{1}', steps.assets.outputs.cache-primary-key, steps.assets-now.outputs.hash)
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-assets
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
@@ -728,7 +729,7 @@ jobs:
 
       - name: Save ccache's objects
         if: always() && steps.bundle.outputs.cache-matched-key == '' && steps.configure.outcome == 'success'
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
@@ -736,7 +737,7 @@ jobs:
       # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
         if: steps.bundle.outputs.cache-matched-key == ''
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dotnet-download
           key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-verse.sh') }}
@@ -752,7 +753,7 @@ jobs:
 
       - name: Save the bundled VerSE
         if: steps.bundle.outputs.cache-matched-key == ''
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/resources/verse
           key: ${{ steps.machine.outputs.own-bundle }}
@@ -765,12 +766,11 @@ jobs:
 
       # --- the app ----------------------------------------------------------------------------------------
       # (what the Studio keeps from job to job, npm's and cargo's downloads, needs no cache at GitHub)
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
 
-      # (by commit, not by a name that can move: this job gets the signing secrets)
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
         with:
           toolchain: stable
@@ -899,14 +899,14 @@ jobs:
       # VerSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
       - name: VerSE for the command line
         run: tar -C src-tauri/resources -czf verse-cli.tar.gz verse
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verse-cli-macos
           path: verse-cli.tar.gz
           if-no-files-found: error
           retention-days: 14
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verse-desktop-macos
           path: |
