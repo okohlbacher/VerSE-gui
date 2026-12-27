@@ -16,14 +16,7 @@ update check is off, `native/README.md`).
 ## Install
 
 **macOS** 15 or later, Apple silicon (arm64; Intel Macs are not supported): the `.dmg`. Drag VerSE to
-Applications, then, once, in Terminal:
-
-```bash
-xattr -dr com.apple.quarantine /Applications/VerSE.app
-```
-
-The app is signed ad hoc only (no Developer ID, not notarized), so macOS refuses to open it until then. The other
-way: open it once (it is refused), then System Settings > Privacy & Security > "Open Anyway".
+Applications and open it. The app is signed with a Developer ID and notarized by Apple.
 
 **Windows** 10 (1903 or later) or 11, x64: the installer `VerSE_<version>_x64-setup.exe`, for the current user,
 without administrator rights. It is not signed: SmartScreen asks once ("More info" > "Run anyway"). The app uses
@@ -225,7 +218,7 @@ both.
   a moment. The PSM rows take about 0.3 MB of disk per thousand PSMs, the spectra 2.8 MB (not read at open).
   On Windows the webview (WebView2) runs Chromium's JavaScript engine and on macOS WebKit, as on Linux; neither was
   measured with this version.
-- macOS: Apple silicon only; not signed with a Developer ID (see Install).
+- macOS: Apple silicon only.
 - Windows: two inputs of one name are searched together only when they are on the drive of the app's data.
 
 ## The example

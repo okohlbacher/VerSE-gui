@@ -316,12 +316,40 @@ Windows OpenMS does not probe its install prefix at all (`File.cpp`: CMake's def
 ### Packages
 
 - **macOS**: `VerSE.app` and the `.dmg`. Tauri copies `resources/verse` into
-  `VerSE.app/Contents/Resources/resources/verse` unchanged. The app is signed ad hoc
-  (`signingIdentity: "-"`, no hardened runtime): no Developer ID and no notarization. An ad-hoc signed app can
-  be opened after the user's consent (System Settings > Privacy & Security > Open Anyway, or
-  `xattr -dr com.apple.quarantine`); an unsigned arm64 app counts as damaged.
+  `VerSE.app/Contents/Resources/resources/verse` unchanged. CI signs both with the Developer ID and has Apple
+  notarize them (below). Without a certificate the app is signed ad hoc (`signingIdentity: "-"`, no hardened
+  runtime): it runs where it was built; from a download macOS opens it only after the user's consent
+  (System Settings > Privacy & Security > Open Anyway).
 - **Windows**: the NSIS installer, per user (`installMode: currentUser`, no administrator rights), unsigned
   (SmartScreen asks once). VerSE goes to `<install folder>/resources/verse/bin`.
+
+### Signing and notarization on macOS (`sign-macos.sh`)
+
+The job `macos` signs when the repository has the seven secrets `MACOS_CERTIFICATE_BASE64`,
+`MACOS_CERTIFICATE_PASSWORD`, `MACOS_KEYCHAIN_PASSWORD` (any password, for the job's own keychain),
+`MACOS_SIGNING_IDENTITY`, `MACOS_APPLE_ID`, `MACOS_TEAM_ID` and `MACOS_NOTARY_PASSWORD` (an app-specific password).
+Without all of them a push or a manual run of `okohlbacher/VerSE-gui` fails; a pull request and a fork get packages with
+ad-hoc signatures. The steps:
+
+1. `package-macos.sh build` makes the app's program, before the certificate is in the keychain.
+2. `package-macos.sh bundle` with `MACOS_SIGN_IDENTITY`: `sign-macos.sh sign` signs every Mach-O file of
+   `resources/verse` in place (the .NET runtime's too), with the hardened runtime and a timestamp; Tauri then signs the
+   app and the `.dmg`. The cache keeps the bundle with its ad-hoc signatures, so signing never rebuilds OpenMS.
+3. `sign-macos.sh notarize`: the `.dmg` is submitted, which gives the app and every program in it a ticket; the app in the
+   image is stapled, which makes a new image; that is signed, submitted and stapled. The log names each submission's id;
+   a rejection prints Apple's list of issues. Apple decides within minutes, but on the first submission of a new app it
+   can take hours: after 2 hours the job fails, and a re-run goes on from the cached bundle.
+4. The keychain is deleted. The start test and `real_verse`'s tests of the `.raw` file and the GPU run on the signed app.
+5. `sign-macos.sh verify`: Gatekeeper, the stapled tickets, and the signature of every Mach-O file. It writes
+   `<dmg>.notarized` into the artifact; the release job refuses a `.dmg` without it.
+
+`verse-cli-macos`, VerSE for the command line, holds the same signed files as the app. Apple has a ticket for each; a
+`.tar.gz` cannot carry one, so macOS asks Apple for it at the first start.
+
+**Entitlements.** VerSE alone has one, `com.apple.security.cs.allow-jit` (`verse.entitlements`): the .NET runtime that
+reads Thermo `.raw` files runs in VerSE's process, and without it does not start ("Failed to create CoreCLR"). To test
+the hardened runtime without a certificate, sign ad hoc: `MACOS_SIGN_IDENTITY=-`, and as such signatures have no Team ID,
+`MACOS_ENTITLEMENTS=<a file with allow-jit and com.apple.security.cs.disable-library-validation>`.
 
 ### Start test (`start-test.sh <package> <example-dir>`)
 

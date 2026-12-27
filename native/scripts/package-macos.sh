@@ -1,13 +1,17 @@
 #!/bin/bash
 # Builds the app's macOS packages, VerSE.app and the .dmg (arm64), with the bundled VerSE in them.
 #
-#   package-macos.sh        (src-tauri/resources/verse has to be filled first: bundle-verse.sh)
+#   package-macos.sh [build | bundle]      (src-tauri/resources/verse has to be filled first: bundle-verse.sh)
 #
-# Tauri copies resources/verse into VerSE.app/Contents/Resources/resources/verse as it is (bundle-verse.sh
-# has made the dylibs relocatable and ad-hoc signed them). The app is signed ad hoc too
-# (tauri.macos.conf.json: signingIdentity "-", no hardened runtime): no Developer ID, no notarization;
-# arm64 Macs run no unsigned code, and an ad-hoc signed bundle can be opened after the user's consent
-# (System Settings > Privacy & Security > Open Anyway), where an unsigned one counts as damaged.
+# build makes the app's program (npm's and cargo's code runs here), bundle the packages from it; without an argument,
+# both. CI imports the signing certificate between the two.
+#
+# Tauri copies resources/verse into VerSE.app/Contents/Resources/resources/verse as it is. Signatures:
+# - with MACOS_SIGN_IDENTITY, a "Developer ID Application: ..." in the keychain: sign-macos.sh signs the files of
+#   resources/verse in place, Tauri the app (hardened runtime) and the .dmg. sign-macos.sh notarize and verify follow in CI.
+# - without it, ad hoc (tauri.macos.conf.json: signingIdentity "-", no hardened runtime; bundle-verse.sh has signed
+#   resources/verse so): arm64 Macs run no unsigned code. macOS opens such an app from a download only after the user's
+#   consent (System Settings > Privacy & Security > Open Anyway).
 #
 # The app gets the third-party notices (scripts/third-party-notices.mjs, Resources/resources/notices) and the
 # font licences (dist/assets); the .dmg no licence agreement (tauri.macos.conf.json: an agreement would stop
@@ -22,6 +26,8 @@ ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 VERSE=$ROOT/src-tauri/resources/verse
 BUNDLE_DIR=$ROOT/src-tauri/target/release/bundle
 die() { echo "error: $*" >&2; exit 1; }
+what=${1:-all}
+case "$what" in build | bundle | all) ;; *) die "usage: $0 [build | bundle]" ;; esac
 [ -x "$VERSE/bin/VerSE" ] && [ -f "$VERSE/build.json" ] \
   || die "src-tauri/resources/verse holds no bundled VerSE: run native/scripts/bundle-verse.sh <openms-build> src-tauri/resources/verse"
 
@@ -38,9 +44,22 @@ print(f"minimum macOS: bundle {need}, app {have}")
 PY
 
 cd "$ROOT"
-node scripts/third-party-notices.mjs
+if [ "$what" != bundle ]; then
+  node scripts/third-party-notices.mjs
+  npx tauri build --no-bundle
+fi
+[ "$what" != build ] || exit 0
+
 rm -rf "$BUNDLE_DIR/macos" "$BUNDLE_DIR/dmg"
-npx tauri build --bundles app,dmg
+set -- --bundles app,dmg
+if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
+  native/scripts/sign-macos.sh sign "$VERSE"
+  # (Tauri takes a variable that is set but empty for an identity)
+  export APPLE_SIGNING_IDENTITY=$MACOS_SIGN_IDENTITY
+  set -- "$@" --config '{"bundle":{"macOS":{"hardenedRuntime":true}}}'
+fi
+# (Tauri hides why its .dmg script failed, at times a busy volume: once more, with its output)
+npx tauri bundle "$@" || { sleep 30; npx tauri bundle --verbose "$@"; }
 for font in Inter Inconsolata LiberationMono; do
   [ -f "dist/assets/$font-LICENSE.txt" ] || die "dist/assets/$font-LICENSE.txt is missing (vite.config.ts, fontLicences)"
 done
@@ -49,12 +68,11 @@ app=$(find "$BUNDLE_DIR/macos" -maxdepth 1 -name '*.app' | head -n 1)
 [ -n "$app" ] || die "no .app in $BUNDLE_DIR/macos"
 inside=$app/Contents/Resources/resources/verse
 [ -x "$inside/bin/VerSE" ] || die "$inside/bin/VerSE is missing"
-diff <(cd "$VERSE" && find . -type f | sort) <(cd "$inside" && find . -type f | sort) \
-  || die "the app's resources/verse is not the bundle"
+diff -r "$VERSE" "$inside" || die "the app's resources/verse is not the bundle"
 python3 -I "$ROOT/native/scripts/bundle_closure.py" macho-verify "$inside"
 [ -s "$app/Contents/Resources/resources/notices/THIRD-PARTY-NOTICES.txt" ] || die "the app has no third-party notices"
 codesign --verify --verbose=1 "$app"
-codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Signature|Format)' || true
+codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Signature|Format|CodeDirectory|Authority)' || true
 
 dmg=$(find "$BUNDLE_DIR/dmg" -maxdepth 1 -name '*.dmg' | head -n 1)
 [ -n "$dmg" ] || die "no .dmg in $BUNDLE_DIR/dmg"

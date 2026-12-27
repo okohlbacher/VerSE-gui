@@ -31,7 +31,8 @@ asked to make a release, e.g. 0.2.0:
    ("Version 0.2.0"), push, open a pull request to `main`. Merge it once its CI is green (only when the user asked
    for the release; that is the ask to merge this pull request).
 2. **Wait** for `main`'s `desktop.yml` push run of the merge commit to pass (Actions; the release is made from its
-   packages).
+   packages). It also signs the macOS packages and has Apple notarize them (`native/README.md`, "Signing and
+   notarization on macOS"); when Apple takes longer than the job waits, re-run the job.
 3. **Tag and publish in one run:** run the workflow `tag-release.yml` ("Tag release") on ref `main` with the inputs
    `version: 0.2.0` and `publish: true` (with the GitHub tools: the Actions "run workflow" call). It checks the version
    and the passed run, tags `main`'s head `desktop-native-v0.2.0`, starts `desktop.yml` on the tag (its release job
