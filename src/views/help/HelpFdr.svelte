@@ -28,9 +28,8 @@
       <text x="40" y="182" class="sub">low score</text><text x="620" y="182" text-anchor="end" class="sub">high score</text>
     </svg>
     <figcaption>
-      FDR above the cutoff ≈ decoy matches ÷ target matches above it. With Percolator (the default) the estimate adds one to the
-      decoys, so a short list cannot reach a low FDR; without rescoring VerSE uses decoys ÷ targets, and 1 ÷ targets where no
-      PSM matched a decoy. VerSE chooses the cutoff that gives the FDR you set (e.g. 1 %).
+      FDR above the cutoff ≈ decoy matches ÷ target matches above it. VerSE adds one to the decoys, so a short list cannot
+      reach a low FDR: 1 % takes at least 100 target PSMs. VerSE chooses the cutoff that gives the FDR you set (e.g. 1 %).
     </figcaption>
   </figure>
 

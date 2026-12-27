@@ -234,7 +234,7 @@ export const FAQ: FaqEntry[] = [
       'Read the full reason in Overview › Files › Percolator.',
       'Fix the cause of the few matches first (spectra, chemistry, tolerances, database); a skipped Percolator is a consequence, not an installation problem: Percolator is part of VerSE.',
       'Search related files (the fractions or replicates of one experiment) together: in a search of several files, VerSE trains one shared model for the files too small for their own.',
-      'With few PSMs the target-decoy FDR is coarse: Percolator estimates the FDR at a cutoff as (decoys + 1) / targets, so 80 PSMs cannot reach 1 %. Do not raise the FDR to get more training data, and do not report a small search’s list as if it had the precision of a large one.',
+      'With few PSMs the target-decoy FDR is coarse: VerSE estimates the FDR at a cutoff as (decoys + 1) / targets, so a file with 80 target PSMs cannot reach 1 % on its own and then reports none. Do not raise the FDR to get more training data, and do not report a small search’s list as if it had the precision of a large one.',
     ],
     checks: ['percolator', 'small-run'],
   },
@@ -444,7 +444,8 @@ export const FAQ: FaqEntry[] = [
     fixes: [
       'Leave Decoys on Generate, the default: VerSE removes the database’s recognised decoys (common markers such as rev_, DECOY_, as prefix or suffix) and makes one decoy per target itself.',
       'To keep the database’s own decoys (e.g. when you must report how they were made), click “Use the database’s decoys” in the note, which sets Decoys to “Use the database’s, else generate”: VerSE then reuses them if there is about one per target, and refuses the database otherwise.',
-      'When all q-values of a file are 0, check before you trust its FDR. Without Percolator a short list can give this legitimately (VerSE’s q-values are then decoys ÷ targets, 0 above the best decoy). Otherwise look at the decoy count of the database summary; if the decoys were not recognised, use a target-only FASTA and let VerSE generate the decoys, then search again.',
+      'If VerSE stops because entries of the database are the exact reverse of another entry, the database has decoys under a marker VerSE does not know: set decoy_prefix (“All … parameters”, advanced) to that marker, or use a FASTA with targets only.',
+      'When all q-values of a file are 0, check before you trust its FDR. VerSE gives no q-value of 0 since 1.0.1; VerSE 1.0.0 and ProSE can give it to a short list without Percolator (decoys ÷ targets, 0 above the best decoy). Otherwise look at the decoy count of the database summary; if the decoys were not recognised, use a target-only FASTA and let VerSE generate the decoys, then search again.',
       'Never report the results of a search without decoys, or of a file marked “no FDR”, as FDR-controlled.',
     ],
     checks: ['decoys-twice', 'decoy-ratio', 'no-decoys', 'all-q-zero'],

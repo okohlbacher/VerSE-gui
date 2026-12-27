@@ -67,6 +67,10 @@ const HINTS: &[(&str, &str)] = &[
         "Set -Search:decoy_prefix to",
         "Set the decoy prefix (decoy_prefix) to",
     ),
+    (
+        "Set 'Search:decoy_prefix' to",
+        "Set the decoy prefix (decoy_prefix) to",
+    ),
     ("Use '-Search:decoys ignore'", "Set decoys to ignore"),
     ("Use '-Search:decoys generate'", "Set decoys to generate"),
 ];
@@ -413,6 +417,17 @@ mod digest_tests {
         assert_eq!(
             clean_line("[VerSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Set 'rescore' to 'false' to pool them with VerSE's scores."),
             "[VerSE] Not pooling the identifications of the input files: Percolator rescored only some of them, and runs of different search engines are not merged. Turn off Percolator rescoring to pool them with VerSE's scores."
+        );
+    }
+
+    /// A database whose decoys have no marker VerSE knows is refused: how to name the marker, in the app's words.
+    #[test]
+    fn decoys_of_an_unknown_marker_are_told_in_the_apps_words() {
+        let d = digest(&["Invalid parameter: 8272 of 8272 entries of the protein database are the exact reverse of another entry (e.g. 'XX_VIMSS18424'): it already contains decoys, but not under a name that VerSE knows. They would be searched and reported as targets. Set 'Search:decoy_prefix' to the prefix or suffix that marks the decoys, or use a database without decoys."]);
+        let message = d.message(false);
+        assert!(
+            message.ends_with("Set the decoy prefix (decoy_prefix) to the prefix or suffix that marks the decoys, or use a database without decoys."),
+            "{message}"
         );
     }
 
