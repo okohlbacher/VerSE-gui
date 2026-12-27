@@ -103,6 +103,11 @@ esac
 [ -x /usr/bin/jq ] || die "no /usr/bin/jq (macOS 15 or later has it)"
 xcode-select -p >/dev/null || die "no Command Line Tools: xcode-select --install"
 for tool in zstd zstdmt unzstd; do [ -x "/opt/homebrew/bin/$tool" ] || die "no /opt/homebrew/bin/$tool: brew install zstd"; done
+# (codesign takes Apple's intermediate certificate from the account's keychain or the system's, not from a job's, as
+# okohlbacher/FASTag's runner found; this is the SHA-1 of native/certs/DeveloperIDG2CA.cer)
+security find-certificate -a -Z -c 'Developer ID Certification Authority' "$HOME/Library/Keychains/login.keychain-db" \
+  /Library/Keychains/System.keychain 2>/dev/null | grep 5B45F61068B29FCC8FFFF1A7E99B78DA9E9C4635 >/dev/null \
+  || die "no keychain has Apple's Developer ID intermediate (G2), without which nothing can be signed: security import DeveloperIDG2CA.cer -k ~/Library/Keychains/login.keychain-db (the file is in native/certs)"
 stop
 
 # --- the runner

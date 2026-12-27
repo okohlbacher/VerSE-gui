@@ -42,11 +42,13 @@ for signal in TERM KILL; do
   done
 done
 
-# Disk images that lie in the runner's folder, wherever they are mounted (Tauri mounts its own below /private/tmp)
-hdiutil info | FOLDER="$R/" /usr/bin/awk '
+# Disk images that lie in the runner's folder, wherever they are mounted (Tauri mounts its own below /private/tmp). With a
+# time limit: hdiutil has been seen to hang for good, and a hook has no limit of its own
+bounded() { /usr/bin/perl -e 'alarm shift; exec @ARGV' "$@"; }
+bounded 60 hdiutil info | FOLDER="$R/" /usr/bin/awk '
   /^image-path/ { inside = index(substr($0, index($0, ": ") + 2), ENVIRON["FOLDER"]) == 1 }
   inside && /^\/dev\/disk[0-9]+[ \t]/ { print $1; inside = 0 }' | while read -r disk; do
-  hdiutil detach "$disk" -force >/dev/null 2>&1
+  bounded 60 hdiutil detach "$disk" -force >/dev/null 2>&1
   log "detached a disk image: $disk, $?"
 done
 

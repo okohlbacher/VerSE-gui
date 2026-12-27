@@ -177,7 +177,7 @@ check 'clean: what stays of the home' "$(cd "$R/home" && find . -mindepth 1 ! -n
 check 'clean: the tools stay' "$(ls "$R/_work/_tool")" node
 rm -rf "$R/home/Library" "$R/tmp"
 bash "$R/hooks/clean.sh" >/dev/null 2>&1
-check 'clean: folders a job has removed are back' "$(cd "$R" && ls -d tmp home/Library/* | tr '\n' ' ')" 'home/Library/Keychains home/Library/Preferences tmp '
+check 'clean: folders a job has removed are back' "$(cd "$R/home/Library" && echo * && cd ../../tmp && echo tmp)" $'Keychains Preferences\ntmp'
 
 # --- install.sh, with stand-ins for GitHub's runner, launchctl and the archive's SHA-256
 home=$T/home
@@ -215,6 +215,10 @@ cat >"$bin/shasum" <<'EOF'
 cat
 exit "${SHASUM:-0}"
 EOF
+cat >"$bin/security" <<'EOF'
+#!/bin/bash
+echo "SHA-1 hash: ${G2-5B45F61068B29FCC8FFFF1A7E99B78DA9E9C4635}"
+EOF
 chmod +x "$T/archive"/*.sh "$T/archive/bin/Runner.Listener" "$bin"/*
 archive=$home/gh-runners/actions-runner-osx-arm64-$(sed -n 's/^VERSION=//p' "$HERE/install.sh").tar.gz
 tar -czf "$archive" -C "$T/archive" .
@@ -227,6 +231,8 @@ check 'install: a dry run ends with 0' $? 0
 check 'install: and changes nothing' "$(cd "$home" && find . | sort)" "$before"
 SHASUM=1 installer <<<SECRET
 check 'install: another archive is refused' "$? $(cat "$log") $(tail -n 1 "$T/said")" '1  error: *is not the published runner*'
+G2='' installer <<<SECRET
+check "install: without Apple's intermediate" "$? $(cat "$log") $(tail -n 1 "$T/said")" "1  error: no keychain has Apple's*"
 installer </dev/null
 check 'install: no token' "$? $(cat "$log")" '1 '
 installer <<<SECRET

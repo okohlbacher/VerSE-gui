@@ -48,7 +48,9 @@ case "$1" in *keychain) ;; *) [ -e "$target" ] || die "there is no $target" ;; e
 # (a template, as macOS's mktemp takes no notice of TMPDIR without one)
 work=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/sign.XXXXXX")" && pwd -P)
 mnt=$work/mnt
-unmount() { hdiutil detach "$mnt" >/dev/null || { sleep 10; hdiutil detach -force "$mnt" >/dev/null; }; }
+# A command that ends (by SIGALRM) after so many seconds at the latest. (hdiutil has been seen to hang for good.)
+bounded() { /usr/bin/perl -e 'alarm shift; exec @ARGV' "$@"; }
+unmount() { bounded 120 hdiutil detach "$mnt" >/dev/null || { sleep 10; bounded 120 hdiutil detach -force "$mnt" >/dev/null; }; }
 cleanup() {
   if mount | grep -qF "$mnt "; then unmount || true; fi
   rm -rf "$work"
@@ -90,9 +92,6 @@ sec() {
 }
 
 user_keychains() { security list-keychains -d user | sed -e 's/^ *"//' -e 's/"$//'; }
-
-# A command that ends (by SIGALRM) after so many seconds at the latest
-bounded() { /usr/bin/perl -e 'alarm shift; exec @ARGV' "$@"; }
 
 # codesign's timestamps and notarytool use NSURLSession, which can be out of order on a Mac where curl works (okohlbacher/
 # FASTag's builds found out after long time-outs). Made-up credentials reach Apple when it answers with a 401.
@@ -156,8 +155,9 @@ keychain() {
   printf '%s' "$MACOS_CERTIFICATE_BASE64" | base64 --decode >"$work/certificate.p12"
   sec import "$work/certificate.p12" -k "$target" -P "$MACOS_CERTIFICATE_PASSWORD" -t cert -f pkcs12 -T /usr/bin/codesign
   rm "$work/certificate.p12"
-  # Apple's intermediate (https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer): codesign takes the chain from
-  # keychains only, and GitHub's images have it, other Macs not always
+  # Apple's intermediate (https://www.apple.com/certificateauthority/DeveloperIDG2CA.cer), for security's own checks. For the
+  # chain in a signature codesign takes it from the account's or the system's keychain only: GitHub's images have it there,
+  # on a Mac of one's own tools/studio-runner/install.sh asks for it
   k=$ROOT/native/certs/DeveloperIDG2CA.cer
   echo "f16cd3c54c7f83cea4bf1a3e6a0819c8aaa8e4a1528fd144715f350643d2df3a  $k" | shasum -a 256 -c - >/dev/null
   out=$(security import "$k" -k "$target" 2>&1) || grep -q 'already exists' <<<"$out" || die "$out"
@@ -174,7 +174,8 @@ keychain() {
   [ -n "$identity" ] || die "MACOS_CERTIFICATE_BASE64 holds no valid 'Developer ID Application' identity"
   [ "$identity" = "$MACOS_SIGN_IDENTITY" ] || die "MACOS_SIGNING_IDENTITY is not the identity of the certificate ($identity)"
   cp /usr/bin/true "$work/trial"
-  codesign --force --sign "$identity" "$work/trial"
+  codesign --force --sign "$identity" "$work/trial" \
+    || die "codesign cannot sign with the certificate: does the account's login keychain have Apple's intermediate (native/certs)?"
   out=$(codesign --display -vv "$work/trial" 2>&1)
   grep -qx 'Authority=Apple Root CA' <<<"$out" || die "the certificate's chain does not end at Apple's root"
   notary_profile
@@ -236,12 +237,12 @@ notarize() {
   # the first submission gives a ticket to every program in the image; the app's goes into a writable copy of the image,
   # which makes another image, with a ticket of its own
   submit
-  hdiutil convert "$target" -format UDRW -o "$work/writable.dmg" >/dev/null
-  hdiutil attach "$work/writable.dmg" -nobrowse -noautoopen -mountpoint "$mnt" >/dev/null
+  bounded 600 hdiutil convert "$target" -format UDRW -o "$work/writable.dmg" >/dev/null
+  bounded 600 hdiutil attach "$work/writable.dmg" -nobrowse -noautoopen -mountpoint "$mnt" >/dev/null
   retry xcrun stapler staple "$mnt/VerSE.app"
   rm -rf "$mnt/.fseventsd"
   unmount
-  hdiutil convert "$work/writable.dmg" -format UDZO -imagekey zlib-level=9 -ov -o "$target" >/dev/null
+  bounded 600 hdiutil convert "$work/writable.dmg" -format UDZO -imagekey zlib-level=9 -ov -o "$target" >/dev/null
   retry codesign --force --timestamp --sign "$MACOS_SIGN_IDENTITY" "$target"
   submit
   retry xcrun stapler staple "$target"
@@ -259,7 +260,7 @@ verify() {
   codesign --verify --strict "$target"
   retry xcrun stapler validate "$target"
   gatekeeper "$target" --type open --context context:primary-signature
-  hdiutil attach "$target" -readonly -nobrowse -noautoopen -mountpoint "$mnt" >/dev/null
+  bounded 600 hdiutil attach "$target" -readonly -nobrowse -noautoopen -mountpoint "$mnt" >/dev/null
   codesign --verify --strict --deep "$app"
   retry xcrun stapler validate "$app"
   gatekeeper "$app" --type execute

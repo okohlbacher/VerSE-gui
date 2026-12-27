@@ -549,13 +549,16 @@ lock or the script.
 
 **Installing.** `install.sh` on the Studio, in the account that is logged in at its desktop; its head says how the
 registration token gets there. `--dry-run` shows what it would do. Run it again after a change of the scripts: they are
-copied, so that no branch can change the gate. `--uninstall` removes it. `test.sh` tests all of the folder's scripts
+copied, so that no branch can change the gate. `--uninstall` removes it. The account's login keychain has to hold Apple's
+intermediate certificate (`certs/DeveloperIDG2CA.cer`), because codesign does not take it from a job's keychain; the
+script checks that. `test.sh` tests all of the folder's scripts
 without a runner (on Linux, as in the workflow `ui`, the choice and the gate only).
 
 **Pausing it.** The jobs run at nice 10 with up to 12 compiler processes, and disturb time measurements on the Studio
 all the same: `install.sh --stop` before, `install.sh --start` after. (It refuses while a job runs.) Meanwhile, and when
 the Studio is down or nobody is logged in after a restart, jobs wait for it, up to a day: cancel the run and start it
-with `macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time.
+with `macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time. After two weeks without contact GitHub
+removes a runner: `install.sh --uninstall` then, and install it anew.
 
 **The desktop.** The start test opens the app's window twice for a few seconds, each time a copy of its own in the job's
 temporary folder; it does not touch a VerSE that is running or installed, and its data go to the jobs' home (but for
@@ -563,7 +566,9 @@ what WebKit keeps of a page, which is always in the account's Library). The `.dm
 
 **What remains as a risk.** The jobs run in the account of the desktop. The gate, the own home and the clean-up keep
 strangers out and accidents small, but code that runs in an accepted job (an npm package, a crate, an action) could read
-that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away.
+that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away. The
+same holds the other way round: whatever else runs in that account, other repositories' runners too, can use the signing key
+while a job has its keychain open. So no runner there may take strangers' jobs.
 Against that stand the lock files and the third-party actions pinned to commits; an account of its own for the runner
 would be the next step. The app's own program is linked with the Studio's SDK, which is newer than that of `macos-15`:
 macOS can treat such an app differently (its look, for example), and its minimum macOS stays 15.0. A bundle built on the

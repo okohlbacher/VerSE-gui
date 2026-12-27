@@ -876,6 +876,7 @@ jobs:
       # writes <dmg>.notarized, which the release job asks for
       - name: The .dmg is signed and notarized
         if: steps.sign.outputs.sign == 'true'
+        timeout-minutes: 60
         env:
           MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
         run: native/scripts/sign-macos.sh verify src-tauri/target/release/bundle/dmg/*.dmg
