@@ -495,6 +495,20 @@ describe('restoring a saved search (History: Settings, Re-run)', () => {
     expect(form.value('fragment:mass_tolerance')).toBe(0.5)
   })
 
+  test('low_memory of app 0.8.0, a switch then, is searched as it was stored', async () => {
+    const restore = (parameters: Record<string, unknown>) =>
+      form.restoreSearch({ name: 'app 0.8.0', inputs: [{ path: '/data/a/run.mzML', fields: {} }], database: '/db/human.fasta', databaseName: 'human.fasta', settings: { ...settings, parameters } })
+    for (const stored of [true, false]) {
+      expect(await restore({ low_memory: stored })).toBe(true)
+      expect(form.value('low_memory')).toBe(stored)
+      expect(searchRequest()!.settings.parameters.low_memory).toBe(stored)
+    }
+    // not in the record: VerSE's default
+    await restore({})
+    expect(form.value('low_memory')).toBe('auto')
+    expect('low_memory' in searchRequest()!.settings.parameters).toBe(false)
+  })
+
   test('two files of one name in different folders keep their own design', async () => {
     const complete = await form.restoreSearch({
       name: 'two runs',

@@ -87,7 +87,7 @@ pub const PARAMETERS: &[(&str, Kind)] = &[
     ("decoys", Choice),
     ("decoy_prefix", Text),
     ("decoy_method", Choice),
-    ("low_memory", Flag),
+    ("low_memory", Choice),
     ("gpu", Choice),
     ("precursor:mass_tolerance_lower", Float),
     ("precursor:mass_tolerance_upper", Float),

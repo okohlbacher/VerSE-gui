@@ -88,7 +88,7 @@ export const HELP = {
   },
   chunkSize: {
     title: 'Database chunk size',
-    text: 'VerSE builds an index of the fragments of every peptide in the database. With 0 it indexes the whole database at once if the memory (that of the GPU too, if it searches) holds the index, and otherwise splits the database into the fewest parts that fit. With a chunk size above 0 it takes that many proteins at a time. The parts’ results are merged.',
+    text: 'VerSE builds an index of the fragments of every peptide in the database. With 0 it indexes the whole database at once if the memory (that of the GPU too, if it searches) holds the index, and otherwise splits the database into the fewest parts that fit. (A search without enzyme specificity on the processor can use a smaller, slower index of the whole database instead: low_memory in “All … parameters”.) With a chunk size above 0 it takes that many proteins at a time. The parts’ results are merged.',
     tip: 'Leave it at 0 unless a search still runs out of memory with a very large database (TrEMBL, many proteomes, variants for immunopeptidomics). It bounds the memory of the index only, not of the spectra, and it cannot be combined with Co-isolated precursors.',
   },
   chimeric: {

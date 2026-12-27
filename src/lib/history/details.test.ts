@@ -49,6 +49,10 @@ describe('History details', () => {
       'with cRAP',
       'co-isolated precursors',
     ])
+    // a true/false choice, also stored as a boolean (low_memory by app 0.8.0)
+    for (const [value, text] of [[true, 'low_memory on'], ['true', 'low_memory on'], ['false', 'low_memory off'], ['auto', 'low_memory auto']] as const) {
+      expect(entryFacts(entry('1-1', 'x', {}, { low_memory: value })).at(-1)!.text).toBe(text)
+    }
     // a broken folder has none
     expect(entryFacts(entry('2-0', 'x', { error: 'broken', settings: null }))).toEqual([])
     // a search without decoys has no FDR (its cutoffs are 1)

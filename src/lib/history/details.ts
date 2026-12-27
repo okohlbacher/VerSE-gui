@@ -37,7 +37,8 @@ function parameterText(name: string, value: unknown): string {
     const list = Array.isArray(value) ? value : []
     return list.length > 0 ? `${kind}: ${list.join(', ')}` : `no ${kind} modifications`
   }
-  const shown = Array.isArray(value) ? value.join(', ') || 'none' : typeof value === 'boolean' ? (value ? 'on' : 'off') : number(value)
+  // (a true/false choice is VerSE's text, or the boolean of an app in which it was a switch)
+  const shown = Array.isArray(value) ? value.join(', ') || 'none' : String(value) === 'true' ? 'on' : String(value) === 'false' ? 'off' : number(value)
   return `${name} ${shown}`
 }
 

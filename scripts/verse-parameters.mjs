@@ -107,6 +107,8 @@ for (const m of ini.matchAll(token)) {
       if (max !== undefined && max !== '') entry.max = Number(max)
     } else {
       entry.validStrings = restrictions.split(',')
+      // (VerSE lists them in another order in every run)
+      if (key === 'enzyme') entry.validStrings.sort()
     }
   }
   entries.push(entry)

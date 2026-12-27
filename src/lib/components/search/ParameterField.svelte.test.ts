@@ -3,7 +3,9 @@
 // with database chunks): its switch is off and disabled, and says why, as on the page.
 import { flushSync, mount, unmount } from 'svelte'
 import { afterEach, describe, expect, it } from 'vitest'
+import { LOW_MEMORY_LABELS } from '$lib/settings/labels'
 import type { ParamEntry } from '$lib/settings/parameters'
+import { VERSE_PARAMETERS } from '$lib/settings/verse'
 import ParameterField from './ParameterField.svelte'
 
 let shown: Record<string, unknown> | null = null
@@ -26,6 +28,18 @@ function show(blocked: string | null) {
 }
 
 describe('ParameterField', () => {
+  it('low_memory is a choice in plain words, also for the boolean of an app in which it was a switch', () => {
+    const lowMemory = VERSE_PARAMETERS.find((e) => e.name === 'low_memory')!
+    expect(lowMemory.value).toBe('auto')
+    expect(lowMemory.validStrings!.every((v) => v in LOW_MEMORY_LABELS)).toBe(true)
+    for (const [value, words] of [['auto', 'Automatic'], ['true', 'On'], [true, 'On'], ['false', 'Off'], [false, 'Off']] as const) {
+      const field = mount(ParameterField, { target: document.body, props: { entry: lowMemory, id: 'm', labelId: 'm-label', value, onChange: () => {} } })
+      flushSync()
+      expect(document.getElementById('m')!.textContent!.trim()).toMatch(new RegExp(`^${words}`))
+      unmount(field)
+    }
+  })
+
   it('a switch that is blocked is off, disabled and says why', () => {
     const { changes, toggle } = show('Set database:chunk_size to 0 to use it.')
     expect(toggle.getAttribute('aria-checked')).toBe('false')

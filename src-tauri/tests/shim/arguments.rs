@@ -2,8 +2,8 @@
 
 use super::*;
 use verse_desktop_lib::args::{
-    build_args, input_placements, input_records_with, input_stem, is_input_link, link_name,
-    Placement, MAX_STEM,
+    build_args, ini_of, input_placements, input_records_with, input_stem, is_input_link, link_name,
+    split_search_args, Placement, MAX_STEM,
 };
 
 #[test]
@@ -120,7 +120,7 @@ fn parameters_are_typed_and_use_the_search_prefix() {
         "modifications:variable": ["Oxidation (M)", "Acetyl (Protein N-term)"],
         "annotate:self_trained_ion_priors": false,
         "calibration:enabled": false,
-        "low_memory": true,
+        "ions:add_c_ions": true,
         "ions:add_a_ions": false,
         "database:chunk_size": 100000,
         "peptdeep:instrument": "timsTOF",
@@ -171,13 +171,41 @@ fn parameters_are_typed_and_use_the_search_prefix() {
         vec![OsString::from("timsTOF")]
     );
     // a switch: present when on, absent when off (VerSE's flags take no value)
-    assert!(has(&args, "-Search:low_memory"));
+    assert!(has(&args, "-Search:ions:add_c_ions"));
     assert!(!has(&args, "-Search:ions:add_a_ions"));
     // the calibration is on unless it is switched off (the tool's default since OpenMS #10804): a choice, not a switch
     assert_eq!(
         one("-Search:calibration:enabled"),
         vec![OsString::from("false")]
     );
+}
+
+#[test]
+fn low_memory_takes_a_value_also_from_the_boolean_of_an_older_app() {
+    let i = inputs();
+    let out = i.dir.path().join("o");
+    // VerSE 1.0.1: auto, true or false (a switch before; settings stored by app 0.8.0 have a boolean)
+    for (stored, sent) in [
+        (json!("auto"), "auto"),
+        (json!("true"), "true"),
+        (json!("false"), "false"),
+        (json!(true), "true"),
+        (json!(false), "false"),
+    ] {
+        let params = json!({ "low_memory": stored });
+        let args = args_of(&request(&[&i.mzml], &i.fasta, false, params), &out);
+        assert_eq!(
+            values_of(&args, "-Search:low_memory"),
+            vec![OsString::from(sent)]
+        );
+        let ini = ini_of(&split_search_args(&args).1).unwrap();
+        assert!(
+            ini.contains(&format!(
+                "<ITEM name=\"low_memory\" value=\"{sent}\" type=\"string\""
+            )),
+            "{ini}"
+        );
+    }
 }
 
 #[test]
@@ -250,7 +278,7 @@ fn parameter_values_of_the_wrong_type_are_refused() {
         json!({ "modifications:fixed": "Carbamidomethyl (C)" }),
         json!({ "modifications:fixed": ["-database"] }),
         json!({ "modifications:fixed": [1] }),
-        json!({ "low_memory": "yes" }),
+        json!({ "ions:add_a_ions": "yes" }),
         json!({ "enzyme": "Tryp\nsin" }),
     ] {
         assert!(
