@@ -244,6 +244,18 @@ fn the_tool_runs_with_one_blas_thread_unless_set() {
 }
 
 #[test]
+fn idle_openmp_threads_of_the_tool_sleep_on_windows_unless_set() {
+    let cmd = tool::command_with(Path::new("/x/VerSE"), None);
+    let set = cmd
+        .get_envs()
+        .find(|(k, _)| *k == "OMP_WAIT_POLICY")
+        .and_then(|(_, v)| v);
+    // (a value of the user's environment is inherited, not set)
+    let by_the_app = cfg!(windows) && std::env::var_os("OMP_WAIT_POLICY").is_none();
+    assert_eq!(set, by_the_app.then_some(OsStr::new("PASSIVE")));
+}
+
+#[test]
 fn the_tool_runs_on_its_bundled_dotnet_if_it_has_one() {
     let dir = TempDir::new("dotnet");
     let tool_path = dir.write("verse/bin/VerSE", "");

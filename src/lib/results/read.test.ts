@@ -983,6 +983,21 @@ describe('missing and broken files', () => {
     })
   })
 
+  test('what a newer VerSE records in addition changes nothing: a parameter, a step, a summary YAML with new keys', async () => {
+    const was = await readSearch(folder(join(fixtures, 'mods')).files)
+    await withCopy('mods', async (dir) => {
+      await changeRows(dir, 'qpx/quantms.provenance.parquet', (rows) => {
+        for (const r of rows) r.parameters.push({ key: 'counters', value: '{"kept_peptides":1}' })
+        return [...rows, { ...rows[0], step_name: 'a_new_step' }]
+      })
+      writeFileSync(join(dir, 'summary.yaml'), 'counters:\n  gpu_batches: 3\nshared:\n  enzyme: "Trypsin"\nper_file: []\n')
+      const now = await readSearch(folder(dir).files)
+      expect(now.summary).toEqual(was.summary)
+      expect(now.warnings).toEqual(was.warnings)
+      expect(now.tables.psms.count).toBe(was.tables.psms.count)
+    })
+  })
+
   test('an input whose search failed has no PSMs, and its status', async () => {
     await withCopy('suitability', async (dir) => {
       await changeRows(dir, 'qpx/quantms.run.parquet', (rows) => {
