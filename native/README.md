@@ -346,10 +346,12 @@ ad-hoc signatures. The steps:
 `verse-cli-macos`, VerSE for the command line, holds the same signed files as the app. Apple has a ticket for each; a
 `.tar.gz` cannot carry one, so macOS asks Apple for it at the first start.
 
-**Entitlements.** VerSE alone has one, `com.apple.security.cs.allow-jit` (`verse.entitlements`): the .NET runtime that
-reads Thermo `.raw` files runs in VerSE's process, and without it does not start ("Failed to create CoreCLR"). To test
-the hardened runtime without a certificate, sign ad hoc: `MACOS_SIGN_IDENTITY=-`, and as such signatures have no Team ID,
-`MACOS_ENTITLEMENTS=<a file with allow-jit and com.apple.security.cs.disable-library-validation>`.
+**Entitlements.** VerSE alone has two (`verse.entitlements`), for the .NET runtime that reads Thermo `.raw` files in
+VerSE's process. Without `com.apple.security.cs.allow-jit` no .NET starts there ("Failed to create CoreCLR"). Without
+`com.apple.security.cs.disable-library-validation` only the bundled one does: a .NET of the system, which VerSE on the
+command line takes when `DOTNET_ROOT` does not name the bundled one, is signed by Microsoft or ad hoc, and macOS refuses
+its libraries ("different Team IDs"). To test the hardened runtime without a certificate, sign ad hoc:
+`MACOS_SIGN_IDENTITY=-` (without a Team ID, VerSE's own libraries need the second entitlement too).
 
 ### Start test (`start-test.sh <package> <example-dir>`)
 

@@ -11,12 +11,12 @@
 # Variables: MACOS_SIGN_IDENTITY, a "Developer ID Application: ..." in the keychain (sign, notarize); MACOS_APPLE_ID and
 # MACOS_NOTARY_PASSWORD, an app-specific password (notarize); MACOS_TEAM_ID (notarize, verify).
 #
-# Entitlements: VerSE alone has one, allow-jit (native/verse.entitlements): .NET, which reads Thermo .raw files, runs in
-# VerSE's process and compiles there. Library validation stays on: every library has the Team ID of VerSE. Metal compiles
-# the GPU kernels in a process of its own, WebKit runs the app's page in one, and nothing needs a DYLD_* variable.
+# Entitlements: VerSE alone has two (native/verse.entitlements), for the .NET that reads Thermo .raw files in its process:
+# allow-jit, as .NET compiles there, and disable-library-validation, as VerSE on the command line takes a .NET of the
+# system when DOTNET_ROOT does not name the bundled one, and that has not VerSE's Team ID. Metal compiles the GPU kernels
+# in a process of its own, WebKit runs the app's page in one, and nothing needs a DYLD_* variable.
 #
-# To test the hardened runtime without a certificate: MACOS_SIGN_IDENTITY=- signs ad hoc. An ad-hoc signature has no Team
-# ID, so VerSE then also needs com.apple.security.cs.disable-library-validation; MACOS_ENTITLEMENTS names a file with both.
+# To test the hardened runtime without a certificate: MACOS_SIGN_IDENTITY=- signs ad hoc.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -69,7 +69,7 @@ sign() {
   for f in "${files[@]}"; do [ "$f" = "$target/bin/VerSE" ] || others+=("$f"); done
   # inside out: the libraries and .NET's programs, then VerSE, which loads them
   retry codesign "${options[@]}" "${others[@]}"
-  retry codesign "${options[@]}" --entitlements "${MACOS_ENTITLEMENTS:-$ROOT/native/verse.entitlements}" "$target/bin/VerSE"
+  retry codesign "${options[@]}" --entitlements "$ROOT/native/verse.entitlements" "$target/bin/VerSE"
   echo "signed ${#files[@]} Mach-O files"
 }
 

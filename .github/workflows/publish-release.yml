@@ -2,10 +2,10 @@
 # version, e.g. 0.1.0. It publishes the draft "VerSE desktop (native) <version>" that desktop.yml's release job made for the
 # tag desktop-native-v<version> (see tag-release.yml), and marks it the latest release.
 #
-# It publishes only that: a draft of that tag, whose tag points at a commit of main, with the six packages the
-# release job attaches. Anything else (no draft, several drafts of the tag, a release that is published already, a
-# missing package) stops it with a message and changes nothing. "Tag release" with `publish` runs it after the
-# release job.
+# It publishes only that: a draft of that tag, whose tag points at a commit of main whose release job takes only a
+# notarized .dmg, with the six packages the release job attaches. Anything else (no draft, several drafts of the tag, a
+# release that is published already, a missing package) stops it with a message and changes nothing. "Tag release"
+# with `publish` runs it after the release job.
 name: Publish release
 
 on:
@@ -59,6 +59,11 @@ jobs:
           commit=$(git rev-parse "$tag^{commit}")
           if ! git merge-base --is-ancestor "$commit" origin/main; then
             echo "::error::The tag $tag points at $commit, which is not a commit of main."
+            exit 1
+          fi
+          # (the release job is the one of the tag's commit)
+          if ! git grep -q 'dmg\.notarized' "$commit" -- .github/workflows/desktop.yml; then
+            echo "::error::The release job of $tag does not check that the .dmg is notarized: release a newer commit."
             exit 1
           fi
           # (the releases API names a draft only in the list of releases, not by its tag)

@@ -699,9 +699,12 @@ jobs:
           node-version: 24
           cache: npm
 
-      - uses: dtolnay/rust-toolchain@stable
+      # (by commit, not by a name that can move: this job gets the signing secrets)
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
 
-      - uses: Swatinem/rust-cache@v2
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: src-tauri
           shared-key: desktop-package
@@ -737,7 +740,9 @@ jobs:
           VERSE_EXAMPLE_DIR: ${{ github.workspace }}/src-tauri/resources/example
         run: cargo test --locked --test real_verse -- --nocapture --test-threads 1
 
-      # (npm's and cargo's code has run when the certificate comes)
+      # The certificate comes after npm's and cargo's code has run. That keeps it from their ordinary scripts, not from a
+      # package that means harm (it could leave something behind on this machine): against that, the lock files and the
+      # commits above fix what runs here.
       - name: The app's program
         run: native/scripts/package-macos.sh build
 
