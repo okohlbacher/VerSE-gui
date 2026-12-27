@@ -39,6 +39,8 @@ fn is_error(line: &str) -> bool {
         "refusing ",
         "terminate called",
         "Percolator could rescore only some",
+        // (an older ProSE, which does not have a parameter of the form)
+        "Unknown (or deprecated) Parameter '",
     ];
     const HAS: &[&str] = &[
         "No space left on device",
@@ -434,6 +436,17 @@ mod digest_tests {
             "Invalid parameter values (ConversionError): Could not convert string '3000000000' to an integer value. Aborting!"
         );
         assert_eq!(d.tail.len(), super::STDERR_TAIL);
+    }
+
+    /// A parameter an older ProSE does not have: its name, whichever of the two lines comes first (they are written to
+    /// two log streams).
+    #[test]
+    fn an_unknown_parameter_is_named() {
+        let unknown =
+            "Unknown (or deprecated) Parameter 'Search:gpu' given in outdated parameter file!";
+        let invalid = "Parameters passed to 'ProSE' are invalid. To prevent usage of wrong defaults, please update/fix the parameters!";
+        assert_eq!(digest(&[unknown, invalid]).message(false), unknown);
+        assert_eq!(digest(&[invalid, unknown]).message(false), unknown);
     }
 
     /// Killed (signal 9) during Percolator: its last line ("Split 3:") would only mislead.

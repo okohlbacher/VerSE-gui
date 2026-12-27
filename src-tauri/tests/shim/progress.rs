@@ -351,3 +351,271 @@ fn lines_without_a_step_give_no_event() {
         assert!(tracker.feed(line).is_none(), "{line:?}");
     }
 }
+
+/// The steps with where the search runs, of a fixture of the example as three inputs.
+fn device_steps(fixture_name: &str) -> Vec<(String, i32, f64, Option<&'static str>)> {
+    let names = ["run1.mzML", "run2.mzML", "run3.mzML"].map(String::from);
+    let mut tracker = ProgressTracker::new(names.to_vec());
+    fixture(fixture_name)
+        .lines()
+        .filter_map(|line| tracker.feed(line))
+        .map(|p| (p.label, p.file, p.fraction, p.device))
+        .collect()
+}
+
+#[test]
+fn a_gpu_search_says_so_and_its_index_is_no_files() {
+    // real output of ProSE with Metal (Percolator's lines left out), `-Search:gpu always`: the second file starts before
+    // the index is built, and the GPU's index has no "Fragment index built!"
+    let steps = device_steps("prose-gpu-three-files.stdout.txt");
+    let index = steps
+        .iter()
+        .position(|s| s.0 == "Building the fragment index...")
+        .unwrap();
+    assert_eq!(steps[index].1, -1);
+    assert_eq!(steps[index].3, None, "ProSE has not planned yet");
+    // the plan ends the index
+    assert!(steps[index + 1].0.starts_with("Searching run"), "{steps:?}");
+    assert!(
+        steps[index + 1..].iter().all(|s| s.3 == Some("gpu")),
+        "{steps:?}"
+    );
+    assert!(steps.windows(2).all(|p| p[1].2 >= p[0].2), "{steps:?}");
+    assert_eq!(steps.last().unwrap().0, "Writing the results...");
+}
+
+#[test]
+fn auto_keeps_a_small_search_on_the_cpu() {
+    let steps = device_steps("prose-gpu-auto-cpu-three-files.stdout.txt");
+    assert_eq!(steps.last().unwrap().3, Some("cpu"));
+    assert!(steps.iter().all(|s| s.3 != Some("gpu")), "{steps:?}");
+}
+
+#[test]
+fn an_open_search_is_on_the_gpu_once_it_has_searched_there() {
+    // its plan leaves it open ("on the GPU, if its free memory holds the index")
+    let steps = device_steps("prose-gpu-open-three-files.stdout.txt");
+    assert_eq!(steps.last().unwrap().3, Some("gpu"));
+    assert!(steps.iter().all(|s| s.3 != Some("cpu")), "{steps:?}");
+}
+
+const GPU_PLAN: &str = "[ProSE] Plan: the whole database (5 peptides, an index of about 0.1 GiB on the host) is searched on the GPU (CUDA device 0). It builds no fragment index.";
+const ON_GPU: &str = "[ProSE] Candidates of 100 of 139 spectra searched on the GPU in 0.002384 s, those of 0 scored there";
+const GPU_LOST: &str = "[FragmentIndex] GPU device 0 failed, searching on the CPU from here on.";
+
+#[test]
+fn a_gpu_that_fails_is_reported_as_the_cpu() {
+    // (ProSE's warnings, which it writes to stderr)
+    for lost in [
+        GPU_LOST,
+        "[FragmentIndex] GPU search failed on 3 batches in a row, continuing on the CPU.",
+        "[FragmentIndex] GPU search not available, searching on the CPU: out of memory",
+        "[FragmentIndex] GPU search not available, indexing the fragments on the CPU: out of memory",
+        "[FragmentIndex] The memory does not hold the fragment index: searching on the CPU without one, which is slow (avoid it with 'gpu' = 'off').",
+    ] {
+        let mut tracker = ProgressTracker::new(vec!["a.mzML".into()]);
+        tracker.feed("[ProSE] [1/1] Searching /s/1__a.mzML");
+        let planned = tracker.feed(GPU_PLAN).unwrap();
+        assert_eq!(planned.device, Some("gpu"));
+        // a batch the CPU or another device takes over is not the end of the GPU
+        for line in [
+            "[FragmentIndex] GPU search of the spectra 0 to 9 failed, searching them on the CPU: out of memory",
+            "[FragmentIndex] GPU search of the spectra 0 to 9 failed, searching its spectra on the CPU: out of memory",
+            "[FragmentIndex] GPU device 1 failed, searching on the others from here on.",
+        ] {
+            assert!(tracker.feed_stderr(line).is_none(), "{line}");
+        }
+        let p = tracker.feed_stderr(lost).expect(lost);
+        assert_eq!(p.device, Some("cpu"), "{lost}");
+        assert_eq!(
+            (p.label, p.file, p.fraction),
+            (planned.label, 0, planned.fraction)
+        );
+        // the spectra the GPU had done before are still reported, after its loss
+        assert!(tracker.feed(ON_GPU).is_none(), "{lost}");
+        let p = tracker
+            .feed("[ProSE] Rescoring the PSMs with Percolator...")
+            .unwrap();
+        assert_eq!(p.device, Some("cpu"), "{lost}");
+        // the next plan counts again
+        let p = tracker.feed(GPU_PLAN).unwrap();
+        assert_eq!(p.device, Some("gpu"), "{lost}");
+    }
+}
+
+#[test]
+fn the_next_part_of_the_database_tries_the_gpu_again() {
+    // (ProSE logs the plan of the first part only)
+    let mut tracker = ProgressTracker::new(vec!["a.mzML".into()]);
+    tracker.feed("[ProSE] Part 1/3 of the database");
+    tracker.feed(GPU_PLAN);
+    assert_eq!(tracker.feed_stderr(GPU_LOST).unwrap().device, Some("cpu"));
+    assert!(tracker.feed(ON_GPU).is_none());
+    let p = tracker.feed("[ProSE] Part 2/3 of the database").unwrap();
+    assert_eq!(p.device, Some("cpu"));
+    assert_eq!(tracker.feed(ON_GPU).unwrap().device, Some("gpu"));
+}
+
+#[test]
+fn the_parts_of_a_database_take_the_chunks_share_then_the_files_follow() {
+    // real output of ProSE with Metal: `database:chunk_size` 1000, 9 parts, three files searched after them
+    let steps = device_steps("prose-gpu-parts-three-files.stdout.txt");
+    let l: Vec<&str> = steps.iter().map(|s| s.0.as_str()).collect();
+    for k in 1..=9 {
+        let label = format!("Searching database chunk {k} of 9...");
+        let step = steps.iter().find(|s| s.0 == label).expect(&label);
+        assert_eq!(step.1, -1);
+        assert!(
+            (step.2 - (k - 1) as f64 / 9.0 * 0.175).abs() < 1e-9,
+            "{step:?}"
+        );
+    }
+    assert!(!l.contains(&"Building the fragment index..."), "{l:?}");
+    let last_part = l
+        .iter()
+        .rposition(|l| l.starts_with("Searching database chunk"))
+        .unwrap();
+    let first_file = l
+        .iter()
+        .position(|l| l.starts_with("Searching run1"))
+        .unwrap();
+    assert!(first_file > last_part);
+    assert!(steps[first_file].2 >= 0.175 - 1e-9, "{steps:?}");
+    assert!(steps.windows(2).all(|p| p[1].2 >= p[0].2), "{steps:?}");
+    assert_eq!(steps.last().unwrap().3, Some("gpu"));
+}
+
+#[test]
+fn the_calibration_goes_through_the_parts_first() {
+    // real output of ProSE with Metal: `database:chunk_size` 2500, 4 parts, calibration on (the default): parts 4 to 2 for
+    // the calibration, then 1 to 4; the third file is read after the first index is built
+    let steps = device_steps("prose-gpu-parts-calibrated-three-files.stdout.txt");
+    let mut l: Vec<&str> = steps.iter().map(|s| s.0.as_str()).collect();
+    l.dedup();
+    assert_eq!(
+        l[..9],
+        [
+            "Reading the spectra...",
+            "Calibrating on database chunk 4 of 4...",
+            "Calibrating on database chunk 3 of 4...",
+            "Calibrating on database chunk 2 of 4...",
+            "Searching database chunk 1 of 4...",
+            "Searching database chunk 2 of 4...",
+            "Searching database chunk 3 of 4...",
+            "Searching database chunk 4 of 4...",
+            "Searching run1.mzML (1 of 3)...",
+        ]
+    );
+    // the seven passes share the chunks' part of the bar
+    let mut passes: Vec<f64> = steps
+        .iter()
+        .filter(|s| s.0.contains(" database chunk "))
+        .map(|s| s.2)
+        .collect();
+    passes.dedup();
+    assert_eq!(passes.len(), 7, "{steps:?}");
+    for (pass, at) in passes.iter().enumerate() {
+        assert!((at - pass as f64 / 7.0 * 0.175).abs() < 1e-9, "{passes:?}");
+    }
+    assert!(steps.windows(2).all(|p| p[1].2 >= p[0].2), "{steps:?}");
+}
+
+#[test]
+fn a_later_group_of_files_goes_through_the_parts_again() {
+    // the memory does not hold the spectra of both files: the last part is still indexed for the second one, whose
+    // calibration begins with the part before it
+    let mut tracker = ProgressTracker::new(vec!["a.mzML".into(), "b.mzML".into()]);
+    let steps: Vec<Step> = [
+        "[ProSE] Loading /s/1__a.mzML",
+        "[ProSE] Part 3/3 of the database",
+        "[ProSE] Part 2/3 of the database",
+        "[ProSE] Part 1/3 of the database",
+        "[ProSE] Part 2/3 of the database",
+        "[ProSE] Part 3/3 of the database",
+        "[ProSE] [1/2] Searching /s/1__a.mzML",
+        "[ProSE] Loading /s/2__b.mzML",
+        "[ProSE] Part 2/3 of the database",
+        "[ProSE] Part 1/3 of the database",
+        "[ProSE] Part 2/3 of the database",
+        "[ProSE] Part 3/3 of the database",
+        "[ProSE] [2/2] Searching /s/2__b.mzML",
+    ]
+    .iter()
+    .filter_map(|line| tracker.feed(line))
+    .map(|p| (p.label, p.file, p.fraction))
+    .collect();
+    assert_eq!(
+        labels(&steps),
+        [
+            "Reading the spectra...",
+            "Calibrating on database chunk 3 of 3...",
+            "Calibrating on database chunk 2 of 3...",
+            "Searching database chunk 1 of 3...",
+            "Searching database chunk 2 of 3...",
+            "Searching database chunk 3 of 3...",
+            "Searching a.mzML (1 of 2)...",
+            "Calibrating on database chunk 2 of 3...",
+            "Searching database chunk 1 of 3...",
+            "Searching database chunk 2 of 3...",
+            "Searching database chunk 3 of 3...",
+            "Searching b.mzML (2 of 2)...",
+        ]
+    );
+    assert_monotone(&steps);
+    // a part that is none
+    for line in [
+        "[ProSE] Part 0/3 of the database",
+        "[ProSE] Part 4/3 of the database",
+        "[ProSE] Part 0/0 of the database",
+    ] {
+        assert!(tracker.feed(line).is_none(), "{line}");
+    }
+}
+
+#[test]
+fn a_search_that_starts_again_counts_its_files_again() {
+    let mut tracker = ProgressTracker::new(vec!["a.mzML".into(), "b.mzML".into()]);
+    let overlap = "[ProSE] The post-processing of a file runs next to the search of the next one, with 9 threads";
+    let mapping =
+        "[ProSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.";
+    let done = "[ProSE] Closed search mode - per-file modification analysis skipped";
+    // the GPU is lost while file 2 is searched, after file 1 was mapped
+    for line in [
+        overlap,
+        "[ProSE] [1/2] Searching /s/1__a.mzML",
+        GPU_PLAN,
+        "[ProSE] [2/2] Searching /s/2__b.mzML",
+        mapping,
+        done,
+    ] {
+        tracker.feed(line);
+    }
+    let lost = tracker.feed_stderr(GPU_LOST).unwrap();
+    assert!(tracker
+        .feed("[ProSE] The GPU was given up, and the memory does not hold the fragment index on the CPU: the parts of the database are decided again, for the CPU. The search starts again.")
+        .is_none());
+    // the parts, and the files from the first one on
+    assert!(tracker.feed(overlap).is_none());
+    let p = tracker.feed("[ProSE] Loading /s/1__a.mzML").unwrap();
+    assert_eq!((p.label.as_str(), p.file), ("Reading the spectra...", -1));
+    assert_eq!(p.fraction, lost.fraction, "the bar does not go back");
+    assert_eq!(p.device, Some("cpu"));
+    for line in [
+        "[ProSE] Part 1/2 of the database",
+        "[ProSE] Part 2/2 of the database",
+        "[ProSE] [1/2] Searching /s/1__a.mzML",
+        "[ProSE] [2/2] Searching /s/2__b.mzML",
+    ] {
+        assert!(tracker.feed(line).is_some(), "{line}");
+    }
+    // file 1 is mapped and done while file 2 is searched: no step of file 2, and not the end of the search
+    assert!(tracker.feed(mapping).is_none());
+    assert!(tracker.feed(done).is_none());
+    let p = tracker.feed(mapping).unwrap();
+    assert_eq!(
+        (p.label.as_str(), p.file),
+        ("Mapping peptides to proteins...", 1)
+    );
+    let p = tracker.feed(done).unwrap();
+    assert_eq!(p.label, "Preparing the spectrum view (file 1 of 2)...");
+}

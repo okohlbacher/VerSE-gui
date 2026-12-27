@@ -22,7 +22,7 @@ import type { ByteRange, SearchFiles } from './results/read'
 import { errorText } from './format/error'
 
 /** The ProSE tool the app runs: its version, where it is, and whether it has ONNX Runtime (PeptDeep). */
-export type ToolInfo = { version: string; path: string; onnx: boolean }
+export type ToolInfo = { version: string; path: string; onnx: boolean; gpu?: 'cuda' | 'metal' | null }
 
 /** What the first MS2 spectra of an mzML say, by their flags (src-tauri/src/spectra.rs): not verified against the peaks. */
 export type SpectraFacts = {
@@ -102,7 +102,15 @@ export type SearchRequest = {
 }
 
 /** A step of a running search (`search://progress`). */
-export type SearchProgress = { label: string; file: number; fraction: number }
+export type SearchProgress = {
+  label: string
+  file: number
+  fraction: number
+  /** Where ProSE searches the spectra, once it has said it (a ProSE with GPU support). */
+  device?: Device
+}
+
+export type Device = 'gpu' | 'cpu'
 
 /** What `search://failed` says beyond the message (src-tauri/src/run.rs `FailedEvent`). */
 export type FailureDetails = {
@@ -169,7 +177,7 @@ export async function startSearch(request: SearchRequest, onProgress: (p: Search
     if (payload.searchId !== id) return
     if (kind === 'progress') {
       const p = payload as ProgressPayload
-      onProgress({ label: p.label, file: p.file, fraction: p.fraction })
+      onProgress({ label: p.label, file: p.file, fraction: p.fraction, ...(p.device ? { device: p.device } : {}) })
     } else if (kind === 'done') {
       stop()
       settle!.resolve({ folder: (payload as DonePayload).folder })

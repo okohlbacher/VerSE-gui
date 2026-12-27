@@ -1,6 +1,6 @@
 <script lang="ts">
   // Search settings: the preset (PresetPicker), the ten common parameters (in the mockup's order), "Advanced": the
-  // threads (all cores by default), the database chunks and co-isolated precursors, and the web app's "All N parameters" dialog
+  // threads (all cores by default), the GPU, the database chunks and co-isolated precursors, and the web app's "All N parameters" dialog
   // (AllParametersDialog), made from the pinned ProSE's parameter list.
   import StepNumber from './StepNumber.svelte'
   import ChevronRightIcon from '@lucide/svelte/icons/chevron-right'
@@ -11,7 +11,7 @@
   import { Switch } from '$lib/components/ui/switch'
   import { searchForm as form } from '$lib/search/form.svelte'
   import { NO_FDR_HINT, searchPlan } from '$lib/search/plan.svelte'
-  import { loadCores, machine } from '$lib/search/tool.svelte'
+  import { loadCores, machine, toolState } from '$lib/search/tool.svelte'
   import { onMount } from 'svelte'
   import { dialogEntries } from '$lib/settings/parameters'
   import AllParametersDialog from './AllParametersDialog.svelte'
@@ -29,6 +29,17 @@
   // the cores of this computer (the default of the threads)
   onMount(loadCores)
   const cores = $derived(machine.cores)
+
+  // the GPU of ProSE's candidate search (`Search:gpu`; ProSE's own words for the choices are in its parameter's text)
+  const GPU_LABELS: Record<string, string> = { auto: 'Automatic', always: 'Always', off: 'Off' }
+  const gpuOptions = $derived((form.entry('gpu')?.validStrings ?? []).map((v) => ({ value: v, label: GPU_LABELS[v] ?? v })))
+  const gpuHint = $derived(
+    toolState.info?.gpu === 'metal'
+      ? 'Large searches run on the GPU of this Mac.'
+      : toolState.info?.gpu === 'cuda'
+        ? 'Large searches run on an NVIDIA GPU, if there is one.'
+        : 'Large searches run on a GPU, if this ProSE supports it and there is one.',
+  )
 
   // the usual enzymes first, then the others alphabetically
   const COMMON_ENZYMES = [
@@ -268,6 +279,11 @@
           <p class="text-xs text-muted-foreground">Leave empty to use all cores.</p>
         </div>
         <div class="grid min-w-0 content-start gap-1">
+          <Label for="gpu" class="text-xs">GPU <Help topic="gpu" /></Label>
+          <ChoiceSelect id="gpu" value={String(form.value('gpu'))} options={gpuOptions} onChange={(v) => form.setParam('gpu', v)} />
+          <p class="text-xs text-muted-foreground" data-testid="gpu-hint">{gpuHint}</p>
+        </div>
+        <div class="grid min-w-0 content-start gap-1">
           <Label for="chunk-size" class="text-xs">Database chunk size <Help topic="chunkSize" /></Label>
           <NumberField
             id="chunk-size"
@@ -275,7 +291,7 @@
             min={0}
             value={form.value<number>('database:chunk_size')}
             onChange={(v) => form.setParam('database:chunk_size', v)} />
-          <p class="text-xs text-muted-foreground">How many proteins go into each part of the fragment index. 0 indexes the whole database at once.</p>
+          <p class="text-xs text-muted-foreground">How many proteins go into each part of the fragment index. 0: ProSE indexes the whole database, or splits it if the memory requires it.</p>
         </div>
         <div class="col-span-2 flex items-start gap-3">
           <Switch

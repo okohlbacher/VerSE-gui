@@ -48,7 +48,7 @@ use crate::args::{
     InputRecord, Placement, SearchRequest,
 };
 use crate::history::{finish_partial, lock_partial, with_backoff};
-use crate::progress::{ProgressTracker, STARTING};
+use crate::progress::{ProgressTracker, ProgressUpdate, STARTING};
 use crate::tool;
 pub use failure::how_it_ended;
 use failure::StderrDigest;
@@ -60,7 +60,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
-use std::sync::{mpsc, Arc, Condvar, Mutex};
+use std::sync::{mpsc, Arc, Condvar, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -82,6 +82,9 @@ pub struct ProgressEvent {
     /// The input of the step (0-based); -1 outside the files.
     pub file: i32,
     pub fraction: f64,
+    /// Where the spectra are searched: "gpu" or "cpu", once ProSE has said it (a ProSE with GPU support).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub device: Option<&'static str>,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -471,6 +474,7 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
         label: STARTING.to_string(),
         file: -1,
         fraction: 0.0,
+        device: None,
     }));
 
     let log = fs::File::create(partial.join("prose.log"))
@@ -489,27 +493,36 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
     }
 
     let names: Vec<String> = records.iter().map(|r| r.name.clone()).collect();
+    // both streams tell of the progress: the steps come on stdout, the loss of the GPU on stderr
+    let tracker = Arc::new(Mutex::new(ProgressTracker::new(names)));
+    let report = {
+        let (tracker, sink, id) = (tracker.clone(), sink.clone(), id.clone());
+        move |feed: &dyn Fn(&mut ProgressTracker) -> Option<ProgressUpdate>| {
+            // (locked until the event is sent, so that the events keep their order)
+            let mut tracker = tracker.lock().unwrap_or_else(PoisonError::into_inner);
+            if let Some(p) = feed(&mut tracker) {
+                sink(SearchEvent::Progress(ProgressEvent {
+                    search_id: id.clone(),
+                    label: p.label,
+                    file: p.file,
+                    fraction: p.fraction,
+                    device: p.device,
+                }));
+            }
+        }
+    };
     let stdout = child.stdout.take();
     let out_reader = {
-        let (sink, id, log) = (sink.clone(), id.clone(), log.clone());
+        let (report, log) = (report.clone(), log.clone());
         thread::spawn(move || {
-            let mut tracker = ProgressTracker::new(names);
             if let Some(stdout) = stdout {
                 read_lines(stdout, |line| {
                     if let Some(log) = &log {
                         let _ = writeln!(log.lock().unwrap(), "{line}");
                     }
-                    if let Some(p) = tracker.feed(line) {
-                        sink(SearchEvent::Progress(ProgressEvent {
-                            search_id: id.clone(),
-                            label: p.label,
-                            file: p.file,
-                            fraction: p.fraction,
-                        }));
-                    }
+                    report(&|tracker| tracker.feed(line));
                 });
             }
-            tracker
         })
     };
     let stderr = child.stderr.take();
@@ -526,6 +539,7 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
                         let _ = writeln!(log.lock().unwrap(), "{line}");
                     }
                     digest.feed(line);
+                    report(&|tracker| tracker.feed_stderr(line));
                 });
             }
             digest
@@ -540,10 +554,9 @@ fn supervise(searches: Arc<Searches>, job: Job, started: mpsc::Sender<Result<(),
         let _ = watchdog.kill();
         let _ = watchdog.wait();
     }
-    let tracker = out_reader
-        .join()
-        .unwrap_or_else(|_| ProgressTracker::new(Vec::new()));
+    let _ = out_reader.join();
     let digest = err_reader.join().unwrap_or_default();
+    let tracker = tracker.lock().unwrap_or_else(PoisonError::into_inner);
     drop(log);
 
     // the hard links to the inputs (Windows) have served: they do not belong to the search, and would

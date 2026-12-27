@@ -37,10 +37,17 @@ libglvnd-gles` (Fedora).
 
 - A 64-bit processor and system as above; the packages take about 200 MB (ProSE and its libraries 173 MB, the
   PeptDeep models among them).
+- A GPU is optional: with one, large searches finish many times sooner, with the same results. ProSE uses an NVIDIA card
+  (Windows and Linux x64; tested with cards of 12 GB and more; no CUDA installation) or the GPU of a Mac with Apple
+  silicon. The NVIDIA driver has to be 570 or later on Linux and 572 or later on Windows; on Linux its library
+  `libcuda.so.1` has to be installed as well, which some distributions have in a package
+  of its own. By itself ProSE takes the GPU where it pays (open searches, and closed ones with
+  a large database or many files) and the processor otherwise (New search › Search settings › Advanced settings › GPU,
+  `gpu`); the progress line says which. The Linux arm64 packages search on the processor only.
 - Memory as the search needs it: ProSE has no limit of its own. The example takes well under 1 GB; a semi-tryptic
-  TMT search of a 78 MB mzML against the human reference proteome (no database chunks) peaked at 7.1 GB. Larger
-  searches can split the database (New search › Search settings › Advanced settings › Database chunk size,
-  `database:chunk_size`). The results are read into the
+  TMT search of a 78 MB mzML against the human reference proteome (no database chunks) peaked at 7.1 GB. ProSE
+  splits a database whose index does not fit into memory; the size of the parts can be set (New search › Search settings
+  › Advanced settings › Database chunk size, `database:chunk_size`). The results are read into the
   app's page: see "Known limitations".
 - Disk: each search keeps ProSE's QPX outputs, most of it the spectra of the PSMs (the QPX mz view of each input: the
   100 most intense peaks per 100 m/z and every annotated peak): about 3.6 MB per thousand PSMs of an Orbitrap HCD
@@ -241,7 +248,8 @@ native/scripts/in-env.sh e2e/run.sh e2e/screens.shot.ts # screenshots into docs/
 ```
 
 The OpenMS the app's ProSE is built from is pinned in `native/OPENMS_COMMIT` (a full commit hash) and
-`native/OPENMS_REPO` (its repository, `owner/name`): `develop` of OpenMS/OpenMS. To move the pin, build and test the
+`native/OPENMS_REPO` (its repository, `owner/name`): okohlbacher/OpenMS-prose-gpu, which is `develop` of OpenMS/OpenMS
+with the GPU version of ProSE. To move the pin, build and test the
 new commit and make the parameter table and the fixtures again (`native/README.md`, "Moving the pin to another
 repository or commit").
 

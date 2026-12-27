@@ -154,7 +154,30 @@ fn probing_a_tool_reports_its_version_path_and_onnx_support() {
     assert_eq!(info.version, "9.9.9");
     assert_eq!(info.path, script.to_string_lossy());
     assert!(!info.onnx, "a tool without a build manifest has no ONNX");
+    assert_eq!(info.gpu, None);
     assert!(tool::probe(&dir.path().join("none")).is_err());
+}
+
+#[test]
+fn the_gpu_backend_comes_from_the_bundles_manifest() {
+    let dir = TempDir::new("gpu");
+    let bin = executable(&dir, "prose/bin/ProSE");
+    assert_eq!(tool::gpu_backend(&bin), None);
+    for (gpu, expected) in [
+        (json!("cuda"), Some("cuda")),
+        (json!("metal"), Some("metal")),
+        (json!(null), None),
+        (json!("other"), None),
+    ] {
+        dir.write(
+            "prose/build.json",
+            &json!({ "tool": "ProSE", "withOnnx": true, "models": [], "gpu": gpu }).to_string(),
+        );
+        assert_eq!(tool::gpu_backend(&bin).as_deref(), expected);
+    }
+    // a bundle made before the field
+    dir.write("prose/build.json", r#"{"withOnnx": true, "models": []}"#);
+    assert_eq!(tool::gpu_backend(&bin), None);
 }
 
 #[test]

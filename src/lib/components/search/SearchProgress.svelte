@@ -1,6 +1,7 @@
 <script lang="ts">
   // The progress of the running search: its step (with the file), a bar that is indeterminate while the
-  // fraction does not move, the percentage, the elapsed time and the threads. `compact`: for the top bar.
+  // fraction does not move, the percentage, the elapsed time, where it runs (GPU or CPU, once ProSE has said it) and the
+  // threads. `compact`: for the top bar.
   import { Progress } from '$lib/components/ui/progress'
   import { searchProgress as p } from '$lib/search/session.svelte'
   import { cn } from '$lib/utils'
@@ -20,7 +21,7 @@
       <Progress class="mt-1.5 max-w-xl" value={p.indeterminate ? null : p.percent} aria-label="Search progress" />
     </div>
     <span class="shrink-0 text-xs text-muted-foreground tabular-nums">
-      {p.indeterminate ? '' : `${p.percent} % · `}{p.elapsed}{' · '}<span data-testid="search-threads">{p.threads}</span>
+      {p.indeterminate ? '' : `${p.percent} % · `}{p.elapsed}{' · '}{#if p.device}<span data-testid="search-device">{p.device}</span>{' · '}{/if}<span data-testid="search-threads">{p.threads}</span>
     </span>
   </div>
 {/if}

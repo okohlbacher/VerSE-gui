@@ -81,10 +81,15 @@ export const HELP = {
     text: 'How many processor cores ProSE uses for the search. Empty uses all of them, which is the fastest.',
     tip: 'Use fewer while you need the computer for other work: the search then takes longer.',
   },
+  gpu: {
+    title: 'GPU',
+    text: 'ProSE can compare the spectra with the database on the graphics processor: an NVIDIA card (Windows, Linux) or the GPU of a Mac with Apple silicon. The results are the same as on the processor; large searches finish many times sooner. Automatic uses the GPU when it pays (open searches, and closed ones with a large database or many files) and the processor otherwise, also when there is no GPU or its memory is taken.',
+    tip: 'Leave it on Automatic. Always stops with a message when the GPU cannot be used; Off keeps the GPU free for other work. While a search runs, its progress line says GPU or CPU.',
+  },
   chunkSize: {
     title: 'Database chunk size',
-    text: 'ProSE builds an index of the fragments of every peptide in the database. With a chunk size above 0 it builds it for that many proteins at a time and merges the results, so the index never holds the whole database at once.',
-    tip: 'Leave it at 0 unless a search runs out of memory with a very large database (TrEMBL, many proteomes, variants for immunopeptidomics). It bounds the memory of the index only, not of the spectra (all files are held during the search), and it cannot be combined with Co-isolated precursors.',
+    text: 'ProSE builds an index of the fragments of every peptide in the database. With 0 it indexes the whole database at once if the memory (that of the GPU too, if it searches) holds the index, and otherwise splits the database into the fewest parts that fit. With a chunk size above 0 it takes that many proteins at a time. The parts’ results are merged.',
+    tip: 'Leave it at 0 unless a search still runs out of memory with a very large database (TrEMBL, many proteomes, variants for immunopeptidomics). It bounds the memory of the index only, not of the spectra, and it cannot be combined with Co-isolated precursors.',
   },
   chimeric: {
     title: 'Co-isolated precursors',

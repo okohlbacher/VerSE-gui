@@ -7,6 +7,7 @@
 #   stubborn  as hang, but ignores SIGTERM (children too): only SIGKILL ends it
 #   crash     prints two steps, writes a message to stderr and exits with code 3
 #   segv      prints a step and a line to stderr, then ends with SIGSEGV
+#   lostgpu   says that the GPU searches and, on stderr, that it failed; then as <other>
 #   diskfull  writes ProSE's lines of a full disk (outputs in the search folder) and exits with code 12
 #   <other>   searches every input and exits 0
 #
@@ -77,6 +78,12 @@ case "$stem" in
     echo "Failed to write the QPX psm view -> $qpx/runs/$run.psm.parquet" >&2
     echo "ProSE finished with 1 file(s) failing out of 1." >&2
     exit 12
+    ;;
+  lostgpu)
+    echo "[ProSE] Plan: the whole database (5 peptides, an index of about 0.1 GiB on the host) is searched on the GPU (CUDA device 0)."
+    # (two streams: the plan is read first)
+    sleep 1
+    echo "[FragmentIndex] GPU device 0 failed, searching on the CPU from here on." >&2
     ;;
   segv)
     echo "[ProSE] [1/$count] Searching ${inputs[0]}"

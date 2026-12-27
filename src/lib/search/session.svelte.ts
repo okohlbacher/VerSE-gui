@@ -10,6 +10,7 @@ import {
   SearchFailed,
   searchFiles,
   startSearch,
+  type Device,
   type RunningSearch,
   type SearchProgress,
   type SearchRequest,
@@ -81,6 +82,8 @@ export const searchRun = $state<{
   fraction: number
   /** The threads the search runs with ("all cores" or a number). */
   threads: number
+  /** Where ProSE searches the spectra (null: it has not said it). */
+  device: Device | null
   /** When the fraction last moved, when the search started, and now (performance.now(); ticks while running). */
   movedAt: number
   startedAt: number
@@ -99,6 +102,7 @@ export const searchRun = $state<{
   files: [],
   fraction: 0,
   threads: 0,
+  device: null,
   movedAt: 0,
   startedAt: 0,
   now: 0,
@@ -135,6 +139,8 @@ class ProgressView {
   })
   /** "16 threads", "all threads". */
   threads = $derived(threadsLabel(searchRun.threads))
+  /** "GPU", "CPU", or "" while ProSE has not said where it searches. */
+  device = $derived(searchRun.device?.toUpperCase() ?? '')
 }
 
 export const searchProgress = new ProgressView()
@@ -315,6 +321,7 @@ export async function runSearch(
     files: request.files.map((f) => f.path.split(/[\\/]/).pop() ?? f.path),
     fraction: 0,
     threads: request.settings.threads,
+    device: null,
     movedAt: now,
     startedAt: now,
     failure: null,
@@ -328,6 +335,7 @@ export async function runSearch(
     reportedAt = performance.now()
     searchRun.label = p.label
     searchRun.file = p.file
+    if (p.device) searchRun.device = p.device
     if (p.fraction > searchRun.fraction) {
       searchRun.fraction = p.fraction
       searchRun.movedAt = performance.now()

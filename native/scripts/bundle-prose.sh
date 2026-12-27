@@ -23,7 +23,7 @@
 #   bin/managed/                      the Thermo RAW reader's .NET assemblies (builds WITH_THERMO_RAW only)
 #   dotnet/                           Microsoft's .NET 10 runtime for them (Microsoft.NETCore.App; the app sets
 #                                     DOTNET_ROOT to it, tool.rs), downloaded once into PROSE_DOTNET_CACHE
-#   build.json                        the manifest the app reads (tool.rs): withOnnx, the OpenMS commit
+#   build.json                        the manifest the app reads (tool.rs): withOnnx, gpu, the OpenMS commit
 #
 # Runs on the host toolchain (outside in-env.sh; LD_LIBRARY_PATH is ignored for the closure). Needs
 # python3 and, on Linux, patchelf, strip, ldd and dpkg (for the copyright files of the bundled system
@@ -77,6 +77,12 @@ case "$(cache_value WITH_ONNX)" in
   ON|on|TRUE|true|1|YES|yes) WITH_ONNX=true ;;
   *) WITH_ONNX=false ;;
 esac
+# the GPU backend of the build. CUDA's runtime is linked statically and looks for the NVIDIA driver when it is first
+# used: the bundle has no NVIDIA library, and runs without a driver (on the CPU). Only an option of the sources has the
+# type BOOL: a -DWITH_CUDA=ON they do not know stays in the cache as UNINITIALIZED
+GPU=
+! grep -q '^WITH_CUDA:BOOL=ON' "$CACHE" || GPU=cuda
+! grep -q '^WITH_METAL:BOOL=ON' "$CACHE" || GPU=metal
 [ -f "$SRC/share/OpenMS/CHEMISTRY/unimod.xml" ] || die "no OpenMS sources at '$SRC' (CMAKE_HOME_DIRECTORY)"
 
 COMMIT=$(git -C "$SRC" rev-parse HEAD)
@@ -360,6 +366,14 @@ if [ -n "$dotnet_version" ]; then
   mkdir -p "$lic/system/dotnet-runtime"
   cp "$OUT/dotnet/LICENSE.txt" "$OUT/dotnet/ThirdPartyNotices.txt" "$lic/system/dotnet-runtime/"
 fi
+# - CUDA's runtime (NVIDIA's EULA, which allows to distribute it as a part of an application) and the CCCL code in
+#   the GPU search, both inside the OpenMS library: the licences of the toolkit (cuda-toolkit.sh).
+if [ "$GPU" = cuda ]; then
+  cuda_licenses=$(cache_value CUDAToolkit_ROOT)/licenses
+  [ -d "$cuda_licenses" ] || die "no licences of the CUDA toolkit in $cuda_licenses (build with cuda-toolkit.sh)"
+  mkdir -p "$lic/system/cuda"
+  cp "$cuda_licenses"/*-LICENSE.txt "$lic/system/cuda/"
+fi
 # (${a[@]+"${a[@]}"}: an empty array under set -u in macOS's bash 3.2)
 debian_libs=()
 [ "$PLATFORM" = linux ] && debian_libs=(${system_libs[@]+"${system_libs[@]}"})
@@ -375,6 +389,7 @@ for path in ${debian_libs[@]+"${debian_libs[@]}"}; do
 done
 
 # --- The manifest -----------------------------------------------------------------------------------
+# (`minimumMacos` and `gpu` follow with the checks)
 "$PY" -I - "$OUT/build.json" "$COMMIT" "$WITH_ONNX" "$TRIPLET" "$dotnet_version" ${models[@]+"${models[@]}"} <<'PY'
 import json, sys
 path, commit, onnx, triplet, dotnet, *models = sys.argv[1:]
@@ -385,6 +400,17 @@ with open(path, "w") as f:
     json.dump(manifest, f, indent=2)
     f.write("\n")
 PY
+manifest_add() { # <field> <value>
+  "$PY" -I - "$OUT/build.json" "$1" "$2" <<'PY'
+import json, sys
+path, field, value = sys.argv[1:]
+manifest = json.load(open(path))
+manifest[field] = value
+with open(path, "w") as f:
+    json.dump(manifest, f, indent=2)
+    f.write("\n")
+PY
+}
 
 # --- Checks ---------------------------------------------------------------------------------------
 # Every bundled library resolves inside the bundle, and the tool runs in an empty environment.
@@ -411,15 +437,7 @@ case $PLATFORM in
     echo "$verified"
     minimum=$(sed -n 's/.*minimum macOS \([0-9.]*\).*/\1/p' <<<"$verified")
     [ -n "$minimum" ] || die "no minimum macOS found"
-    "$PY" -I - "$OUT/build.json" "$minimum" <<'PY'
-import json, sys
-path, minimum = sys.argv[1:]
-manifest = json.load(open(path))
-manifest["minimumMacos"] = minimum
-with open(path, "w") as f:
-    json.dump(manifest, f, indent=2)
-    f.write("\n")
-PY
+    manifest_add minimumMacos "$minimum"
     ;;
   windows)
     "$PY" -I "$HERE/bundle_closure.py" pe-verify "$OUT"
@@ -438,8 +456,16 @@ fi
 tool=$OUT/bin/$(basename "$EXE")
 version=$(run_empty "$tool" --help 2>&1 | sed -n 's/^ *Version: *\([^ ]*\).*/\1/p' | head -n 1)
 [ -n "$version" ] || die "the bundled ProSE does not run: $(run_empty "$tool" --help 2>&1 | tail -n 5)"
+# the GPU backend goes into the manifest if the bundled tool has the parameter of the GPU search
+if [ -n "$GPU" ]; then
+  ini=$(native "$(mktemp)")
+  run_empty OPENMS_DISABLE_UPDATE_CHECK=ON "$tool" -write_ini "$ini" >/dev/null 2>&1 || true
+  grep -q '<ITEM name="gpu" ' "$ini" || die "the build has WITH_$(tr '[:lower:]' '[:upper:]' <<<"$GPU"), but the bundled ProSE has no parameter Search:gpu"
+  rm -f "$ini"
+  manifest_add gpu "$GPU"
+fi
 
-echo "bundled ProSE $version (OpenMS $COMMIT, ONNX: $WITH_ONNX) into $OUT"
+echo "bundled ProSE $version (OpenMS $COMMIT, ONNX: $WITH_ONNX, GPU: ${GPU:-none}) into $OUT"
 [ "${#excluded[@]}" -gt 0 ] && echo "  left out (system): ${excluded[*]}"
 libs=$OUT/lib
 [ "$PLATFORM" = windows ] && libs=$OUT/bin

@@ -15,6 +15,9 @@ pub struct ToolInfo {
     pub path: String,
     /// Whether the tool was built with ONNX Runtime and has the PeptDeep models (see `has_onnx`).
     pub onnx: bool,
+    /// The GPU the tool was built for, by its bundle's manifest: "cuda" (NVIDIA) or "metal" (Apple silicon). None: a
+    /// build without one, or a tool without a manifest (which may have one all the same).
+    pub gpu: Option<String>,
 }
 
 pub const EXE: &str = if cfg!(windows) { "ProSE.exe" } else { "ProSE" };
@@ -102,6 +105,11 @@ pub const LOADER_VARIABLES: &[&str] = &[
 /// covers a tool from `PROSE_BIN` or the PATH. Any value but `OFF` turns the check off.
 pub const NO_UPDATE_CHECK: (&str, &str) = ("OPENMS_DISABLE_UPDATE_CHECK", "ON");
 
+/// (Windows) The variable that lets idle OpenMP threads sleep, and its value: MSVC's runtime otherwise lets them spin,
+/// which costs a GPU search of several files about 4 % of its time and keeps all cores busy. It is read when the
+/// tool starts, so ProSE cannot set it for itself. A value the user has set stays.
+pub const IDLE_THREADS: (&str, &str) = ("OMP_WAIT_POLICY", "PASSIVE");
+
 /// The .NET runtime bundled beside the tool (`<tool>/../../dotnet`, `native/scripts/bundle-prose.sh`), if it is
 /// there: a folder with `host/fxr` (where the Thermo bridge of OpenMS looks for hostfxr under `DOTNET_ROOT`).
 /// ProSE's Thermo .raw reader runs its managed half (`bin/managed`) on it.
@@ -116,7 +124,8 @@ pub fn bundled_dotnet(tool: &Path) -> Option<PathBuf> {
 /// user's `OFF` included: the app makes no network contact). `DOTNET_ROOT` is the [`bundled_dotnet`]
 /// when the tool has one (it wins over a user's `DOTNET_ROOT`); without one the environment is left as it
 /// is, and the Thermo bridge looks for a .NET 8+ of the system (`DOTNET_ROOT`, then the standard places).
-/// On macOS without the [`LOADER_VARIABLES`]; on Windows without a console window (the app has none to share).
+/// On macOS without the [`LOADER_VARIABLES`]; on Windows with [`IDLE_THREADS`] and without a console window (the app
+/// has none to share).
 pub fn command_with(path: &Path, openblas: Option<OsString>) -> Command {
     let mut command = Command::new(path);
     command.env(NO_UPDATE_CHECK.0, NO_UPDATE_CHECK.1);
@@ -135,6 +144,9 @@ pub fn command_with(path: &Path, openblas: Option<OsString>) -> Command {
     {
         use std::os::windows::process::CommandExt;
         const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        if std::env::var_os(IDLE_THREADS.0).is_none() {
+            command.env(IDLE_THREADS.0, IDLE_THREADS.1);
+        }
         command.creation_flags(CREATE_NO_WINDOW);
     }
     command
@@ -164,19 +176,31 @@ struct Manifest {
     /// The PeptDeep models ProSE uses, relative to the manifest's folder.
     #[serde(default)]
     models: Vec<String>,
+    /// The GPU backend of the build ("cuda", "metal"); absent without one.
+    #[serde(default)]
+    gpu: Option<String>,
+}
+
+/// The manifest of the bundle the tool at `path` is in (`<tool>/../../build.json`) and the bundle's folder.
+fn manifest_of(path: &Path) -> Option<(Manifest, &Path)> {
+    let root = path.parent().and_then(Path::parent)?;
+    let bytes = std::fs::read(root.join(MANIFEST)).ok()?;
+    Some((serde_json::from_slice(&bytes).ok()?, root))
+}
+
+/// The GPU backend of the tool's build, by its bundle's manifest (see [`ToolInfo::gpu`]).
+pub fn gpu_backend(path: &Path) -> Option<String> {
+    manifest_of(path)?
+        .0
+        .gpu
+        .filter(|g| g == "cuda" || g == "metal")
 }
 
 /// Whether the tool can run PeptDeep: its bundle's manifest (`<tool>/../../build.json`) says the build
 /// has ONNX Runtime, and the models it names are there (inside the bundle). ProSE reports neither, so a
 /// tool without a manifest (a build tree's, one on the PATH) counts as without ONNX.
 pub fn has_onnx(path: &Path) -> bool {
-    let Some(root) = path.parent().and_then(Path::parent) else {
-        return false;
-    };
-    let Some(manifest) = std::fs::read(root.join(MANIFEST))
-        .ok()
-        .and_then(|bytes| serde_json::from_slice::<Manifest>(&bytes).ok())
-    else {
+    let Some((manifest, root)) = manifest_of(path) else {
         return false;
     };
     let inside = |model: &str| {
@@ -254,5 +278,6 @@ pub fn probe(path: &Path) -> Result<ToolInfo, String> {
         version,
         path: path.to_string_lossy().into_owned(),
         onnx: has_onnx(path),
+        gpu: gpu_backend(path),
     })
 }

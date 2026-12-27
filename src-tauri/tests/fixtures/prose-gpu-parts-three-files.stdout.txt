@@ -1,0 +1,148 @@
+[ProSE] The post-processing of a file runs next to the search of the next one, with 9 threads; a file's search starts once the one before has the GPU or has scored its spectra.
+[ProSE] Loading /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/1__run1.mzML
+[ProSE] Calibration on a sample of the database (1000 proteins), not on all of its 9 parts (too many), which changes about 1 % of the PSMs.
+[ProSE] Loading /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/2__run2.mzML
+Generating peptides...
+Collapsed 27 repeated spans of 4393 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 158 repeated peptidoform occurrences.
+[ProSE] Calibration: scoring 10 / 139 spectra (top TIC per tenth of the run)...
+[ProSE] Calibration: scoring 10 / 139 spectra (top TIC per tenth of the run)...
+[ProSE] Loading /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/3__run3.mzML
+[ProSE] Part 1/9 of the database
+Generating peptides...
+Collapsed 84 repeated spans of 4591 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 459 repeated peptidoform occurrences.
+[ProSE] Plan: the database of 8272 proteins (incl. decoys) in 9 parts of up to 1000 for 3 files (database:chunk_size), the first one (66311 peptides, an index of about 0.0 GiB on the host) is searched on the GPU (Metal device 0). GPU fragment index not used: fragment:mass_tolerance 0.5 Da: a window can span 64 m/z bins (at most 854.492 ppm or 0.21875 Da); the counting kernel (peptideKernel, soft-fp64) generates the fragments of every peptide.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005858 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006226 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001289 s, those of 0 scored there
+[ProSE] Part 2/9 of the database
+Generating peptides...
+Collapsed 43 repeated spans of 4395 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 375 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005681 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006181 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.00129 s, those of 0 scored there
+[ProSE] Part 3/9 of the database
+Generating peptides...
+Collapsed 0 repeated spans of 4510 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 102 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005925 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006301 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001311 s, those of 0 scored there
+[ProSE] Part 4/9 of the database
+Generating peptides...
+Collapsed 5 repeated spans of 4430 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 61 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005589 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006223 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001331 s, those of 0 scored there
+[ProSE] Part 5/9 of the database
+Generating peptides...
+Collapsed 9 repeated spans of 4499 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 58 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005756 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006414 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001226 s, those of 0 scored there
+[ProSE] Part 6/9 of the database
+Generating peptides...
+Collapsed 34 repeated spans of 4812 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 239 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005642 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006114 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001274 s, those of 0 scored there
+[ProSE] Part 7/9 of the database
+Generating peptides...
+Collapsed 16 repeated spans of 4361 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 187 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005887 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006351 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001274 s, those of 0 scored there
+[ProSE] Part 8/9 of the database
+Generating peptides...
+Collapsed 5 repeated spans of 4404 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 89 repeated peptidoform occurrences.
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005965 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.006408 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001277 s, those of 0 scored there
+[ProSE] Part 9/9 of the database
+Generating peptides...
+Collapsed 13 repeated spans of 1184 before their peptidoforms were generated.
+Sorting peptides...
+done.
+Generating fragments...
+Collapsed 57 repeated peptidoform occurrences.
+[ProSE] [1/3] Searching /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/1__run1.mzML
+[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[ProSE] [2/3] Searching /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/2__run2.mzML
+[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[ProSE] [3/3] Searching /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/3__run3.mzML
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.005926 s, those of 0 scored there
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.004733 s, those of 0 scored there
+[ProSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000207 s; 230 hits annotated in 0.000103 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[ProSE] Rescoring the PSMs with Percolator...
+[ProSE] Closed search mode - per-file modification analysis skipped
+[ProSE] open_search=false (precursor tolerance [-10, +10] ppm)
+[ProSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000256 s; 230 hits annotated in 0.000106 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[ProSE] Rescoring the PSMs with Percolator...
+[ProSE] Candidates of 139 of 139 spectra searched on the GPU in 0.001953 s, those of 0 scored there
+[ProSE] Protein mapping from one pass over the database: 206 sequences, 201 proteins.
+[ProSE] Ion priors (rich model, all peaks): not trained; 0 + 0 PSMs at q <= 0.01 (halves by scan parity, each scored by the other's model) in 0.000333 s; 230 hits annotated in 0.00014 s; peak lists 36050 peaks of 139 spectra, 0.178263 MiB.
+[ProSE] Rescoring the PSMs with Percolator...
+[ProSE] Percolator could not rescore any of the 3 input files on its own: 1__run1.mzML (Percolator's sanity check rejected the model learned on it alone), 2__run2.mzML (Percolator's sanity check rejected the model learned on it alone), 3__run3.mzML (Percolator's sanity check rejected the model learned on it alone)
+[ProSE] Rescoring 360 PSMs of all files together.
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/1__run1.mzML: reading spectra
+-qpx_extended: this OpenMS was built without ONNX Runtime, so PeptDeep cannot predict; the spectra are written and the predicted_* columns are null.
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/1__run1.mzML: 0 spectra of its PSMs, 0 of 0 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/1__run1.mzML: writing
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/2__run2.mzML: reading spectra
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/2__run2.mzML: 0 spectra of its PSMs, 0 of 0 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/2__run2.mzML: writing
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/3__run3.mzML: reading spectra
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/3__run3.mzML: 0 spectra of its PSMs, 0 of 0 peaks kept (the 100 most intense per 100 Th and the annotated ones)
+-qpx_extended: /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/3__run3.mzML: writing
+[ProSE] ===================== Search Report =====================
+[ProSE] Database     : /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/database.fasta  (4136 target + 4136 decoy proteins, decoys: generated)
+[ProSE] Config       : Trypsin, 1 MC | prec [-10, +10] ppm | frag 0.5 Da | z 2-5 | mode: closed | chunked
+[ProSE] Fragment idx : 551562 peptides / 0 fragments (build 0.2 s)
+[ProSE] -------------------------------------------------------------
+[ProSE] File                         MS2  Matched     ID%  Peptide    Prot   Decoy
+[ProSE] 1__run1.mzML                 139        0    0.0%        0       0       0
+[ProSE] 2__run2.mzML                 139        0    0.0%        0       0       0
+[ProSE] 3__run3.mzML                 139        0    0.0%        0       0       0
+[ProSE] TOTAL                        417        0    0.0%        -       -       0
+[ProSE] Total time   : total 0.4s | search of the file(s) 0.3s | outputs 0.0s (of which -qpx_extended 0.0s)
+[ProSE] Percolator   : rescored 3 / 3 file(s)
+[ProSE] ------------------------- Outputs ----------------------------
+[ProSE]   merged idXML    -> /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial/m.idXML
+[ProSE]   QPX parquet     -> /home/ana/.local/share/org.openms.prose.desktop/searches/7-0.partial//qpx
+[ProSE] ==============================================================

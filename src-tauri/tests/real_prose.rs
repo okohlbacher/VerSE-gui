@@ -6,7 +6,8 @@
 //! manifest, so it counts as without ONNX and the searches run without PeptDeep); without it each test prints
 //! a skip message (shown with `--nocapture`) and passes. `PROSE_EXAMPLE_DIR` names the folder with
 //! `Ecoli_MS2_small.mzML` and `Ecoli_K12_proteome.fasta` (default: the app's `resources/example`); a missing
-//! folder skips as well.
+//! folder skips as well. The GPU search is tested if the bundle's manifest names a GPU backend; for a tool in its build
+//! tree, `PROSE_TEST_GPU=1` says that it has one.
 
 mod common;
 
@@ -332,6 +333,82 @@ fn a_chunked_search_of_two_files_reports_progress() {
         "progress moves before the end: {before_report} steps below 90 %"
     );
     assert!(progress.last().unwrap().fraction < 1.0);
+}
+
+/// The example searched with `gpu` always and off: the GPU finds as many PSMs as the CPU. Without a GPU the search with
+/// `always` stops with a message, and the test passes.
+#[test]
+fn the_gpu_finds_the_psms_of_the_cpu() {
+    let Some(real) = real() else { return };
+    if tool::gpu_backend(&real.bin).is_none()
+        && std::env::var_os("PROSE_TEST_GPU").is_none_or(|v| v != "1")
+    {
+        eprintln!("skipped: the tool's manifest names no GPU backend (PROSE_TEST_GPU=1 says that a tool without a manifest has one)");
+        return;
+    }
+    let work = TempDir::new("real-gpu");
+    let crap = tool::bundled_crap(None).unwrap();
+    // the PSMs of all inputs, and where the search ran; the last event of a search that failed
+    let search = |gpu: &str| {
+        let request = example_request_with(
+            &real,
+            &work,
+            false,
+            json!({ "gpu": gpu, "FDR:PSM": 0.02, "FDR:protein": 0 }),
+        );
+        let (sink, rx) = channel_sink();
+        Arc::new(Searches::default())
+            .start(
+                &real.bin,
+                &work.path().join(gpu),
+                Some(&crap),
+                request,
+                sink,
+            )
+            .unwrap();
+        let mut events = until_terminal(&rx, Duration::from_secs(300));
+        let mut devices: Vec<&str> = events
+            .iter()
+            .filter_map(|e| match e {
+                SearchEvent::Progress(p) => p.device,
+                _ => None,
+            })
+            .collect();
+        devices.dedup();
+        match events.pop() {
+            Some(SearchEvent::Done(d)) => {
+                let merged = Path::new(&d.folder).join("merged.idXML");
+                let psms = fs::read_to_string(merged)
+                    .unwrap()
+                    .matches("<PeptideIdentification ")
+                    .count();
+                Ok((psms, devices))
+            }
+            Some(SearchEvent::Failed(f)) => Err(Box::new(f)),
+            other => panic!("neither done nor failed: {other:?}"),
+        }
+    };
+    let (on_gpu, devices) = match search("always") {
+        Ok(done) => done,
+        Err(f) => {
+            // no device ("No CUDA device, but 'gpu' is 'always'...", or none with enough free memory); GitHub's macOS
+            // runners are virtual machines, whose Metal device may not run the search
+            let none = ["No CUDA device", "No Metal device"]
+                .iter()
+                .any(|m| f.message.contains(m));
+            let virtual_mac =
+                cfg!(target_os = "macos") && std::env::var_os("GITHUB_ACTIONS").is_some();
+            assert!(none || virtual_mac, "the GPU search failed: {f:?}");
+            eprintln!("skipped: no usable GPU here: {f:?}");
+            return;
+        }
+    };
+    assert_eq!(devices, ["gpu"]);
+    let (on_cpu, devices) = search("off").unwrap();
+    assert_eq!(devices, ["cpu"]);
+    eprintln!("{on_gpu} PSMs on the GPU, {on_cpu} on the CPU");
+    assert!(on_cpu > 0);
+    assert_eq!(on_gpu, on_cpu);
 }
 
 #[test]

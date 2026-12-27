@@ -5,6 +5,7 @@
 # - macos, windows: the .dmg and the NSIS installer, and their start test (start-test.sh: the bundled ProSE
 #   searches the example from the command line with PeptDeep, the packaged app starts, finds its ProSE and
 #   exits); the real_prose tests with the bundled tool.
+# - the GPU search of ProSE: CUDA on Linux x64 and Windows, Metal on macOS.
 # - shim: the shim's tests (cargo test) on macOS and Windows, which need no OpenMS, for quick answers.
 # A tag desktop-native-v* makes a draft release with the packages of the tested main run of the tagged
 # commit (a tag run builds nothing: it releases the packages that main's run built and tested).
@@ -51,6 +52,8 @@ jobs:
             runner: ubuntu-22.04
             arch: x64
             triplet: x64-linux-dynamic
+            # with the GPU search for NVIDIA cards (native/scripts/cuda-toolkit.sh); the arm64 package is without
+            cuda: true
             artifact: prose-desktop-linux
           - name: Linux (arm64, ubuntu-22.04-arm)
             runner: ubuntu-22.04-arm
@@ -88,7 +91,7 @@ jobs:
         with:
           path: src-tauri/resources/prose
           # (the lock of GCC 13: the compiler that builds OpenMS, and the runtime libraries the bundle carries)
-          key: prose-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
+          key: prose-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
 
       - name: System packages
         run: |
@@ -198,6 +201,16 @@ jobs:
           restore-keys: |
             vcpkg-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
             vcpkg-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-
+
+      # The GPU search of ProSE for NVIDIA cards: the compiler and the static runtime from NVIDIA's redistributable
+      # archives (pinned), no driver. The runners have no GPU: what is tested here is that ProSE runs without one.
+      - name: CUDA toolkit
+        if: steps.bundle.outputs.cache-hit != 'true' && matrix.cuda
+        run: |
+          options=$(PROSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
+          rm -rf "$RUNNER_TEMP/cuda-archives"
+          # (nvcc otherwise takes the system's GCC, not the one that builds OpenMS)
+          echo "OPENMS_CMAKE_ARGS=$options -DCMAKE_CUDA_HOST_COMPILER=$(command -v g++-13)" >> "$GITHUB_ENV"
 
       # configure builds the vcpkg dependencies, which are saved before the long OpenMS build: a first run that
       # runs out of time keeps them (as on macOS and Windows)
@@ -311,6 +324,9 @@ jobs:
       - name: The bundled ProSE
         run: |
           cat src-tauri/resources/prose/build.json
+          # (the GPU search of this platform, written by bundle-prose.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
+          [ "$gpu" = ${{ matrix.cuda && 'cuda' || 'none' }} ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not '${{ matrix.cuda && 'cuda' || 'none' }}'"; exit 1; }
           src-tauri/resources/prose/bin/ProSE --help 2>&1 | grep -m1 'Version:'
           DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet --list-runtimes
           du -sh src-tauri/resources/prose src-tauri/resources/prose/lib src-tauri/resources/prose/dotnet src-tauri/resources/prose/share
@@ -376,6 +392,16 @@ jobs:
               echo "| (bundled ProSE, unpacked) | $(du -sh src-tauri/resources/prose | cut -f1) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # ProSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
+      - name: ProSE for the command line
+        run: tar -C src-tauri/resources -czf prose-cli.tar.gz prose
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prose-cli-linux-${{ matrix.arch }}
+          path: prose-cli.tar.gz
+          if-no-files-found: error
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:
@@ -652,6 +678,9 @@ jobs:
       - name: The bundled ProSE
         run: |
           cat src-tauri/resources/prose/build.json
+          # (the GPU search of this platform, written by bundle-prose.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
+          [ "$gpu" = metal ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not 'metal'"; exit 1; }
           src-tauri/resources/prose/bin/ProSE --help 2>&1 | grep -m1 'Version:'
           DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet --list-runtimes
           du -sh src-tauri/resources/prose src-tauri/resources/prose/lib src-tauri/resources/prose/dotnet src-tauri/resources/prose/share
@@ -697,6 +726,16 @@ jobs:
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # ProSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
+      - name: ProSE for the command line
+        run: tar -C src-tauri/resources -czf prose-cli.tar.gz prose
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prose-cli-macos
+          path: prose-cli.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
       - uses: actions/upload-artifact@v7
         with:
           name: prose-desktop-macos
@@ -707,9 +746,10 @@ jobs:
   # Windows x64 with MSVC (Visual Studio's developer environment) and vcpkg's x64-windows-static-md-release, as
   # OpenMS's own CI: the dependencies are static, so ProSE's closure is OpenMS's DLLs and the Visual C++ runtime.
   windows:
-    name: Windows (x64, windows-2025)
+    name: Windows (x64, windows-2022)
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: windows-2025
+    # (Visual Studio 2022: CUDA 12 does not take the compiler of Visual Studio 2026, which windows-2025 has)
+    runs-on: windows-2022
     timeout-minutes: 360
     concurrency:
       group: desktop-windows-${{ github.ref }}
@@ -745,7 +785,7 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: src-tauri/resources/prose
-          key: prose-bundle-v1-windows-2025-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          key: prose-bundle-v1-windows-2022-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-prose.sh', 'native/scripts/bundle_closure.py', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**') }}
 
       # cl, the Windows SDK and VCToolsRedistDir (the Visual C++ runtime the bundle takes) for every step below
       - uses: ilammy/msvc-dev-cmd@v1
@@ -801,10 +841,10 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-bincache
-          key: vcpkg-v1-windows-2025-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
+          key: vcpkg-v1-windows-2022-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
           restore-keys: |
-            vcpkg-v1-windows-2025-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
-            vcpkg-v1-windows-2025-${{ env.TRIPLET }}-
+            vcpkg-v1-windows-2022-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
+            vcpkg-v1-windows-2022-${{ env.TRIPLET }}-
 
       - name: Restore ccache's objects
         if: steps.bundle.outputs.cache-hit != 'true'
@@ -812,10 +852,18 @@ jobs:
         uses: actions/cache/restore@v6
         with:
           path: .ccache
-          key: ccache-v1-windows-2025-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-v1-windows-2022-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ccache-v1-windows-2025-${{ steps.pin.outputs.commit }}-
-            ccache-v1-windows-2025-
+            ccache-v1-windows-2022-${{ steps.pin.outputs.commit }}-
+            ccache-v1-windows-2022-
+
+      # (the GPU search of ProSE for NVIDIA cards: as in the Linux job)
+      - name: CUDA toolkit
+        if: steps.bundle.outputs.cache-hit != 'true'
+        run: |
+          options=$(PROSE_CUDA_CACHE="$RUNNER_TEMP/cuda-archives" native/scripts/cuda-toolkit.sh "$RUNNER_TEMP/cuda")
+          rm -rf "$RUNNER_TEMP/cuda-archives"
+          echo "CUDA_CMAKE_ARGS=$options" >> "$GITHUB_ENV"
 
       # vcpkg's build trees and packages in short folders: some ports' paths do not fit MAX_PATH below the
       # checkout
@@ -832,7 +880,7 @@ jobs:
           VCPKG_INSTALL_OPTIONS: --clean-after-build;--x-buildtrees-root=D:/vb;--x-packages-root=D:/vp
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
           # (the static ONNX Runtime's CMake config imports nlohmann_json: OpenMS takes vcpkg's too, as its CI)
-          OPENMS_CMAKE_ARGS: -DMT_REQUIRE_OPENMP=ON -DUSE_EXTERNAL_JSON=ON -DVCPKG_MANIFEST_FEATURES=onnxruntime;nlohmann-json
+          OPENMS_CMAKE_ARGS: -DMT_REQUIRE_OPENMP=ON -DUSE_EXTERNAL_JSON=ON -DVCPKG_MANIFEST_FEATURES=onnxruntime;nlohmann-json ${{ env.CUDA_CMAKE_ARGS }}
           OPENMS_CONFIGURE_ONLY: 1
         run: |
           native/scripts/build-openms.sh openms openms/build
@@ -881,7 +929,7 @@ jobs:
           VCPKG_INSTALL_OPTIONS: --clean-after-build;--x-buildtrees-root=D:/vb;--x-packages-root=D:/vp
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
           # (the static ONNX Runtime's CMake config imports nlohmann_json: OpenMS takes vcpkg's too, as its CI)
-          OPENMS_CMAKE_ARGS: -DMT_REQUIRE_OPENMP=ON -DUSE_EXTERNAL_JSON=ON -DVCPKG_MANIFEST_FEATURES=onnxruntime;nlohmann-json
+          OPENMS_CMAKE_ARGS: -DMT_REQUIRE_OPENMP=ON -DUSE_EXTERNAL_JSON=ON -DVCPKG_MANIFEST_FEATURES=onnxruntime;nlohmann-json ${{ env.CUDA_CMAKE_ARGS }}
           OPENMS_TARGETS: OpenMS ProSE
           CMAKE_C_COMPILER_LAUNCHER: ccache
           CMAKE_CXX_COMPILER_LAUNCHER: ccache
@@ -944,6 +992,9 @@ jobs:
       - name: The bundled ProSE
         run: |
           cat src-tauri/resources/prose/build.json
+          # (the GPU search of this platform, written by bundle-prose.sh)
+          gpu=$(node -p 'require("./src-tauri/resources/prose/build.json").gpu || "none"')
+          [ "$gpu" = cuda ] || { echo "::error::The bundled ProSE has the GPU backend '$gpu', not 'cuda'"; exit 1; }
           src-tauri/resources/prose/bin/ProSE.exe --help 2>&1 | grep -m1 'Version:'
           DOTNET_ROOT=src-tauri/resources/prose/dotnet src-tauri/resources/prose/dotnet/dotnet.exe --list-runtimes
           ls src-tauri/resources/prose/bin
@@ -989,6 +1040,14 @@ jobs:
               echo "| (bundled ProSE, unpacked) | $(du -sh src-tauri/resources/prose | cut -f1) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # ProSE for the command line: the bundle of the app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: prose-cli-windows
+          path: src-tauri/resources/prose
+          if-no-files-found: error
+          retention-days: 14
 
       - uses: actions/upload-artifact@v7
         with:

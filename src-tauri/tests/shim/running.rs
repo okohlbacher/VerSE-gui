@@ -613,6 +613,26 @@ fn humanize_gives_the_users_names_and_drops_the_search_folder() {
 }
 
 #[test]
+fn the_loss_of_the_gpu_on_stderr_reaches_the_progress() {
+    let run = Run::new();
+    let i = inputs();
+    let mzml = i.dir.write("in/lostgpu.mzML", "<mzML/>");
+    let (id, rx) = run.start(request(&[&mzml], &i.fasta, false, json!({})), None);
+    id.unwrap();
+    let events = until_terminal(&rx, WAIT);
+    done_folder(&events);
+    let mut devices: Vec<Option<&str>> = events
+        .iter()
+        .filter_map(|e| match e {
+            SearchEvent::Progress(p) => Some(p.device),
+            _ => None,
+        })
+        .collect();
+    devices.dedup();
+    assert_eq!(devices, [None, Some("gpu"), Some("cpu")], "{events:?}");
+}
+
+#[test]
 fn a_crash_becomes_search_failed_with_the_last_stage() {
     let run = Run::new();
     let i = inputs();

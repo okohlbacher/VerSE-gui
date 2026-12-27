@@ -11,7 +11,7 @@ where it comes from, and a verdict:
   `develop`, in the pin `native/OPENMS_COMMIT`) adds it;
 - **not needed**: the desktop app does not show it (the reason is given).
 
-Checked against ProSE of the pin (`native/OPENMS_COMMIT`, a develop commit; the fixtures are made with it) on the app's
+Checked against ProSE of the pin (`native/OPENMS_COMMIT`; the fixtures are made with OpenMS develop `0331f7ef`, whose results the pinned commit reproduces) on the app's
 example (OpenMS' `Ecoli_MS2_small.mzML`, LTQ Orbitrap XL CID, as two inputs, with Percolator and PeptDeep), the web app's
 example (`DatabaseSuitability_in_spec.mzML`, simulated, one and two inputs), the TOPP test data (closed and open search,
 with and without Percolator and PeptDeep) and a search without decoys. The reader's result equals the web app's but for

@@ -138,9 +138,14 @@ describe('the AppImage', () => {
     }
     // one OpenMP runtime, the bundle's
     expect(libs.filter((f) => /\/lib(gomp|omp|iomp5)\.so/.test(f))).toEqual([bundleLib + 'libgomp.so.1'])
-    // every library outside the bundle is glibc's (bundle-prose.sh's exclude list), or one of its gconv
+    // the NVIDIA driver's libraries come from the system, never from the bundle (a ProSE with CUDA loads them, if
+    // there is a driver)
+    const nvidia = /\/lib(cuda|nvidia-[^/]+)\.so(\.[\d.]+)?$/
+    expect(readdirSync(bundleLib).filter((f) => nvidia.test('/' + f))).toEqual([])
+    const ofDriver = (f: string) => toolInfo.result?.gpu === 'cuda' && nvidia.test(f)
+    // every other library outside the bundle is glibc's (bundle-prose.sh's exclude list), or one of its gconv
     // charset modules
-    for (const f of libs.filter((f) => !f.startsWith(bundleLib) && !/\/gconv\/[^/]+\.so$/.test(f))) {
+    for (const f of libs.filter((f) => !f.startsWith(bundleLib) && !/\/gconv\/[^/]+\.so$/.test(f) && !ofDriver(f))) {
       expect(f.split('/').pop()).toMatch(new RegExp(`^(${escape(loader)}|lib(c|m|mvec|dl|pthread|rt|resolv)\\.so\\.\\d+)$`))
     }
     expect(offending([...proseMaps])).toEqual([])

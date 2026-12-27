@@ -21,6 +21,7 @@
     'charges',
     'length',
     'threads',
+    'gpu',
     'chunkSize',
     'chimeric',
     'percolator',

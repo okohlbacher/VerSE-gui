@@ -138,10 +138,39 @@ ctest --test-dir <openms>/build/native-release \
   -R "ProSE|PeptDeep|OpenSearchModificationAnalysis|Percolator_test" -j 32 --output-on-failure
 ```
 
+### The GPU search
+
+ProSE's candidate search runs on a GPU in builds with `WITH_CUDA` (NVIDIA; Linux x64 and Windows) or `WITH_METAL` (Apple
+silicon, on by default there). CUDA needs NVIDIA's compiler, which `scripts/cuda-toolkit.sh` fetches without an installer:
+
+```bash
+OPENMS_CMAKE_ARGS="$(native/scripts/cuda-toolkit.sh <cuda>) -DCMAKE_CUDA_HOST_COMPILER=$(command -v g++-13)" \
+  native/scripts/build-openms.sh <openms> <openms>/build
+```
+
+- It takes the compiler, the static runtime and the CCCL headers of CUDA 12.8.1 from NVIDIA's redistributable archives
+  (pinned by SHA-256; 80 MB on Linux). CUDA 12 supports GCC up to 14 and Visual Studio up to 2022: CI builds the Windows
+  package on `windows-2022`.
+- CUDA's runtime is linked into libOpenMS and looks for the driver (`libcuda.so.1`, `nvcuda.dll`) when it is first used.
+  The bundle has no NVIDIA library, and ProSE runs without a driver, on the CPU. The device code is NVIDIA's intermediate
+  code, which the driver compiles for the card at the first search: it has to be of CUDA 12.8 or later (570 on Linux, 572 on
+  Windows).
+- `bundle-prose.sh` writes the backend into `build.json` (`"gpu": "cuda"` or `"metal"`; `tool_info` gives it to the page),
+  once the bundled ProSE has shown that it knows the parameter `gpu`, and CUDA's licences into `LICENSES/system/cuda`. CI
+  fails if a package does not have the backend of its platform.
+- CI's runners have no NVIDIA GPU: it tests that the packages with CUDA search without one. `real_prose` tests the
+  search itself, on a machine with a GPU: it searches the example with `gpu` `always` and `off` and compares the numbers
+  of PSMs, if `build.json` names a backend (a ProSE in its build tree: `PROSE_TEST_GPU=1`). Without a device, or on
+  GitHub's macOS runners if their virtual one does not run the search, it says so and passes.
+- On Windows the app starts ProSE with `OMP_WAIT_POLICY=PASSIVE` (`tool.rs`), unless the variable is set: idle threads of
+  MSVC's OpenMP otherwise keep the cores busy that prepare the spectra for the GPU.
+
 ## The OpenMS pin
 
 `OPENMS_COMMIT` holds the full hash of the OpenMS commit the app's ProSE is built from, and `OPENMS_REPO` its repository
-(`owner/name`; `OpenMS/OpenMS` without the file). It is a commit of `develop` of OpenMS/OpenMS, which since #10676
+(`owner/name`; `OpenMS/OpenMS` without the file). It is a commit of okohlbacher/OpenMS-prose-gpu: `develop` of OpenMS/OpenMS
+(`9a411ee438`, 24 Dec) with the GPU version of ProSE on top (`WITH_CUDA`, `WITH_METAL`, the parameter `gpu`, databases
+split into parts by themselves, a faster search on the processor; the results are those of `develop`). `develop` since #10676
 (`-qpx_extended`, the optional columns and footer metadata of the QPX psm view the app reads: all scores,
 native ID, isotope error, protein mappings, the filtered peaks and PeptDeep's predictions, the run's statistics; the
 pooled and singleton protein groups, `-keep_decoys`; see `docs/parity.md`) has everything the app needs; mzPeak input
@@ -164,7 +193,7 @@ its new training (#10931; `rescoring:classic_training` brings back the former on
 Percolator cannot model on their own are rescored with a model of the others or of all files (#11227; many small files get
 one PSM FDR, `FDR:PSM_scope auto`, #11252), the m/z can be corrected by a curve (`calibration:recalibrate curve`, #10883;
 the default stays `offset`), and a search of several files post-processes one while it searches the next (#11279); `modifications.json`
-follows that commit's Unimod. The per-input QPX files are in
+follows that commit's Unimod. Between it and `9a411ee438` nothing changed that the app sees. The per-input QPX files are in
 `qpx/runs/`; the reader also reads the layout of app 0.1.x (per-input files next to `quantms.*`). CI checks the commit out
 of `OPENMS_REPO` (OpenMS/OpenMS without the file); it never builds from local state. Build it with
 
@@ -203,7 +232,7 @@ native/scripts/bundle-prose.sh <openms>/build src-tauri/resources/prose
 | `share/OpenMS/` | `CHEMISTRY` (without the 49 MB of HMDB tables), `CV`, `MAPPING`, `SCHEMAS`, the `TOOLS` registry: what ProSE reads (checked with strace) |
 | `share/OpenMS/models/` | `peptdeep_ms2_dynamic.onnx`, `peptdeep_rt_dynamic.onnx` (builds with ONNX), AlphaPeptDeep's models under the Apache License 2.0: `LICENSE-AlphaPeptDeep.txt` (`native/licenses/`) and `NOTICE.txt` |
 | `share/OpenMS/LICENSES/` | OpenMS, its vendored code, every vcpkg port, the bundled system packages (GCC runtime) |
-| `build.json` | the manifest: OpenMS commit, `withOnnx` (from `WITH_ONNX` in the CMakeCache), triplet, the models |
+| `build.json` | the manifest: OpenMS commit, `withOnnx` (from `WITH_ONNX` in the CMakeCache), `gpu` (`cuda` or `metal`; absent without), triplet, the models |
 
 `DT_RPATH`, not `RUNPATH`: it is searched before `LD_LIBRARY_PATH`, so the AppImage's library path (its
 `usr/lib`, with WebKit's dependencies) cannot swap in a different libzstd or libssl. The script checks that
@@ -232,7 +261,7 @@ counts as without ONNX, so `PROSE_BIN=src-tauri/resources/prose/bin/ProSE` is th
 CI builds both (`.github/workflows/desktop.yml`, jobs `macos` and `windows`); there is no local machine for
 them. The same scripts run there:
 
-| Step | macOS (macos-15, arm64) | Windows (windows-2025, x64) |
+| Step | macOS (macos-15, arm64) | Windows (windows-2022, x64) |
 | --- | --- | --- |
 | OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON"`, `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
 | bundle | `bundle-prose.sh`: `bin/ProSE`, `lib/*.dylib` | `bundle-prose.sh`: `bin/ProSE.exe`, `bin/*.dll` |
@@ -371,8 +400,9 @@ packages) and drive the AppImage's own webview over WebKit's automation protocol
 variables, a plain PATH; nothing of the sysroot, no `PROSE_BIN`). The test then reads `/proc/<pid>/maps`: ProSE
 (polled while it searches) maps its whole closure from the bundle, one OpenMP runtime, and from the system only
 glibc; the app, WebKitWebProcess and WebKitNetworkProcess map libwebkit2gtk from the AppImage; no process maps a
-file of the sysroot or the OpenMS build (`SMOKE_FORBIDDEN`). `--hide-openms` renames the OpenMS build's
-`share/OpenMS`, models and tool registry for the duration of the test, so ProSE has to use the bundle's.
+file of the sysroot or the OpenMS build (`SMOKE_FORBIDDEN`). (A ProSE with CUDA may also map the NVIDIA driver's
+libraries, `libcuda` and `libnvidia-*`, from the system; they must not be in the bundle.) `--hide-openms` renames the
+OpenMS build's `share/OpenMS`, models and tool registry for the duration of the test, so ProSE has to use the bundle's.
 
 The one thing a host must have that the AppImage does not bring is the GL driver stack, as for every AppImage:
 libEGL, libGL and libGLESv2 (`libgles2` on Ubuntu/Debian, `libglvnd-gles` on Fedora; desktops have it). The

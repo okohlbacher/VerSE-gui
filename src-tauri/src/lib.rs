@@ -3,9 +3,9 @@
 //! The shim (`tool`, `args`, `progress`, `run`) runs the tool for a search request and reports its
 //! progress; the commands and events below are what the front end sees:
 //!
-//! - `tool_info` -> `{ version, path, onnx }`
+//! - `tool_info` -> `{ version, path, onnx, gpu }`
 //! - `start_search(request)` -> `{ searchId }`; `cancel_search(searchId)`
-//! - events `search://progress` `{ searchId, label, file, fraction }`, `search://done`
+//! - events `search://progress` `{ searchId, label, file, fraction, device? }`, `search://done`
 //!   `{ searchId, folder }` and `search://failed` `{ searchId, message, stage, file?, ended?, detail?, log? }`
 //! - `read_search_file(searchId, name, tail?, offset?, length?)` -> the bytes of a file of the search's folder
 //!   (with `tail`: its last `tail` bytes; with `offset` and `length`: those bytes), or of the database its database.json records (`files`; rejects `{ notFound, message }`)

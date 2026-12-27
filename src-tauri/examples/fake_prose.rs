@@ -8,6 +8,7 @@
 //!   hang      prints the first step, starts two child processes and waits for them
 //!   stubborn  as hang, but ignores SIGTERM (children too; Unix): only SIGKILL ends it
 //!   crash     prints two steps, writes a message to stderr and exits with code 3
+//!   lostgpu   says that the GPU searches and, on stderr, that it failed; then as <other>
 //!   segv      prints a step and a line to stderr, then crashes: SIGSEGV (Unix), an access violation's
 //!             status 0xC0000005 (Windows)
 //!   <other>   searches every input and exits 0
@@ -169,6 +170,12 @@ fn main() {
             eprintln!("Failed to write the QPX psm view -> {psm}");
             eprintln!("ProSE finished with 1 file(s) failing out of 1.");
             exit(12);
+        }
+        "lostgpu" => {
+            say("[ProSE] Plan: the whole database (5 peptides, an index of about 0.1 GiB on the host) is searched on the GPU (CUDA device 0).".to_string());
+            // (two streams: the plan is read first)
+            std::thread::sleep(Duration::from_secs(1));
+            eprintln!("[FragmentIndex] GPU device 0 failed, searching on the CPU from here on.");
         }
         "segv" => {
             say(format!("[ProSE] [1/{count}] Searching {}", inputs[0]));

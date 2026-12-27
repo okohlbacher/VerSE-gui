@@ -43,13 +43,40 @@
 //! chunks (`Generating peptides...`, `Fragment index built!`) are not reported. Whatever the mode, a line
 //! that is not in the tables gives no event, and the fraction never goes back.
 //!
+//! # A database in parts (ProSE with GPU support)
+//!
+//! Such a ProSE searches the database in parts with `database:chunk_size`, and by itself when the memory (of the GPU or
+//! the computer) does not hold the index of the whole one. The lines (real runs in `tests/fixtures/prose-gpu-*.stdout.txt`):
+//! `[ProSE] Part k/N of the database` for each part, which take the chunks' share of the bar (`Searching database chunk k
+//! of N...`, file -1), then `[ProSE] [i/n] Searching <path>` for each file as in a search of the whole database.
+//! With calibration and up to 8 parts ProSE goes through them twice: first downwards, from the last one to part 2, for
+//! the calibration only (`Calibrating on database chunk k of N...`), then from part 1 on; the 2N-1 passes share the bar
+//! equally. (With more parts it calibrates on a sample of the database.) If the memory does not hold the spectra of all
+//! files, a group of them is searched after the other, each with its own passes; the last part is then still indexed for
+//! the next group, whose calibration begins with part N-1. `Loading` lines between the parts (the files are read next to
+//! the first one) give no event.
+//!
+//! `[ProSE] … The search starts again.` (the memory of the GPU does not hold the index after all, or the GPU is lost and
+//! the main memory does not hold it): all files are searched again, from the first line on; the bar stays where it is.
+//!
+//! # Where the search runs (ProSE with GPU support)
+//!
+//! `[ProSE] Plan: … is searched on the GPU (…)…` or `… on the CPU (…)…` says it once the index is planned; an open search's
+//! plan can leave it open (`on the GPU, if …`), and `[ProSE] Candidates of n of m spectra searched on the GPU …` tells
+//! then. The loss of the GPU is a warning, on stderr: `[FragmentIndex] … searching on the CPU …`, `… continuing on the
+//! CPU.` or `… indexing the fragments on the CPU …` ([`ProgressTracker::feed_stderr`]). The spectra searched on the GPU
+//! before are still reported after it, so only the next plan or part, for which ProSE tries the GPU again, ends the loss.
+//! The updates carry where the search runs as `device` ("gpu", "cpu"; none before the plan, or from a ProSE without GPU
+//! support).
+//!
 //! # Overlapped searches
 //!
 //! Since OpenMS #11279 a search of several files without PeptDeep on 12 threads or more post-processes a file (from its
 //! protein mapping on) while it searches the next one, and says so first: `[ProSE] The post-processing of a file runs
 //! next to the search of the next one, …` (a real run in `tests/fixtures/prose-overlapped-three-files.stdout.txt`).
 //! A post-processing line is then that of the file whose mapping line came last (one per file, in input order): while
-//! a later file is searched it gives no event, as the bar is at the later file.
+//! a later file is searched it gives no event, as the bar is at the later file. The index, which such a search builds
+//! once for all files, may be built after the next files have started: its step is no file's (file -1).
 //!
 //! # The spectrum view (`-qpx_extended`)
 //!
@@ -117,6 +144,19 @@ pub struct ProgressUpdate {
     /// The 0-based input of the step; -1 outside the files.
     pub file: i32,
     pub fraction: f64,
+    /// Where the spectra are searched: "gpu" or "cpu", once ProSE has said it.
+    pub device: Option<&'static str>,
+}
+
+/// The passes over the parts of a database for a group of files (see "A database in parts").
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum PartsPass {
+    /// Without a calibration on them: once, from part 1 on.
+    Single,
+    /// The calibration, down to part 2.
+    Calibration,
+    /// The search after it, from part 1 on.
+    Calibrated,
 }
 
 #[derive(Debug)]
@@ -130,9 +170,16 @@ pub struct ProgressTracker {
     fraction: f64,
     label: String,
     file: i32,
-    last: Option<(String, i32, f64)>,
+    last: Option<(String, i32, f64, Option<&'static str>)>,
+    device: Option<&'static str>,
+    /// The GPU was lost (a warning on stderr), and no plan or part has come since.
+    gpu_lost: bool,
     /// The chunks of a chunked search (`Chunk-major` line seen).
     chunks: Option<usize>,
+    /// The chunks are parts (`Part k/N` lines): the files are searched after them, by the file-by-file rules.
+    parts: bool,
+    /// The pass over the parts, from a group's first `Part` line until its files follow.
+    parts_pass: Option<PartsPass>,
     /// Chunked and overlapped searches: the mapping lines seen (one per file).
     mapped: usize,
     /// A file's post-processing runs next to the search of the next one.
@@ -173,6 +220,42 @@ fn parse_chunk(rest: &str) -> Option<(usize, usize)> {
     Some((k.trim().parse().ok()?, n.parse().ok()?))
 }
 
+/// `Part k/N of the database` after the tag: (k, N).
+fn parse_part(rest: &str) -> Option<(usize, usize)> {
+    let (k, n) = rest
+        .strip_prefix("Part ")?
+        .strip_suffix(" of the database")?
+        .split_once('/')?;
+    let (k, n) = (k.parse().ok()?, n.parse().ok()?);
+    (1..=n).contains(&k).then_some((k, n))
+}
+
+/// Where a line of stdout says the spectra are searched, if it does (see "Where the search runs").
+fn device_of(line: &str) -> Option<&'static str> {
+    if let Some(plan) = line.strip_prefix("[ProSE] Plan: ") {
+        return if plan.contains(" searched on the GPU (") {
+            Some("gpu")
+        } else if plan.contains(" searched on the CPU") {
+            Some("cpu")
+        } else {
+            None
+        };
+    }
+    (line.starts_with("[ProSE] Candidates of ") && line.contains(" searched on the GPU "))
+        .then_some("gpu")
+}
+
+/// Whether a line of stderr says that the GPU is no longer used. (A batch whose spectra go to the CPU is not the end of
+/// it: "searching them on the CPU", "searching its spectra on the CPU".)
+fn loses_gpu(line: &str) -> bool {
+    const LOST: [&str; 3] = [
+        "searching on the CPU",
+        "continuing on the CPU",
+        "indexing the fragments on the CPU",
+    ];
+    line.starts_with("[FragmentIndex] ") && LOST.iter().any(|words| line.contains(words))
+}
+
 /// The position in an input's spectrum view of the step `step` of a `-qpx_extended:` line (lower case), if
 /// it names one: the end of the input's view (1), its PeptDeep predictions, or an explicit phase.
 fn view_position(step: &str) -> Option<f64> {
@@ -203,7 +286,11 @@ impl ProgressTracker {
             label: STARTING.to_string(),
             file: -1,
             last: None,
+            device: None,
+            gpu_lost: false,
             chunks: None,
+            parts: false,
+            parts_pass: None,
             mapped: 0,
             overlapped: false,
             view: None,
@@ -242,11 +329,11 @@ impl ProgressTracker {
         self.fraction = self.fraction.max(at.min(1.0));
         self.label = label.clone();
         self.file = file;
-        let key = (label.clone(), file, self.fraction);
+        let key = (label.clone(), file, self.fraction, self.device);
         if self
             .last
             .as_ref()
-            .is_some_and(|l| l.0 == key.0 && l.1 == key.1 && l.2 >= key.2)
+            .is_some_and(|l| l.0 == key.0 && l.1 == key.1 && l.2 >= key.2 && l.3 == key.3)
         {
             return None;
         }
@@ -255,6 +342,7 @@ impl ProgressTracker {
             label,
             file,
             fraction: self.fraction,
+            device: self.device,
         })
     }
 
@@ -456,6 +544,45 @@ impl ProgressTracker {
         None
     }
 
+    /// `Part k/N of the database`: the pass it is of, and its position among all passes over the parts.
+    fn feed_part(&mut self, k: usize, n: usize) -> Option<ProgressUpdate> {
+        self.chunks = Some(n);
+        self.parts = true;
+        self.current = None;
+        self.gpu_lost = false;
+        let pass = match self.parts_pass {
+            None if k == 1 => PartsPass::Single,
+            None => PartsPass::Calibration,
+            Some(PartsPass::Calibration) if k == 1 => PartsPass::Calibrated,
+            Some(pass) => pass,
+        };
+        self.parts_pass = Some(pass);
+        let (before, passes) = match pass {
+            PartsPass::Single => (k - 1, n),
+            PartsPass::Calibration => (n - k, 2 * n - 1),
+            PartsPass::Calibrated => (n + k - 2, 2 * n - 1),
+        };
+        let doing = match pass {
+            PartsPass::Calibration => "Calibrating on",
+            _ => "Searching",
+        };
+        self.report_at(
+            format!("{doing} database chunk {k} of {n}..."),
+            -1,
+            before as f64 / passes as f64 * CHUNKS_PART * SEARCH_SHARE,
+        )
+    }
+
+    /// Reads one line of ProSE's stderr, where it warns that the GPU is no longer used; returns the change of the device.
+    pub fn feed_stderr(&mut self, line: &str) -> Option<ProgressUpdate> {
+        if !loses_gpu(line) {
+            return None;
+        }
+        self.gpu_lost = true;
+        self.device = Some("cpu");
+        self.report_at(self.label.clone(), self.file, self.fraction)
+    }
+
     /// Reads one line of ProSE's stdout; returns the progress it marks, if any.
     pub fn feed(&mut self, line: &str) -> Option<ProgressUpdate> {
         let line = line.trim_end();
@@ -465,14 +592,42 @@ impl ProgressTracker {
         if let Some(update) = self.feed_views(line) {
             return update;
         }
-        if self.chunks.is_some() {
+        if line.starts_with("[ProSE] ") && line.ends_with(" The search starts again.") {
+            self.current = None;
+            self.peptdeep_seen = false;
+            self.chunks = None;
+            self.parts = false;
+            self.parts_pass = None;
+            self.mapped = 0;
+            self.overlapped = false;
+            return None;
+        }
+        let planned = line.starts_with("[ProSE] Plan: ");
+        if planned {
+            self.gpu_lost = false;
+        }
+        if let Some(device) = device_of(line).filter(|_| !self.gpu_lost) {
+            self.device = Some(device);
+            // (the GPU's index has no "Fragment index built!": the plan follows it)
+            if let Some(file) = self.current.filter(|_| planned && self.view.is_none()) {
+                let label = self.searching_label(file);
+                return self.step(&label, 0.15);
+            }
+            return self.report_at(self.label.clone(), self.file, self.fraction);
+        }
+        if self.chunks.is_some() && !self.parts {
             if let Some(update) = self.feed_chunked(line) {
                 return update;
             }
         }
         let viewing = self.view.is_some();
         if !viewing && line.starts_with("Generating peptides...") {
-            return self.step("Building the fragment index...", 0.05);
+            const INDEXING: &str = "Building the fragment index...";
+            if self.overlapped && self.current.is_some() {
+                // (built once, for all files: after the start of whichever)
+                return self.report_at(INDEXING.to_string(), -1, self.search_at(0, 0.05));
+            }
+            return self.step(INDEXING, 0.05);
         }
         if !viewing && line.starts_with("Fragment index built!") {
             let label = self.searching_label(self.current?);
@@ -508,6 +663,9 @@ impl ProgressTracker {
             return None;
         }
         if rest.starts_with("Loading ") {
+            if self.parts {
+                return None;
+            }
             return self.report_at("Reading the spectra...".to_string(), -1, 0.0);
         }
         if let Some((chunks, files)) = parse_chunk_major(rest) {
@@ -516,6 +674,9 @@ impl ProgressTracker {
             self.current = None;
             return None;
         }
+        if let Some((k, n)) = parse_part(rest) {
+            return self.feed_part(k, n);
+        }
         if let Some((i, n, path)) = parse_searching(rest) {
             let index = i.saturating_sub(1);
             if n > self.count {
@@ -523,6 +684,7 @@ impl ProgressTracker {
             }
             self.current = Some(index);
             self.peptdeep_seen = false;
+            self.parts_pass = None;
             let label = if self.names.get(index).is_some() {
                 self.searching_label(index)
             } else {
