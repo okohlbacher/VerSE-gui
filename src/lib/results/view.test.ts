@@ -122,7 +122,7 @@ describe('ResultsView', () => {
   })
 
   it('says on every level that no PSM passed the PSM FDR, with the likely cause, and names a protein FDR only if applied', () => {
-    const noPsm = "No PSMs pass the search's PSM FDR (0.01 %, q ≤ 0.0001). The database may not match the organism of the sample."
+    const noPsm = "No PSMs pass the search's PSM FDR (0.01 %, q ≤ 0.0001). The run may be too small (this FDR takes at least 10,000 target PSMs), or the database may not match the organism of the sample."
     for (const applied of [true, false]) {
       releaseResultsView()
       const view = resultsViewFor(result(0.0001, 0.0001, false, applied)) // no PSM and no protein is at q ≤ 0.0001

@@ -12,6 +12,7 @@ import type { OpenResult } from '../search/session.svelte'
 import { columnDef } from './columns'
 import { toCsv, toTsv, toXlsx } from './csv'
 import { cleanNote, curationChanged, NONE, readCuration, writeCuration, type CuratedPsm, type Mark } from './curation'
+import { formatCount } from './display'
 import { levelTotal } from './figures'
 import { applyFilters, initialFilters, sortRows, type FilterState } from './filters'
 import { buildModel, peptideCounts, type Level, type ResultModel } from './model'
@@ -90,7 +91,8 @@ export class LevelState {
 
   /**
    * What the table says without rows: the filters hide everything, or nothing passed the search's cutoff. A search
-   * without a target PSM says so on every level, with the likely cause; the protein FDR is named only if it was applied.
+   * without a target PSM says so on every level, with the likely causes (q-values are (decoys + 1) / targets, so a cutoff f
+   * takes at least 1/f target PSMs); the protein FDR is named only if it was applied.
    */
   readonly emptyText = $derived.by(() => {
     const what = { proteins: 'proteins', peptides: 'peptides', psms: 'PSMs' }[this.level]
@@ -100,7 +102,8 @@ export class LevelState {
     // a search without decoys has no FDR: nothing to pass
     if (psmFdrOff(this.#view.result.outcome.summary)) return levelTotal(m, 'psms', false) === 0 ? 'The search found no PSMs.' : `No ${what}.`
     if (levelTotal(m, 'psms', false) === 0) {
-      return `No PSMs pass ${cutoff('PSM FDR', m.psmFdr)}. The database may not match the organism of the sample.`
+      const needed = formatCount(Math.ceil(1 / m.psmFdr - 1e-9))
+      return `No PSMs pass ${cutoff('PSM FDR', m.psmFdr)}. The run may be too small (this FDR takes at least ${needed} target PSMs), or the database may not match the organism of the sample.`
     }
     if (this.level === 'proteins' && this.#view.result.outcome.summary.proteinFdrApplied) {
       return `No proteins pass ${cutoff('protein FDR', m.proteinFdr)}.`

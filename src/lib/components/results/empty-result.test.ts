@@ -43,7 +43,7 @@ async function openEmpty(): Promise<OpenResult> {
   }
 }
 
-const EMPTY = 'No PSMs pass the search\'s PSM FDR (1 %, q ≤ 0.01). The database may not match the organism of the sample.'
+const EMPTY = 'No PSMs pass the search\'s PSM FDR (1 %, q ≤ 0.01). The run may be too small (this FDR takes at least 100 target PSMs), or the database may not match the organism of the sample.'
 
 describe('the tables of a search without PSMs', () => {
   let shown: Record<string, unknown> | null = null
