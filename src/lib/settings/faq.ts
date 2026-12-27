@@ -497,7 +497,7 @@ export const FAQ: FaqEntry[] = [
     group: 'results',
     question: 'Why is a run missing, or why do the spectrum counts not add up?',
     symptoms:
-      'Checks of the search says fewer runs came back than files were searched, or that VerSE counted more MS2 spectra in a file than its header lists spectra in all.',
+      'Checks of the search says fewer runs came back than files were searched, or that the search counted more MS2 spectra in a file than its header lists spectra in all.',
     causes: [
       'A file failed in the search: its Status in Overview › Files and the log say why.',
       'The file changed after it was added (overwritten, still being copied or converted).',
@@ -548,14 +548,14 @@ export const FAQ: FaqEntry[] = [
     id: 'faq-parameter-echo',
     group: 'results',
     question: 'Why did VerSE use a different setting from the one I set?',
-    symptoms: 'Checks of the search says “VerSE used … = …, not … as set”; “What VerSE used” lists the setting in amber.',
+    symptoms: 'Checks of the search says “The search used … = …, not … as set”; “What the search used” lists the setting in amber.',
     causes: [
       'VerSE changed or dropped a setting that does not fit the others (e.g. an FDR without decoys).',
       'A setting written in a way VerSE reads differently (a modification name, a list).',
       'A difference of form only (the same value written another way), or a fault of the app or VerSE.',
     ],
     fixes: [
-      'Open “What VerSE used” under Checks of the search and compare the setting with the one in New search (History › Settings opens the search’s settings there).',
+      'Open “What the search used” under Checks of the search and compare the setting with the one in New search (History › Settings opens the search’s settings there).',
       'Correct the setting, search again, and check that the difference is gone.',
       'If it stays and changes the meaning, report it with the search record (see the entry on reproducing and reporting).',
     ],

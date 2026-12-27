@@ -7,7 +7,7 @@ the only native code, and the screens of the ProSE web app (same theme, shadcn-s
 and plan: `docs/superpowers/`.
 
 VerSE continues ProSE, the search engine of OpenMS; the app is based on ProSE desktop
-(https://github.com/timosachsenberg/prose-gui). What ProSE desktop saved opens here as well ("Files of ProSE desktop").
+(https://github.com/timosachsenberg/prose-gui). Its results archives, setup files and saved searches open here as well ("Files of ProSE desktop").
 
 The packages come from CI (`.github/workflows/desktop.yml`); they bundle VerSE with its libraries and the PeptDeep
 models (`native/README.md`). Everything runs on the computer: the app makes no network connection except when you ask for one: a proteome download from UniProt, with an organism-name search at NCBI Taxonomy (New search › Protein database), and links you open from Help (VerSE's
@@ -90,11 +90,12 @@ libglvnd-gles` (Fedora).
 ## Files of ProSE desktop
 
 - Results archives (`.prose`) open with File › Import Results Archive or in History, setup files (`.prose-setup.json`)
-  with File › Open Setup. New ones are `.verse` and `.verse-setup.json`; an opened setup file keeps its name when it is
-  saved again.
+  with File › Open Setup. New ones are `.verse` and `.verse-setup.json`. ProSE desktop does not open
+  a `.verse-setup.json`, so Save on an opened `.prose-setup.json` asks for a new file and leaves the old one as it is.
 - Its saved searches stay in its own data folder (`org.openms.prose.desktop` in place of `org.openms.verse.desktop` in
   the paths above). To have them in History, choose its `searches` folder as the searches folder ("Another searches
   folder", above); after "Use the default folder", History keeps listing them.
+- Its presets, its list of recent setup files and the proteomes it downloaded are not taken over.
 - Overview and the methods text name the engine that searched, as the result files tell it: ProSE for these.
 
 ## Going through the results
@@ -156,7 +157,7 @@ the views as one JSON file (format and fields:
 `src/lib/setup/setup.ts`; schema 1). File › Save Setup (or Save setup… in New search) writes it where you
 choose (the save dialog is the Rust side's, `src-tauri/src/setup_file.rs`; Save writes the same file again, Save As
 asks; a name chosen without `.verse-setup.json` gets it, and Save asks before it replaces a file of that name);
-Open Setup, Open Recent or Open setup… in New search reads it (only `.verse-setup.json`, at most 4 MB), and asks
+Open Setup, Open Recent or Open setup… in New search reads it (only `.verse-setup.json` and `.prose-setup.json`, at most 4 MB), and asks
 first when the opened setup file has unsaved changes; a file that does not read as one changes nothing. It holds:
 
 - `format` `"verse-setup"`, `schema` `1`, `savedAt`, `appVersion`, `verseVersion`, `name`

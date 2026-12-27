@@ -49,15 +49,15 @@
     return settings.peptdeep && applied > 0 ? `${percolator} with PeptDeep predictions` : percolator
   })
 
-  // the tool that searched: VerSE's version as the result's provenance records it, else that of the stored search or
-  // of this session's tool ('unknown': History did not know it)
+  // the tool that searched, with the version of OpenMS it reports: as the result's provenance records it, else that of
+  // the stored search or of this session's tool ('unknown': History did not know it)
   const version = $derived(searchVersion(result))
   const engine = $derived.by(() => {
     const tool = result.outcome.toolName ?? 'VerSE'
     const short = /^\d+\.\d+/.exec(version)?.[0] ?? version
     return {
-      value: short ? `${tool} ${short}` : tool,
-      title: `${tool}${version ? ` ${version}` : ''}${toolState.info && !result.stored ? ` (${toolState.info.path})` : ''}`,
+      value: short ? `${tool} (OpenMS ${short})` : tool,
+      title: `${tool}${version ? ` (OpenMS ${version})` : ''}${toolState.info && !result.stored ? `, ${toolState.info.path}` : ''}`,
     }
   })
 
@@ -205,7 +205,7 @@
     <section aria-labelledby="overview-accuracy" data-testid="mass-accuracy">
       <h2 id="overview-accuracy" class="mb-1 text-[13px] font-semibold">Mass accuracy<span class="text-xs font-normal text-muted-foreground"><FaqLink faq="faq-mass-errors" label="Help ›" /></span></h2>
       <p class="mb-2 text-xs text-muted-foreground">
-        Measured by VerSE on the PSMs that passed the FDR (median ± MAD, ppm). The recommended tolerances are advisory: they rest on
+        Measured by the search engine on the PSMs that passed the FDR (median ± MAD, ppm). The recommended tolerances are advisory: they rest on
         passing PSMs only.
       </p>
       <div class="mb-2"><GuidanceNotices {result} items={findings} testid="tolerance-findings" /></div>
@@ -247,7 +247,7 @@
       <CommandLine id={result.id} />
     </div>
     <p class="mb-2 max-w-[60rem] text-xs text-muted-foreground">
-      For the methods of a publication: the search as VerSE ran it, with references. Copy pastes the paragraphs and the
+      For the methods of a publication: the search as it was run, with references. Copy pastes the paragraphs and the
       references as plain text; Export › Methods section saves them.
     </p>
     <div class="max-w-[60rem] rounded-lg border bg-background px-3 py-2 text-xs leading-relaxed select-text" data-testid="methods-text">

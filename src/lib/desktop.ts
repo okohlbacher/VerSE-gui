@@ -485,7 +485,8 @@ export { errorText }
 
 /**
  * Saves a setup file (`contents`, its JSON): to the setup opened or saved last unless `ask` (Save As, or no
- * setup yet), else where the user chooses in the save dialog (suggesting `name`). The page's browser mode
+ * setup yet, or one of ProSE desktop, which stays as it is), else where the user chooses in the save dialog
+ * (suggesting `name`). The page's browser mode
  * downloads it. -> `{ path, name }` of the file written, or null if cancelled.
  */
 export function saveSetupFile(name: string, contents: string, ask: boolean): Promise<{ path: string; name: string } | null> {

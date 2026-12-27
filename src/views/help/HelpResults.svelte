@@ -23,7 +23,7 @@
   <ul class="prose-list">
     <li><b>Why so few identifications?</b> A file identifies a smaller share of its MS2 spectra than a search of its kind usually does, or far fewer than the rest of the batch; the likely causes the search reports, strongest first.</li>
     <li><b>Mass accuracy:</b> the precursor and fragment errors of the passing PSMs per file, with the recommended windows, and notices when the errors are off-centre, cut off by the window, or need much less than it. The precursor notices judge the errors of all files together, from 30 passing PSMs on; the fragment notices judge each file, and only for a ppm window.</li>
-    <li><b>Checks of the search:</b> the notices New search showed before the search, and what can go wrong silently (an input without a run, spectra counted twice, decoys not recognised or too few of them, all q-values 0, precursors on an isotope peak, retention times in the wrong unit), and under “What VerSE used” the settings as VerSE recorded them beside those you set.</li>
+    <li><b>Checks of the search:</b> the notices New search showed before the search, and what can go wrong silently (an input without a run, spectra counted twice, decoys not recognised or too few of them, all q-values 0, precursors on an isotope peak, retention times in the wrong unit), and under “What the search used” the settings as VerSE recorded them beside those you set.</li>
     <li><b>Sample chemistry:</b> the share of peptides with a cysteine against the share expected from the proteins, missed cleavages and non-specific ends (and, for a TMT or iTRAQ label searched as variable, its share on K): signs that the alkylation, enzyme or label of the search do not match the sample.</li>
   </ul>
   <p>

@@ -32,10 +32,10 @@
         {#if findings.length > 0}<p class="mt-1 text-xs text-muted-foreground">After the search:</p>{/if}
       {/if}
       {#each findings as f, k (k)}<Notice>{f.message}<FaqLink check={f.id} /></Notice>{/each}
-      {#if findings.length === 0}<p class="text-xs text-muted-foreground">Every input gave a run, the decoys were recognised, and VerSE used the settings as set.</p>{/if}
+      {#if findings.length === 0}<p class="text-xs text-muted-foreground">Every input gave a run, the decoys were recognised, and the search used the settings as set.</p>{/if}
       {#if echo.length > 0}
         <details class="text-xs" data-testid="parameter-echo">
-          <summary class="cursor-pointer text-muted-foreground hover:text-foreground">What VerSE used</summary>
+          <summary class="cursor-pointer text-muted-foreground hover:text-foreground">What the search used</summary>
           <dl class="mt-1 grid grid-cols-[max-content_1fr] gap-x-4 gap-y-0.5">
             {#each echo as e (e.name)}
               <dt class="text-muted-foreground">{e.name}</dt>

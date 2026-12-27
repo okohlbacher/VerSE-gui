@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 /// The extension of a setup file.
 pub const SETUP_EXTENSION: &str = ".verse-setup.json";
-/// That of a setup file of the ProSE app: read, and saved under its name, as one of this app.
+/// That of a setup file of the ProSE app: read, never written (the ProSE app could not open it any more).
 const PROSE_SETUP_EXTENSION: &str = ".prose-setup.json";
 
 /// The largest setup file read or written: a setup is a few kilobytes (a thousand inputs with their design
@@ -31,20 +31,31 @@ pub fn is_setup_name(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
+/// `path` names a setup file of the ProSE app (`.prose-setup.json`, in any case): Save leaves it as it is and asks
+/// for another file.
+pub fn is_prose_setup(path: &Path) -> bool {
+    path.file_name().is_some_and(|n| {
+        n.to_string_lossy()
+            .to_lowercase()
+            .ends_with(PROSE_SETUP_EXTENSION)
+    })
+}
+
 /// The path a setup is written to: `path` with `.verse-setup.json` (the save dialog gives what the user typed:
-/// `run`, `run.json` and `run.verse-setup.json` all become `run.verse-setup.json`; `run.prose-setup.json` stays).
+/// `run`, `run.json`, `run.prose-setup.json` and `run.verse-setup.json` all become `run.verse-setup.json`).
 pub fn with_setup_extension(path: &Path) -> PathBuf {
-    if is_setup_name(path) {
+    if is_setup_name(path) && !is_prose_setup(path) {
         return path.to_path_buf();
     }
     let name = path
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let stem = name
+    let stem = setup_stem(&name);
+    let stem = stem
         .strip_suffix(".json")
-        .or_else(|| name.strip_suffix(".JSON"))
-        .unwrap_or(&name);
+        .or_else(|| stem.strip_suffix(".JSON"))
+        .unwrap_or(stem);
     let stem = if stem.is_empty() { "search" } else { stem };
     path.with_file_name(format!("{stem}{SETUP_EXTENSION}"))
 }
@@ -193,7 +204,7 @@ mod tests {
         );
     }
 
-    /// A setup file of the ProSE app is read, and saved again under its name.
+    /// A setup file of the ProSE app is read, and never written: a save goes to one of this app.
     #[test]
     fn a_setup_of_the_prose_app_is_one_too() {
         let dir = scratch("prose");
@@ -201,10 +212,13 @@ mod tests {
         std::fs::write(&old, "{\"format\":\"prose-setup\"}").unwrap();
         assert_eq!(read_setup(&old).unwrap(), "{\"format\":\"prose-setup\"}");
         assert_eq!(setup_stem("Exp.PROSE-SETUP.json"), "Exp");
+        assert!(is_prose_setup(Path::new("/a/Exp.PROSE-SETUP.json")));
+        assert!(!is_prose_setup(Path::new("/a/exp.verse-setup.json")));
         assert_eq!(
             write_setup(&old, "{\"format\":\"verse-setup\"}").unwrap(),
-            old
+            dir.join("exp.verse-setup.json")
         );
+        assert_eq!(read_setup(&old).unwrap(), "{\"format\":\"prose-setup\"}");
         assert_eq!(remember(&dir, &old), vec![old]);
         let _ = std::fs::remove_dir_all(&dir);
     }

@@ -194,12 +194,12 @@ describe("VerSE's notes on the inputs' spectra", () => {
         kind: 'profile',
         short: '1,500 profile spectra',
         text:
-          'raw.mzML: all 1,500 MS2 spectra are in profile mode. VerSE expects centroided spectra and searched them as they are, ' +
+          'raw.mzML: all 1,500 MS2 spectra are in profile mode. The search engine expects centroided spectra and searched them as they are, ' +
           'which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
       },
     ])
     expect(texts(file('/raw.mzML', { ms2Spectra: 1000, profileSpectra: 1 }))).toEqual([
-      'raw.mzML: 1 of 1,000 MS2 spectra is in profile mode. VerSE expects centroided spectra and searched it as it is, ' +
+      'raw.mzML: 1 of 1,000 MS2 spectra is in profile mode. The search engine expects centroided spectra and searched it as it is, ' +
         'which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
     ])
   })

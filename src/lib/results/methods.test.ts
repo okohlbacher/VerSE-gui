@@ -32,7 +32,7 @@ const base = (over: Partial<MethodsInput>): MethodsInput => ({
   settings: { database: 'db.fasta', contaminants: false, fixedMods: [], parameters: {}, rescore: true, peptdeep: false },
   defaults: defaultsOf(VERSE_PARAMETERS),
   version: '3.7.0',
-  appVersion: '0.2.1',
+  appVersion: '0.8.0',
   files: ['a.mzML', 'b.mzML'],
   contaminantProteins: 116,
   ...over,
@@ -122,7 +122,7 @@ describe('the example search of the pinned VerSE', async () => {
     expect(filtering).toContain('PSMs were filtered at 2% PSM-level FDR (Percolator q-values, estimated for each run separately).')
     expect(filtering).toContain('No peptide-level FDR was applied')
     expect(filtering).toContain('No protein-level FDR was applied; the reported proteins and protein groups are not FDR-controlled.')
-    expect(filtering).toContain('The results were inspected with the VerSE desktop app 0.2.1')
+    expect(filtering).toContain('The results were inspected with the VerSE desktop app 0.8.0 (github.com/okohlbacher/VerSE-gui).')
   })
 
   test('numbers the references in the order the text cites them, and leaks no local path', () => {

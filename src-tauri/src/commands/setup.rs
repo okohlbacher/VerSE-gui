@@ -26,8 +26,8 @@ fn use_setup_path(app: &AppHandle, state: &AppState, path: &Path) {
 }
 
 /// Saves a setup (`contents`, the page's JSON): to the current setup file when `ask` is false and there is
-/// one, else where the user chooses in the save dialog (suggesting `name`). -> `{ path, name }`, or null if
-/// cancelled.
+/// one, else where the user chooses in the save dialog (suggesting `name`). A current file of the ProSE app stays as
+/// it is: the dialog asks. -> `{ path, name }`, or null if cancelled.
 #[tauri::command]
 pub async fn save_setup_file(
     app: AppHandle,
@@ -41,7 +41,8 @@ pub async fn save_setup_file(
         let current = if ask {
             None
         } else {
-            state.setup_path.lock().unwrap().clone()
+            let current = state.setup_path.lock().unwrap().clone();
+            current.filter(|path| !setup_file::is_prose_setup(path))
         };
         let target = match current {
             Some(path) => path,

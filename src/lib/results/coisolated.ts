@@ -66,4 +66,4 @@ export function sameSpectrum(psms: Psms, i: number): number[] {
 
 /** What the "co-isolated" marker means (its tooltip). */
 export const COISOLATED_TITLE =
-  'Co-isolated precursor: VerSE found this peptide in a spectrum taken of another precursor of its isolation window'
+  'Co-isolated precursor: the search found this peptide in a spectrum taken of another precursor of its isolation window'

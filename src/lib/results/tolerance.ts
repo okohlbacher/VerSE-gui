@@ -175,7 +175,7 @@ export function toleranceFindings(summary: VerSEMultiSummary, parameters: Record
         id: 'tolerance-too-wide',
         target: 'precursor',
         message:
-          `The precursor window (−${w.precursor.lower} / +${w.precursor.upper} ppm) is more than twice what the errors need: VerSE ` +
+          `The precursor window (−${w.precursor.lower} / +${w.precursor.upper} ppm) is more than twice what the errors need: the search ` +
           `recommends ${ppmLabel(precursorRecommended)} for every file. A narrower window separates targets from decoys better.`,
         reruns: [{ label: `Re-run with ±${ppm} ppm`, changes: precursorWindow(ppm) }],
       })
@@ -209,7 +209,7 @@ export function toleranceFindings(summary: VerSEMultiSummary, parameters: Record
         target: 'fragment',
         message:
           `The fragment errors fill the ${tol} ppm window in ${full.length === files.length ? 'every file' : `${full.length} of ${files.length} files`}: ` +
-          'VerSE only sees peaks inside it, so the true spread may be wider. Search again with a wider fragment window.',
+          'the search only sees peaks inside it, so the true spread may be wider. Search again with a wider fragment window.',
         reruns: fragmentWider.filter((r) => r !== CALIBRATE),
       })
     }
@@ -221,7 +221,7 @@ export function toleranceFindings(summary: VerSEMultiSummary, parameters: Record
       out.push({
         id: 'tolerance-too-wide',
         target: 'fragment',
-        message: `The fragment window (${tol} ppm) is more than twice what the errors need: VerSE recommends ${ppmLabel(fragmentRecommended)} for every file.`,
+        message: `The fragment window (${tol} ppm) is more than twice what the errors need: the search recommends ${ppmLabel(fragmentRecommended)} for every file.`,
         reruns: [{ label: `Re-run with ${ppm} ppm fragments`, changes: { 'fragment:mass_tolerance': ppm } }],
       })
     }

@@ -49,7 +49,7 @@ describe('checks of a finished search', () => {
     const echo = parameterEcho({ enzyme: 'Trypsin/P', 'modifications:fixed': ['Carbamidomethyl (C)'] }, provenance)
     expect(echo.every((e) => e.same)).toBe(true)
     expect(ids(input({ parameters: { enzyme: 'Lys-C' }, provenance }))).toEqual(['parameter-echo'])
-    expect(sanityFindings(input({ parameters: { enzyme: 'Lys-C' }, provenance }))[0].message).toBe('VerSE used enzyme = Trypsin/P, not Lys-C as set.')
+    expect(sanityFindings(input({ parameters: { enzyme: 'Lys-C' }, provenance }))[0].message).toBe('The search used enzyme = Trypsin/P, not Lys-C as set.')
     expect(parameterEcho({}, undefined)).toEqual([])
   })
 })

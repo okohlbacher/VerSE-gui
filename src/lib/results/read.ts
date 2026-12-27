@@ -295,7 +295,7 @@ export async function readSearch(files: SearchFiles, options: { batchRows?: numb
     const r = meta.runs[k]
     if (r.psm_rows === 0 && r.search_status === 'EXECUTION_OK' && r.identified_spectra_count > 0) {
       warnings.push(
-        `${input.name}: VerSE reports ${r.identified_spectra_count} target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.`,
+        `${input.name}: the search reports ${r.identified_spectra_count} target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.`,
       )
     }
   })

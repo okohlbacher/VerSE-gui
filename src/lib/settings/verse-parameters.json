@@ -635,7 +635,7 @@
   "name": "report:isotope_error_convention",
   "value": "observed_minus_theoretical",
   "type": "string",
-  "description": "Sign of the precursor isotope error reported for each PSM (meta value 'isotope_error', in 13C spacings of 1.00336 Da). 'observed_minus_theoretical': +1 means the observed precursor lies one 13C spacing above the peptide (its first 13C isotope peak was selected), as in MS-GF+, pepXML and Sage; PercolatorInfile and PercolatorAdapter (-out_pin, -percolator_executable) remove the offset from the precursor mass difference with this sign. The search parameters of the result record it as 'isotope_error_convention'. 'theoretical_minus_observed': the opposite sign, as written by earlier VerSE versions (no record in the search parameters); with it the Percolator input doubles the offset in dm/absdm instead of removing it.",
+  "description": "Sign of the precursor isotope error reported for each PSM (meta value 'isotope_error', in 13C spacings of 1.00336 Da). 'observed_minus_theoretical': +1 means the observed precursor lies one 13C spacing above the peptide (its first 13C isotope peak was selected), as in MS-GF+, pepXML and Sage; PercolatorInfile and PercolatorAdapter (-out_pin, -percolator_executable) remove the offset from the precursor mass difference with this sign. The search parameters of the result record it as 'isotope_error_convention'. 'theoretical_minus_observed': the opposite sign, as written by earlier ProSE versions (no record in the search parameters); with it the Percolator input doubles the offset in dm/absdm instead of removing it.",
   "tags": [
    "advanced"
   ],

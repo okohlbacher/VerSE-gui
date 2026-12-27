@@ -33,11 +33,12 @@
 //!   the app has kept them in, and the commands above find a search by its id in them.
 //!
 //! - Search setups (`setup_file`): `save_setup_file(name, contents, ask)` (the save dialog unless `ask` is false and a
-//!   setup was opened or saved before: then that file again) -> `{ path, name }` or null;
+//!   setup was opened or saved before: then that file again, unless it is a `.prose-setup.json`, which stays as it
+//!   is) -> `{ path, name }` or null;
 //!   `open_setup_file(recent?)` (the open dialog, or the `recent`-th entry of File › Open Recent) -> `{ path,
 //!   text }` or null, and `use_opened_setup_file()` once the page has read that file as a setup (only then is it
 //!   the one Save writes to); both refuse other files than `.verse-setup.json`
-//!   and more than 4 MB, and put the file first in the recent setups; Save asks before it replaces a file whose
+//!   and `.prose-setup.json` and more than 4 MB, and put the file first in the recent setups; Save asks before it replaces a file whose
 //!   name it gave the setup's extension; `forget_setup_file()` detaches the current one (New Search). `menu_state({ result, table, theme })`: which menu items apply (`menu`); a click on one
 //!   of the page's items is the event `menu://action` with its id.
 //! - closing the window while a search runs, or while the setup has changes not saved to its file (the page

@@ -112,7 +112,7 @@ test.describe('example', () => {
     await expect(page.getByRole('menu').getByRole('menuitem', { name: 'Methods section (.txt)' })).toBeVisible()
     await page.keyboard.press('Escape')
     // the Engine fact names the same version
-    await expect(page.getByText(`${f.tool} ${/^\d+\.\d+/.exec(f.toolVersion)![0]}`, { exact: true })).toBeVisible()
+    await expect(page.getByText(`${f.tool} (OpenMS ${/^\d+\.\d+/.exec(f.toolVersion)![0]})`, { exact: true })).toBeVisible()
   })
 
   test('protein coverage: the panel against the sequence and the peptides', async ({ page }) => {

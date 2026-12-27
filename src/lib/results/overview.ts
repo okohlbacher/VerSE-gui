@@ -135,7 +135,7 @@ export function inputWarnings(f: VerSEFileSummary): InputWarning[] {
       kind: 'profile',
       short: `${formatCount(profile)} profile spectra`,
       text:
-        `${name}: ${some(profile, 'are', 'is')} in profile mode. VerSE expects centroided spectra and searched ` +
+        `${name}: ${some(profile, 'are', 'is')} in profile mode. The search engine expects centroided spectra and searched ` +
         `${one ? 'it as it is' : 'them as they are'}, which identifies few peptides, if any: centroid (peak-pick) the spectra first.`,
     })
   }
@@ -193,14 +193,14 @@ export function psmFdrOff(summary: VerSEMultiSummary): boolean {
   return summary.psmFdr === 0
 }
 
-const NO_DECOYS = 'The search had no decoys, so VerSE could not estimate an FDR and applied none'
+const NO_DECOYS = 'The search had no decoys, so it could not estimate an FDR and applied none'
 
 /**
  * Why VerSE can report the PSM FDR as not applied to a file, in one sentence for every message: an earlier ProSE skipped
  * it for a file in which no PSM matched a decoy; the current one applies a conservative estimate (1 / T) instead.
  */
 export const PSM_FDR_SKIPPED_WHY =
-  'VerSE reported the PSM FDR as not applied (an earlier ProSE skipped it for a file in which no PSM matched a decoy; the current one applies a conservative estimate instead).'
+  'The search reported the PSM FDR as not applied (an earlier ProSE skipped it for a file in which no PSM matched a decoy; the current one applies a conservative estimate instead).'
 
 /** The Overview's "PSM FDR": the cutoff, and to which files it was not applied. */
 export function psmFdrFact(summary: VerSEMultiSummary): { value: string; title: string } {

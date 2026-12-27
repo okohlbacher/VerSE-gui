@@ -1021,7 +1021,7 @@ describe('missing and broken files', () => {
       const { tables, warnings } = await readSearch(folder(dir).files)
       expect(tables.psms.count).toBe(900)
       expect(warnings).toEqual([
-        'DatabaseSuitability_2.mzML: VerSE reports 898 target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.',
+        'DatabaseSuitability_2.mzML: the search reports 898 target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.',
       ])
     })
   })
@@ -1102,7 +1102,7 @@ describe('missing and broken files', () => {
     const figures = keyFigures(model, summary)
     expect([figures.psms, figures.psmsWithoutFdr, figures.fdrOff]).toEqual([118, 118, true])
     expect(psmFdrFact(summary).value).toBe('off (no decoys)')
-    expect(psmFdrNotice(summary)).toMatch(/^The search had no decoys, so VerSE could not estimate an FDR and applied none/)
+    expect(psmFdrNotice(summary)).toMatch(/^The search had no decoys, so it could not estimate an FDR and applied none/)
   })
 
   test("the run view's profile and charge-out-of-range counts become the files' notes, and MS2 count 0 one", async () => {
@@ -1128,7 +1128,7 @@ describe('missing and broken files', () => {
         [0, { spectra: 12, min: 2, max: 5 }],
       ])
       expect(inputNotices(summary)).toEqual([
-        'DatabaseSuitability_1.mzML: all 2,789 MS2 spectra are in profile mode. VerSE expects centroided spectra and searched them ' +
+        'DatabaseSuitability_1.mzML: all 2,789 MS2 spectra are in profile mode. The search engine expects centroided spectra and searched them ' +
           'as they are, which identifies few peptides, if any: centroid (peak-pick) the spectra first.',
         'DatabaseSuitability_2.mzML: 12 of 2,789 MS2 spectra were not searched: their recorded precursor charge is outside the charge range 2–5.',
       ])

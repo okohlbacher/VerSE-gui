@@ -37,7 +37,7 @@ export function resultMethods(result: OpenResult): MethodsSection {
     provenance: result.outcome.provenance,
     tool: result.outcome.toolName,
     version: searchVersion(result),
-    appVersion: result.stored?.appVersion ?? APP_VERSION,
+    appVersion: APP_VERSION,
     files: result.design.rows.map((r) => r.fileName),
     instruments: result.instruments,
     contaminantProteins: CRAP_PROTEINS,

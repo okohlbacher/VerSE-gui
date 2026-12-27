@@ -24,7 +24,7 @@ export type MethodsInput = {
   tool?: string
   /** Its version; '' if unknown. */
   version: string
-  /** The app's version. */
+  /** The version of the app the results are open in (not of the one that searched, which can be ProSE desktop). */
   appVersion: string
   /** The searched files' names (the design's rows). */
   files: string[]

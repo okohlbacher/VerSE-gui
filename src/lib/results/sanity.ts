@@ -65,7 +65,7 @@ export function sanityFindings(s: SanityInput): SanityFinding[] {
     if (header !== undefined && f.ms2Spectra > header) {
       out.push({
         id: 'spectra-mismatch',
-        message: `${baseName(f.path)}: VerSE counted ${f.ms2Spectra} MS2 spectra, but the file's header lists ${header} spectra in all. The file may have changed since it was added, or its spectra are numbered twice.`,
+        message: `${baseName(f.path)}: the search counted ${f.ms2Spectra} MS2 spectra, but the file's header lists ${header} spectra in all. The file may have changed since it was added, or its spectra are numbered twice.`,
       })
     }
   }
@@ -125,7 +125,7 @@ export function sanityFindings(s: SanityInput): SanityFinding[] {
   })
   // the settings: what VerSE recorded against what was asked
   for (const e of parameterEcho(s.parameters, s.provenance)) {
-    if (!e.same) out.push({ id: 'parameter-echo', message: `VerSE used ${e.name} = ${e.used}, not ${e.asked} as set.` })
+    if (!e.same) out.push({ id: 'parameter-echo', message: `The search used ${e.name} = ${e.used}, not ${e.asked} as set.` })
   }
   return out
 }
