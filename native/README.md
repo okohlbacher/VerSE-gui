@@ -263,7 +263,7 @@ Studio" below). The same scripts run there:
 
 | Step | macOS (arm64) | Windows (windows-2022, x64) |
 | --- | --- | --- |
-| OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON"`, `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
+| OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=<libomp> -DMT_REQUIRE_OPENMP=ON"` (Homebrew's libomp; on the Mac Studio conda-forge's), `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
 | bundle | `bundle-verse.sh`: `bin/VerSE`, `lib/*.dylib` | `bundle-verse.sh`: `bin/VerSE.exe`, `bin/*.dll` |
 | package | `package-macos.sh`: `VerSE.app`, `.dmg` | `package-windows.sh`: the NSIS installer `*-setup.exe` |
 | test | `start-test.sh <dmg>`; `cargo test --test real_verse` with the bundled tool | `start-test.sh <setup.exe>`; the same |
@@ -277,7 +277,8 @@ with `lipo`, and an x86_64 libomp; that doubles the build and was left out. Inte
 libomp is built for it. `bundle-verse.sh` writes the newest minimum macOS of the bundled files into
 `build.json` (`minimumMacos`), and `package-macos.sh` refuses an app whose `minimumSystemVersion`
 (`src-tauri/tauri.macos.conf.json`) is older, so an older Mac says so at once instead of failing to load a
-library.
+library. `macos-floor.sh` checks each file of a new bundle and of the app: that it asks for no newer macOS, and that it
+imports no function which only the newer macOS of the build machine has.
 
 ### The closures (`bundle_closure.py`)
 
@@ -520,40 +521,54 @@ The macOS jobs (`macos` and the macOS part of `shim`) run on the owner's Mac Stu
   runs, and own pull requests from a branch of the repository. Everything else goes to GitHub's runners, also every run
   of a fork of the repository, which needs no change for that.
 
-**The gate.** The repository is public, and a pull request can change the workflow. So the runner checks each job itself,
-before the job's first step (`job-started.sh`): the repository, the workflow file, the event and its branch, the owner as
-actor, triggering actor, sender and author of the pull request. It kills the worker of any other job, so that not even its
-`always()` steps run. In the repository's settings, Actions › General, approval for workflows of fork pull requests should
-be "Require approval for all external contributors"; such a job then does not reach the runner.
+**The gate.** The repository is public, and a pull request can change the workflow. So the runner checks each job
+itself, before the job's first step (`job-started.sh`): the repository, the workflow file, the event and its branch, the
+owner as actor, triggering actor, sender and author of the pull request. It kills the worker of any other job, so that
+not even its `always()` steps run. In the repository's settings, Actions › General, approval for workflows of fork pull
+requests should be "Require approval for all external contributors"; such a job then does not reach the runner.
 
 **What stays on the machine.** `clean.sh` runs after each job and before the next: it stops processes the job left,
 detaches its disk images, deletes its keychain, the workspace and the temporary files. The jobs have a home, a temporary
-folder and a `PATH` of their own in the runner's folder, without Homebrew's programs. Of the home only the toolchains and
-downloads stay (Rust, crates, npm's packages, node), 25 GB at most. The bundled VerSE comes from GitHub's cache under the
-key of `macos-15`, so both Macs package the same files. (The cache is packed with zstd, the one program the runner takes
-from Homebrew.) The signing key is never on the machine's disk but in the job's keychain ("Signing and notarization on
-macOS").
+folder and a `PATH` of their own in the runner's folder, without Homebrew's programs. Of the home only the toolchains
+and downloads stay (Rust, crates, npm's packages, node), 25 GB at most. The bundled VerSE comes from GitHub's cache
+under the key of `macos-15` when it is there, so both Macs package the same files. (The cache is packed with zstd, the
+one program the runner takes from Homebrew.) The signing key is on the machine only during a job, in its keychain
+("Signing and notarization on macOS").
+
+**OpenMS on the Studio.** Without a bundle of the pin in the cache the Studio builds OpenMS as `macos-15` does, with 12
+jobs instead of 3 and with cache keys of its own (`…-studio-…`), which GitHub's Macs never take; only the downloads,
+which are checked by their SHA-512 (vcpkg's assets, the .NET runtime), are shared. Nothing is installed for it:
+`macos-tools.sh` puts pinned tools, libomp and the .NET SDK into the jobs' home (autoconf to ccache from conda-forge,
+`toolchain/macos-tools.lock`; 1 GB). libomp is conda-forge's, which runs on macOS 11 or later: Homebrew's libraries are
+built for the macOS of the machine they are installed on, so CMake is kept out of its folder
+(`CMAKE_IGNORE_PREFIX_PATH`), and the job fails when the build takes something from there all the same. The compiler and
+the SDK are those of the Studio's Command Line Tools, newer than on `macos-15`, with 15.0 as the deployment target;
+`macos-floor.sh` has to pass before the bundle is saved. For a bundle from `macos-15`, start the workflow with
+`macos_runner` = `github` after moving the pin. To take a newer version of a tool, change its URL and checksum in the
+lock or the script.
 
 **Installing.** `install.sh` on the Studio, in the account that is logged in at its desktop; its head says how the
 registration token gets there. `--dry-run` shows what it would do. Run it again after a change of the scripts: they are
 copied, so that no branch can change the gate. `--uninstall` removes it. `test.sh` tests all of the folder's scripts
 without a runner (on Linux, as in the workflow `ui`, the choice and the gate only).
 
-**Pausing it.** The jobs run at nice 10 with up to 12 compiler processes, and disturb time measurements on the Studio all
-the same: `install.sh --stop` before, `install.sh --start` after. (It refuses while a job runs.) Meanwhile, and when the
-Studio is down or nobody is logged in after a restart, jobs wait for it, up to a day: cancel the run and start it with
-`macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time.
+**Pausing it.** The jobs run at nice 10 with up to 12 compiler processes, and disturb time measurements on the Studio
+all the same: `install.sh --stop` before, `install.sh --start` after. (It refuses while a job runs.) Meanwhile, and when
+the Studio is down or nobody is logged in after a restart, jobs wait for it, up to a day: cancel the run and start it
+with `macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time.
 
 **The desktop.** The start test opens the app's window twice for a few seconds, each time a copy of its own in the job's
-temporary folder; it does not touch a VerSE that is running or installed, and its data go to the jobs' home (but for what
-WebKit keeps of a page, which is always in the account's Library). The `.dmg` is made without the Finder.
+temporary folder; it does not touch a VerSE that is running or installed, and its data go to the jobs' home (but for
+what WebKit keeps of a page, which is always in the account's Library). The `.dmg` is made without the Finder.
 
 **What remains as a risk.** The jobs run in the account of the desktop. The gate, the own home and the clean-up keep
 strangers out and accidents small, but code that runs in an accepted job (an npm package, a crate, an action) could read
-that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away. Against
-that stand the lock files and the third-party actions pinned to commits; an account of its own for the runner would be the next step. The app's
-own program is linked with the Studio's SDK, which is newer than that of `macos-15`: macOS can treat such an app
-differently (its look, for example), and its minimum macOS stays 15.0.
+that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away.
+Against that stand the lock files and the third-party actions pinned to commits; an account of its own for the runner
+would be the next step. The app's own program is linked with the Studio's SDK, which is newer than that of `macos-15`:
+macOS can treat such an app differently (its look, for example), and its minimum macOS stays 15.0. A bundle built on the
+Studio holds the names of the build's folders (in messages of OpenMS and the libraries), as one of GitHub's does; those
+of the Studio name its account.
 
 ### GCC 13 (`toolchain/`, `scripts/gcc13.sh`)
 

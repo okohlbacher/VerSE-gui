@@ -508,7 +508,7 @@ jobs:
     env:
       # as OpenMS's CI (arm64-osx-dynamic-sysroot), release builds only
       TRIPLET: arm64-osx-dynamic-sysroot-vcrel
-      # the runner's macOS, as OpenMS's CI: Homebrew's libomp is built for it (tauri.macos.conf.json)
+      # GitHub's macos-15, as OpenMS's CI: Homebrew's libomp is built for it there (tauri.macos.conf.json, macos-floor.sh)
       MACOSX_DEPLOYMENT_TARGET: '15.0'
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       HOMEBREW_NO_AUTO_UPDATE: 1
@@ -558,31 +558,53 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
-      # (the Studio takes the same: a bundle built on GitHub's macos-15)
+      # What the Studio builds has cache keys of its own, so that it is never taken for a build of GitHub's macos-15, which
+      # both take first. (Its bundle's key also names the tools, which on macos-15 are Homebrew's.)
+      - name: The build machine
+        id: machine
+        env:
+          SOURCES: ${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          TOOLS: ${{ hashFiles('native/scripts/macos-tools.sh', 'native/toolchain/macos-tools.lock') }}
+        run: |
+          bundle=verse-bundle-v1-macos-15-$TRIPLET-$SOURCES
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            name=studio jobs=12 own_bundle=verse-bundle-v1-studio-$TRIPLET-$SOURCES-$TOOLS
+          else
+            name=macos-15 jobs=3 own_bundle=$bundle
+          fi
+          printf '%s\n' "name=$name" "jobs=$jobs" "bundle=$bundle" "own-bundle=$own_bundle" >> "$GITHUB_OUTPUT"
+
       - name: Restore the bundled VerSE
         id: bundle
         uses: actions/cache/restore@v6
         with:
           path: src-tauri/resources/verse
-          key: verse-bundle-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          key: ${{ steps.machine.outputs.bundle }}
+          restore-keys: ${{ steps.machine.outputs.own-bundle }}
 
       # --- OpenMS (only without a bundle in the cache) ------------------------------------------------
       - name: Build tools for OpenMS
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: |
           if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
-            echo "::error::OpenMS is not built on the Studio: start this workflow with macos_runner = github, which puts the bundled VerSE of this pin into the cache."
-            exit 1
+            # nothing is installed on the Studio: pinned tools in the runner's own home. CMake would also look into Homebrew's
+            # folder, whose libraries are built for the Studio's macOS
+            tools=$HOME/build-tools
+            native/scripts/macos-tools.sh "$tools"
+            echo "$tools/bin" >> "$GITHUB_PATH"
+            echo "OPENMS_CMAKE_ARGS=-DOpenMP_ROOT=$tools/libomp -DMT_REQUIRE_OPENMP=ON -DDOTNET_EXECUTABLE=$tools/dotnet/dotnet -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local" >> "$GITHUB_ENV"
+          else
+            brew install autoconf autoconf-archive automake libtool pkg-config ninja bison flex libomp ccache
+            echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+            echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+            echo "OPENMS_CMAKE_ARGS=-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" >> "$GITHUB_ENV"
           fi
-          brew install autoconf autoconf-archive automake libtool pkg-config ninja bison flex libomp ccache
-          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
           df -h "$GITHUB_WORKSPACE"
           sysctl -n hw.ncpu hw.memsize
           clang --version
 
       - name: Check out OpenMS at the pin
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         uses: actions/checkout@v7
         with:
           repository: ${{ steps.pin.outputs.repo }}
@@ -591,7 +613,7 @@ jobs:
           persist-credentials: false
 
       - name: vcpkg (the OpenMS submodule)
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: git -C openms submodule update --init --depth 1 vcpkg
 
       # (vcpkg's asset cache: as in the Linux job)
@@ -604,7 +626,7 @@ jobs:
           restore-keys: vcpkg-assets-v1-${{ runner.os }}-
 
       - name: vcpkg's asset cache for the build
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: |
           mkdir -p vcpkg-assets
           assets=$PWD/vcpkg-assets
@@ -612,45 +634,48 @@ jobs:
           echo "X_VCPKG_ASSET_SOURCES=clear;x-azurl,file://$assets/,,readwrite" >> "$GITHUB_ENV"
 
       - name: Restore vcpkg's binary cache
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: vcpkg
         uses: actions/cache/restore@v6
         with:
           path: vcpkg-bincache
-          key: vcpkg-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
+          key: vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
           restore-keys: |
-            vcpkg-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
-            vcpkg-v1-macos-15-${{ env.TRIPLET }}-
+            vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
+            vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-
 
       - name: Restore ccache's objects
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: ccache
         uses: actions/cache/restore@v6
         with:
           path: .ccache
-          key: ccache-v1-macos-15-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-v1-${{ steps.machine.outputs.name }}-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ccache-v1-macos-15-${{ steps.pin.outputs.commit }}-
-            ccache-v1-macos-15-
+            ccache-v1-${{ steps.machine.outputs.name }}-${{ steps.pin.outputs.commit }}-
+            ccache-v1-${{ steps.machine.outputs.name }}-
 
       - name: The vcpkg dependencies (OpenMS's configure)
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: configure
         timeout-minutes: 300
         env:
-          JOBS: 3
-          VCPKG_MAX_CONCURRENCY: 3
+          JOBS: ${{ steps.machine.outputs.jobs }}
+          VCPKG_MAX_CONCURRENCY: ${{ steps.machine.outputs.jobs }}
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
           OPENMS_CONFIGURE_ONLY: 1
         run: |
-          OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" \
-            native/scripts/build-openms.sh openms openms/build
+          native/scripts/build-openms.sh openms openms/build
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ] && grep -m 3 -E '(/opt/homebrew|/usr/local)/(include|lib|opt)' openms/build/build.ninja; then
+            echo "::error::OpenMS's build takes the lines above from what is installed on the Studio (CMAKE_IGNORE_PREFIX_PATH)"
+            exit 1
+          fi
           df -h "$GITHUB_WORKSPACE"
 
       - name: Save vcpkg's binary cache
-        if: always() && steps.bundle.outputs.cache-hit != 'true' && hashFiles('vcpkg-bincache/**') != ''
+        if: always() && steps.bundle.outputs.cache-matched-key == '' && hashFiles('vcpkg-bincache/**') != ''
         uses: actions/cache/save@v6
         with:
           path: vcpkg-bincache
@@ -662,7 +687,7 @@ jobs:
       # 120 s, which failed the job after the dependencies were built and before OpenMS was.
       - name: What vcpkg's asset cache holds
         id: assets-now
-        if: always() && steps.bundle.outputs.cache-hit != 'true'
+        if: always() && steps.bundle.outputs.cache-matched-key == ''
         shell: bash
         run: |
           [ -d vcpkg-assets ] || exit 0
@@ -673,7 +698,7 @@ jobs:
           echo "$(printf '%s\n' "$names" | wc -l) files, $(du -sh vcpkg-assets | cut -f1)"
       - name: Save vcpkg's asset cache
         if: >-
-          always() && steps.bundle.outputs.cache-hit != 'true' && steps.assets-now.outputs.hash != '' &&
+          always() && steps.bundle.outputs.cache-matched-key == '' && steps.assets-now.outputs.hash != '' &&
           steps.assets.outputs.cache-matched-key != format('{0}-{1}', steps.assets.outputs.cache-primary-key, steps.assets-now.outputs.hash)
         uses: actions/cache/save@v6
         with:
@@ -681,11 +706,11 @@ jobs:
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
 
       - name: Build OpenMS (libOpenMS and VerSE)
-        if: steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
+        if: steps.bundle.outputs.cache-matched-key == '' && steps.configure.outcome == 'success'
         id: openms
         env:
-          JOBS: 3
-          VCPKG_MAX_CONCURRENCY: 3
+          JOBS: ${{ steps.machine.outputs.jobs }}
+          VCPKG_MAX_CONCURRENCY: ${{ steps.machine.outputs.jobs }}
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
@@ -697,13 +722,12 @@ jobs:
           CCACHE_COMPRESS: 'true'
         run: |
           ccache --zero-stats
-          OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" \
-            native/scripts/build-openms.sh openms openms/build
+          native/scripts/build-openms.sh openms openms/build
           ccache --show-stats
           df -h "$GITHUB_WORKSPACE"
 
       - name: Save ccache's objects
-        if: always() && steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
+        if: always() && steps.bundle.outputs.cache-matched-key == '' && steps.configure.outcome == 'success'
         uses: actions/cache/save@v6
         with:
           path: .ccache
@@ -711,7 +735,7 @@ jobs:
 
       # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         uses: actions/cache@v6
         with:
           path: dotnet-download
@@ -719,22 +743,24 @@ jobs:
           restore-keys: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Bundle VerSE
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         env:
           VERSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
-        run: native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
+        run: |
+          native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
+          native/scripts/macos-floor.sh src-tauri/resources/verse
 
       - name: Save the bundled VerSE
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         uses: actions/cache/save@v6
         with:
           path: src-tauri/resources/verse
-          key: ${{ steps.bundle.outputs.cache-primary-key }}
+          key: ${{ steps.machine.outputs.own-bundle }}
 
       # the build machine's OpenMS (its share/OpenMS, models and tool registry are compiled into the bundle
       # as paths) goes, so that the tests below see the bundle as a user's machine does
       - name: Remove the OpenMS build
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: rm -rf openms vcpkg-bincache .ccache
 
       # --- the app ----------------------------------------------------------------------------------------
@@ -758,7 +784,10 @@ jobs:
       - run: npm ci
 
       - name: The bundled VerSE
+        env:
+          FROM: ${{ steps.bundle.outputs.cache-matched-key || steps.machine.outputs.own-bundle }}
         run: |
+          echo "Bundled VerSE: \`$FROM\`" | tee -a "$GITHUB_STEP_SUMMARY"
           cat src-tauri/resources/verse/build.json
           # (the GPU search of this platform, written by bundle-verse.sh)
           gpu=$(node -p 'require("./src-tauri/resources/verse/build.json").gpu || "none"')
