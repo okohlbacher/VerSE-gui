@@ -42,7 +42,12 @@ while read -r part version sha; do
     echo "$sha  $file" | sha256sum -c - >&2
   fi
   unpacked=$(mktemp -d)
-  if [ "$ext" = zip ]; then unzip -q "$file" -d "$unpacked"; else tar -xJf "$file" -C "$unpacked"; fi
+  if [ "$ext" = zip ]; then
+    # (Git Bash of the Windows runners has no unzip)
+    python -I -c 'import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])' "$(cygpath -w "$file")" "$(cygpath -w "$unpacked")"
+  else
+    tar -xJf "$file" -C "$unpacked"
+  fi
   mv "$unpacked/$name/LICENSE" "$OUT/licenses/$part-LICENSE.txt"
   cp -R "$unpacked/$name/." "$OUT/"
   rm -rf "$unpacked"
