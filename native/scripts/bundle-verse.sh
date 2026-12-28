@@ -330,7 +330,9 @@ cp "$SRC/LICENSE" "$lic/OpenMS-LICENSE.txt"
 [ -f "$BUILD/thirdparty_licenses.txt" ] && cp "$BUILD/thirdparty_licenses.txt" "$lic/"
 if [ -f "$BUILD/third_party_notices/files.txt" ]; then
   while IFS='|' read -r dest source; do
-    [ -n "$dest" ] && [ -f "$source" ] || continue
+    source=${source%$'\r'}  # (CMake writes CRLF on Windows)
+    [ -n "$dest" ] || continue
+    [ -f "$source" ] || die "the licence $source of third_party_notices/files.txt is missing"
     mkdir -p "$share/$(dirname "$dest")"
     cp "$source" "$share/$dest"
   done < "$BUILD/third_party_notices/files.txt"
