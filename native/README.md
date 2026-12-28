@@ -171,8 +171,9 @@ OPENMS_CMAKE_ARGS="$(native/scripts/cuda-toolkit.sh <cuda>) -DCMAKE_CUDA_HOST_CO
 
 `OPENMS_COMMIT` holds the full hash of the OpenMS commit the app's VerSE is built from, and `OPENMS_REPO` its repository
 (`owner/name`; `OpenMS/OpenMS` without the file). It is a commit of okohlbacher/VerSE: `develop` of OpenMS/OpenMS
-(`9a411ee438`, 24 Dec) with VerSE in place of ProSE (`WITH_CUDA`, `WITH_METAL`, the parameter `gpu`, databases
-split into parts by themselves, a faster search on the processor; the results are those of `develop`). `develop` since #10676
+(`27484a5507`, 27 Dec) with VerSE in place of ProSE (`WITH_CUDA`, `WITH_METAL`, the parameter `gpu`, databases
+split into parts by themselves, a faster search on the processor; the results are those of `develop` except for the
+corrections in VerSE's `CHANGELOG`). `develop` since #10676
 (`-qpx_extended`, the optional columns and footer metadata of the QPX psm view the app reads: all scores,
 native ID, isotope error, protein mappings, the filtered peaks and PeptDeep's predictions, the run's statistics; the
 pooled and singleton protein groups, `-keep_decoys`; see `docs/parity.md`) has everything the app needs; mzPeak input
