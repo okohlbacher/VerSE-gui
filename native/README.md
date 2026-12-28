@@ -121,6 +121,8 @@ the dependencies. `JOBS` (default 100) sets the parallelism. Notes on the config
 - `WITH_THERMO_RAW=ON` and `WITH_OPENTIMS=ON`: the app searches Thermo `.raw` files and Bruker `.d` folders (the
   Thermo bridge needs the dotnet SDK at build time). mzPeak needs an OpenMS with `OPENMS_ENABLE_MZPEAK` (the pinned
   commit has it). `WITH_GUI=OFF`, `ENABLE_DOCS=OFF` and `PYOPENMS=OFF` leave out what the app does not use.
+- `WITH_MIMALLOC=ON` (Windows only, ignored elsewhere): VerSE allocates through mimalloc, as in the published
+  benchmarks. The C runtime's allocator is slow when many threads use it.
 - `ENABLE_UPDATE_CHECK=OFF`: an OpenMS tool otherwise contacts `openms-update.cs.uni-tuebingen.de` once a day
   (and waits up to 5 s for it when offline), and the app makes no network contact. The app also runs every
   VerSE with `OPENMS_DISABLE_UPDATE_CHECK=ON` (`src-tauri/src/tool.rs`), for a tool from `VERSE_BIN` or the PATH.
@@ -297,8 +299,9 @@ dylibbundler. `macho-verify` checks a bundle again, also the copy inside `VerSE.
 `DYLD_*` search variable to the tool (`tool.rs`): they are searched before `@rpath`.
 
 **Windows.** OpenMS links its vcpkg dependencies statically, so VerSE's closure is OpenMS's own DLLs
-(`OpenMS.dll`, `OpenMS_CLI.dll`, `OpenSwathAlgo.dll`) and the Visual C++ runtime: `msvcp140*.dll`,
-`vcruntime140*.dll` and `vcomp140.dll`, MSVC's OpenMP runtime, the one OpenMP runtime. The script reads the
+(`OpenMS.dll`, `OpenMS_CLI.dll`, `OpenSwathAlgo.dll`), `mimalloc.dll` with `mimalloc-redirect.dll` (they replace
+the allocator of the C runtime in the whole process; `bundle-verse.sh` checks that) and the Visual C++ runtime:
+`msvcp140*.dll`, `vcruntime140*.dll` and `vcomp140.dll`, MSVC's OpenMP runtime, the one OpenMP runtime. The script reads the
 import and delay-import tables of each PE file itself, takes the DLLs from the build's `bin`, vcpkg's `bin` and,
 for the runtime, from the redistributable folders of the Visual Studio that built it (`VCToolsRedistDir`:
 Microsoft's app-local deployment), and leaves out API sets and the DLLs of Windows. Everything goes beside

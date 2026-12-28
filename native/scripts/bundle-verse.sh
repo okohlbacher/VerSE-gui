@@ -15,7 +15,7 @@
 #                                     LC_RPATH @loader_path, ad-hoc signed; /usr/lib and /System left out
 #   Windows  bin/VerSE.exe, bin/*.dll the closure beside the exe (Windows has no RPATH; the exe's folder
 #                                     is searched first), with the Visual C++ runtime and vcomp140 (the one
-#                                     OpenMP runtime); the DLLs of Windows left out
+#                                     OpenMP runtime) and mimalloc; the DLLs of Windows left out
 #   share/OpenMS/{CHEMISTRY,CV,MAPPING,SCHEMAS,TOOLS}
 #   share/OpenMS/models/peptdeep_{ms2,rt}_dynamic.onnx    (builds with ONNX only), with AlphaPeptDeep's
 #                                     licence (Apache-2.0, native/licenses) and a NOTICE
@@ -330,7 +330,9 @@ cp "$SRC/LICENSE" "$lic/OpenMS-LICENSE.txt"
 [ -f "$BUILD/thirdparty_licenses.txt" ] && cp "$BUILD/thirdparty_licenses.txt" "$lic/"
 if [ -f "$BUILD/third_party_notices/files.txt" ]; then
   while IFS='|' read -r dest source; do
-    [ -n "$dest" ] && [ -f "$source" ] || continue
+    source=${source%$'\r'}  # (CMake writes CRLF on Windows)
+    [ -n "$dest" ] || continue
+    [ -f "$source" ] || die "the licence $source of third_party_notices/files.txt is missing"
     mkdir -p "$share/$(dirname "$dest")"
     cp "$source" "$share/$dest"
   done < "$BUILD/third_party_notices/files.txt"
@@ -456,6 +458,11 @@ fi
 tool=$OUT/bin/$(basename "$EXE")
 version=$(run_empty "$tool" --help 2>&1 | sed -n 's/^ *Version: *\([^ ]*\).*/\1/p' | head -n 1)
 [ -n "$version" ] || die "the bundled VerSE does not run: $(run_empty "$tool" --help 2>&1 | tail -n 5)"
+# WITH_MIMALLOC: mimalloc reports at the start of the process that it has replaced the C runtime's allocator
+if [ "$PLATFORM" = windows ]; then
+  grep -q 'malloc is redirected' <<<"$(run_empty MIMALLOC_VERBOSE=1 "$tool" --help 2>&1)" \
+    || die "the bundled VerSE does not allocate through mimalloc"
+fi
 # the GPU backend goes into the manifest if the bundled tool has the parameter of the GPU search
 if [ -n "$GPU" ]; then
   ini=$(native "$(mktemp)")
