@@ -57,7 +57,7 @@
   "name": "decoy_prefix",
   "value": "DECOY_",
   "type": "string",
-  "description": "Accession prefix prepended to decoy proteins when VerSE generates them (modes 'auto' without existing decoys, and 'generate'). Pre-existing decoys in the database are detected automatically (any common marker, used as prefix or suffix) and do not require this setting. Set it to the marker of decoys with an uncommon one: a database whose entries are the reverse of each other, but without a known marker, is refused.",
+  "description": "Accession prefix prepended to decoy proteins when VerSE generates them (modes 'auto' without existing decoys, and 'generate'). Pre-existing decoys in the database are detected automatically (any common marker, used as prefix or suffix) and do not require this setting. If the decoys of the database have an uncommon marker, set it to this marker: a database in which at least half of the entries are the reverse of another one, but have no known marker, is refused.",
   "tags": [
    "advanced"
   ]
@@ -91,7 +91,7 @@
   "name": "low_memory",
   "value": "auto",
   "type": "string",
-  "description": "Non-specific searches (peptide:enzyme_specificity=none; ignored otherwise): index the peptide masses, as the prefixes of one mother peptide per protein position, instead of the fragments of every peptidoform, and generate the fragments of the peptidoforms in the precursor window at query time. Finds the same candidates with a fraction of the memory (e.g. for immunopeptidomics against a human database), but takes more time per spectrum, the more the wider the precursor window. 'auto': where the CPU searches files, the memory does not hold the index of the fragments, and the spectra are so few that this is faster than a search of the database in parts (database:chunk_size 0).",
+  "description": "Non-specific searches (peptide:enzyme_specificity=none; ignored otherwise): index the peptide masses, as the prefixes of one mother peptide per protein position, instead of the fragments of every peptidoform, and generate the fragments of the peptidoforms in the precursor window at query time. Finds the same candidates with a fraction of the memory (e.g. for immunopeptidomics against a human database), but takes more time per spectrum, the more the wider the precursor window. 'auto' (default): as 'true' if the CPU searches files, the memory does not hold the index of the fragments, and there are so few spectra that this is faster than a search of the database in parts (database:chunk_size 0), else as 'false'.",
   "tags": [],
   "validStrings": [
    "auto",
@@ -161,7 +161,7 @@
   "name": "precursor:isotope_error_min",
   "value": -2,
   "type": "int",
-  "description": "Minimum precursor isotope error searched, in 13C spacings (1.00336 Da) added to the observed precursor mass: -1 finds a peptide whose first 13C isotope peak was selected as the precursor. The PSM meta value 'isotope_error' reports the opposite sign by default (see report:isotope_error_convention).",
+  "description": "Minimum precursor isotope error searched, in 13C spacings (1.00336 Da) added to the observed precursor mass: -1 finds a peptide whose first 13C isotope peak was selected as the precursor. The PSM meta value 'isotope_error' reports the opposite sign by default (see report:isotope_error_convention). A peptide that fits a spectrum at several isotope errors, with a precursor tolerance above 0.5 Da, is reported at the one closest to 0. Where it is listed at all of them (report:top_hits), -n comes before +n, in the sign of this parameter.",
   "tags": [],
   "min": -5,
   "max": 5
@@ -653,7 +653,7 @@
   "name": "percolator:max_train_psms",
   "value": 500000,
   "type": "int",
-  "description": "With 'rescore': the most PSMs Percolator trains a model on (0: all). Every PSM is scored, also beyond the cap. For a run with more PSMs, Percolator samples the training PSMs by spectrum (see 'rescoring:subset_mode'); for the model of the files of a multi-file search too small for a model of their own (trained on the files rescored on their own), each of these files contributes at most this many divided by the number of input files (reproducible random spectra), so that none dominates. The run log says when the training PSMs were sampled. Searches below the cap are not affected. Until all files of such a search are searched, VerSE keeps their PSMs before the rescoring for that model: all PSMs of the files too small, and of the others only their share (with 0, all PSMs of every file, also with the VerSE tool's -out_pin).",
+  "description": "With 'rescore': the most PSMs Percolator trains a model on (0: all). Every PSM is scored, also beyond the cap. For a run with more PSMs, Percolator samples the training PSMs by spectrum (see 'rescoring:subset_mode'); for the model of the files of a multi-file search too small for a model of their own (trained on the files rescored on their own), each of these files contributes at most this many divided by the number of input files (reproducible random spectra), so that none dominates, and all of them together at most 100000. The run log says when the training PSMs were sampled. Searches below the cap are not affected. Until all files of such a search are searched, VerSE keeps their PSMs before the rescoring for that model: all PSMs of the files too small, and of the others only their share (with 0, all PSMs of every file, also with the VerSE tool's -out_pin).",
   "tags": [
    "advanced"
   ],
@@ -702,7 +702,7 @@
   "name": "FDR:PSM",
   "value": 0,
   "type": "double",
-  "description": "Filter PSMs based on q-value (e.g., 0.05 = 5% FDR; 0 disables the filter). Target and decoy PSMs are filtered alike by the threshold; decoys that pass are kept (no decoy-specific stripping here — decoys are removed only at protein-FDR finalization). With 'rescore' (the default), the threshold applies to the Percolator q-values, the main score of the rescored PSMs. Without rescoring ('rescore' false, or a run that Percolator did not rescore), 0 computes no q-values: every PSM keeps its search engine score ('ln(hyperscore)') as main score, e.g. as input for Percolator or a downstream FDR step. Above 0, the target-decoy q-value (see FDR:PSM_groups) replaces the main score (the search engine score is kept as meta value 'ln(hyperscore)_score') and only the best hit of each spectrum is kept. If no PSM matched a decoy, the q-value of the T PSMs is the conservative 1/T (target-decoy competition with +1), so a lower threshold reports no PSM instead of lifting the filter. Needs decoys ('decoys' auto or generate); with 'ignore', a threshold above 0 is skipped with a warning (the QPX run view of the VerSE tool's -qpx_extended records per input whether the filter was applied: 'psm_fdr_applied'). Afterwards, the proteins that no remaining PSM references are removed. The final PSM FDR with FDR:protein > 0 (e.g. 0.01), a loose evidence threshold of the intermediates with FDR:protein 0 (e.g. 0.1; see there).",
+  "description": "Filter PSMs based on q-value (e.g., 0.05 = 5% FDR; 0 disables the filter). Target and decoy PSMs are filtered alike by the threshold; decoys that pass are kept (no decoy-specific stripping here — decoys are removed only at protein-FDR finalization). With 'rescore' (the default), the threshold applies to the Percolator q-values, the main score of the rescored PSMs. Without rescoring ('rescore' false, or a run that Percolator did not rescore), 0 computes no q-values: every PSM keeps its search engine score ('ln(hyperscore)') as main score, e.g. as input for Percolator or a downstream FDR step. Above 0, the target-decoy q-value (see FDR:PSM_groups) replaces the main score (the search engine score is kept as meta value 'ln(hyperscore)_score') and only the best hit of each spectrum is kept. The q-values are (decoys + 1) / targets (except with rescoring:use_pi0 'true', rescore_method 'reset' and a pooled FDR:PSM_scope), so a file with T target PSMs has none below 1/T: a lower threshold reports no PSM (with a warning that names the file's lowest q-value) instead of lifting the filter. Needs decoys ('decoys' auto or generate); with 'ignore', a threshold above 0 is skipped with a warning (the QPX run view of the VerSE tool's -qpx_extended records per input whether the filter was applied: 'psm_fdr_applied'). Afterwards, the proteins that no remaining PSM references are removed. The final PSM FDR with FDR:protein > 0 (e.g. 0.01), a loose evidence threshold of the intermediates with FDR:protein 0 (e.g. 0.1; see there).",
   "tags": [],
   "min": 0,
   "max": 1
@@ -711,7 +711,7 @@
   "name": "FDR:PSM_groups",
   "value": "scored_charges",
   "type": "string",
-  "description": "Target-decoy competitions of FDR:PSM. 'pooled' ranks all PSMs together. 'scored_charges' computes q-values separately for PSMs scored with different numbers of fragment charges (scoring:fragment_charges): HyperScore grows with the number of theoretical ions, so when multiply charged fragments are scored for precursors of charge 3 and above but not for charge 2, a pooled competition is dominated by the higher precursor charges. With singly charged fragments only (deisotoped, high-resolution spectra) there is one group, as with 'pooled'. With fragment:max_charge above 2, precursor charges of 4 and above form further groups, which accept few PSMs per run (tens), so their q-values (D/T, as FalseDiscoveryRate) are coarse. A group without decoy or without target PSMs falls back to 'pooled'.",
+  "description": "Target-decoy competitions of FDR:PSM. 'pooled' ranks all PSMs together. 'scored_charges' computes q-values separately for PSMs scored with different numbers of fragment charges (scoring:fragment_charges): HyperScore grows with the number of theoretical ions, so when multiply charged fragments are scored for precursors of charge 3 and above but not for charge 2, a pooled competition is dominated by the higher precursor charges. With singly charged fragments only (deisotoped, high-resolution spectra) there is one group, as with 'pooled'. With fragment:max_charge above 2, precursor charges of 4 and above form further groups with few PSMs per run. Their q-values ((decoys + 1) / targets) are coarse: a group reports either no target PSM or at least 1 / FDR:PSM of them (100 at 1 %), so a small group, or one with decoys among its best PSMs, reports none. A group without decoy or without target PSMs falls back to 'pooled'.",
   "tags": [
    "advanced"
   ],
