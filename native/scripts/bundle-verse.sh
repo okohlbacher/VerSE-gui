@@ -318,6 +318,11 @@ dotnet_version=
 for managed in "$BUILD/lib/managed" "$BUILD/bin/managed"; do
   if [ -f "$managed/ThermoWrapperManaged.dll" ]; then
     cp -R "$managed" "$OUT/bin/managed"
+    # .NET ends the process on a Linux without ICU (a plain Ubuntu, a container) unless its invariant mode is set
+    case $TRIPLET in *linux*)
+      sed -i 's/"configProperties": *{/&\n      "System.Globalization.Invariant": true,/' "$OUT/bin/managed/ThermoWrapperManaged.runtimeconfig.json"
+      grep -q '"System.Globalization.Invariant": true' "$OUT/bin/managed/ThermoWrapperManaged.runtimeconfig.json" || die "no invariant mode of .NET" ;;
+    esac
     bundle_dotnet
     break
   fi
