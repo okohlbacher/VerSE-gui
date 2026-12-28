@@ -9,9 +9,10 @@
 # 2. The bundled VerSE prints its version, from an empty environment (Windows: only Windows' folders on
 #    PATH).
 # 3. It searches the example (<example-dir>: Ecoli_MS2_small.mzML and Ecoli_K12_proteome.fasta, copied into a
-#    folder with a space in its name) from the command line with the example's settings, Percolator and PeptDeep:
-#    it has to end with 0, write the outputs the app reads, rescore with PeptDeep, and find more than 40 target
-#    PSMs at the example's PSM FDR of 2 % (75 with these settings).
+#    folder with a space in its name) from the command line with the example's settings, Percolator and PeptDeep,
+#    but at a PSM FDR of 5 %: the app searches the run twice, as two replicates, at 2 %; alone its lowest
+#    q-value, (decoys + 1) / targets, is 2.3 %. It has to end with 0, write the outputs the app reads, rescore
+#    with PeptDeep, and find more than 40 target PSMs (72 with these settings).
 #    The same in a folder named 'Größe ü', with the temporary folder there too, has to give the same number
 #    of PSMs.
 # 4. The app starts with --smoke-test (src-tauri/src/lib.rs): once its page has loaded it reports the page
@@ -107,7 +108,7 @@ search() { # <folder>: copies the example there and searches it as the app does 
     -database "$(native "$dir/Ecoli_K12_proteome.fasta")" \
     -out_qpx "$(native "$dir/qpx")" -qpx_extended -qpx_peak_window 100 -qpx_peak_top 100 -keep_decoys \
     -threads 3 -Search:rescore true -Search:peptdeep:enable -Search:peptdeep:instrument QE \
-    -Search:FDR:PSM 0.02 -Search:enzyme Trypsin/P -Search:peptide:missed_cleavages 2 \
+    -Search:FDR:PSM 0.05 -Search:enzyme Trypsin/P -Search:peptide:missed_cleavages 2 \
     -Search:modifications:fixed "Carbamidomethyl (C)" \
     -Search:modifications:variable "Oxidation (M)" "Acetyl (Protein N-term)" \
     -Search:fragment:mass_tolerance 0.5 -Search:fragment:mass_tolerance_unit Da >"$dir/out.txt" 2>&1
@@ -128,7 +129,7 @@ done
 target_psms() { sed -n 's/^\[VerSE\] Target\/decoy *: *\([0-9]*\) target.*/\1/p' "$1" | head -n 1; }
 psms=$(target_psms "$data/out.txt")
 [ -n "$psms" ] && [ "$psms" -gt 40 ] || die "the search found ${psms:-no} target PSMs, expected more than 40"
-echo "command-line search: $psms target PSMs at 2 % FDR, with PeptDeep, in ${seconds} s"
+echo "command-line search: $psms target PSMs at 5 % FDR, with PeptDeep, in ${seconds} s"
 
 # a folder name outside ASCII, the temporary folder too (Windows: VerSE.exe runs with the UTF-8 code page,
 # bundle_closure.py; without it the search read its inputs wrongly and failed in Percolator)
@@ -198,7 +199,7 @@ summary "### Start test ($platform)"
 summary ""
 summary "- package: \`$(basename "$PACKAGE")\`"
 summary "- bundled VerSE: \`$version\`"
-summary "- command-line search of the example with PeptDeep: $psms target PSMs at 2 % FDR, ${seconds} s"
+summary "- command-line search of the example with PeptDeep: $psms target PSMs at 5 % FDR, ${seconds} s"
 summary "- a folder named \`Größe ü\`: $wide_result"
 summary "- app \`--smoke-test\`: \`$report_installed\`"
 if [ -n "$report_linked" ]; then summary "- the app through a symbolic link: \`$report_linked\`"; fi
