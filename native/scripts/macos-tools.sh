@@ -5,7 +5,7 @@
 #   macos-tools.sh <folder>
 #
 # <folder> then holds
-#   bin/      autoconf, automake, libtoolize, bison, flex, ninja, ccache, pkg-config, cmake and dotnet, and nothing else
+#   bin/      autoconf, automake, libtoolize, bison, m4, flex, ninja, ccache, pkg-config, cmake and dotnet, and nothing else
 #             (libtool stays Apple's, and pkg-config does not find the libraries that the tools themselves use)
 #   libomp/   the OpenMP runtime, built for macOS 11 or later (Homebrew's is built for the macOS it is installed on);
 #             its licence is where bundle-verse.sh looks for it
@@ -53,7 +53,7 @@ fetch "$DOTNET" "$DOTNET_SHA512" "$OUT/download/dotnet.tar.gz"
 tar -xzf "$OUT/download/dotnet.tar.gz" -C "$OUT/dotnet"
 rm -rf "$OUT/download"
 
-for tool in autoconf autoheader autom4te autoreconf aclocal automake libtoolize bison flex ninja ccache; do
+for tool in autoconf autoheader autom4te autoreconf aclocal automake libtoolize bison m4 flex ninja ccache; do
   ln -s "../env/bin/$tool" "$OUT/bin/$tool"
 done
 # shellcheck disable=SC2016 # expanded by the script that is written here
@@ -64,5 +64,10 @@ ln -s ../dotnet/dotnet "$OUT/bin/dotnet"
 for tool in autoreconf automake bison flex ninja ccache pkg-config cmake dotnet; do
   "$OUT/bin/$tool" --version >/dev/null || { echo "error: $tool does not run" >&2; exit 1; }
 done
+# (bison takes the m4 of the PATH, and Apple's is too old for it)
+printf '%%%%\ns: ;\n%%%%\n' >"$OUT/test.y"
+PATH="$OUT/bin:$PATH" bison -o "$OUT/test.c" "$OUT/test.y"
+[ -s "$OUT/test.c" ] || { echo "error: bison writes no parser" >&2; exit 1; }
+rm "$OUT/test.y" "$OUT/test.c"
 echo "$state" >"$OUT/complete"
 echo "build tools: $OUT ($(du -sh "$OUT" | cut -f1))"
