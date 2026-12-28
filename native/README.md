@@ -260,12 +260,12 @@ counts as without ONNX, so `VERSE_BIN=src-tauri/resources/verse/bin/VerSE` is th
 
 ## macOS and Windows
 
-CI builds both (`.github/workflows/desktop.yml`, jobs `macos` and `windows`); there is no local machine for
-them. The same scripts run there:
+CI builds both (`.github/workflows/desktop.yml`, jobs `macos` and `windows`; the Mac is GitHub's or the owner's, "The Mac
+Studio" below). The same scripts run there:
 
-| Step | macOS (macos-15, arm64) | Windows (windows-2022, x64) |
+| Step | macOS (arm64) | Windows (windows-2022, x64) |
 | --- | --- | --- |
-| OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON"`, `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
+| OpenMS | `build-openms.sh` with `VCPKG_TRIPLET=arm64-osx-dynamic-sysroot-vcrel` (OpenMS's own macOS triplet, release builds only), `OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=<libomp> -DMT_REQUIRE_OPENMP=ON"` (Homebrew's libomp; on the Mac Studio conda-forge's), `MACOSX_DEPLOYMENT_TARGET=15.0` | `build-openms.sh` in Git Bash inside Visual Studio's developer environment, `CC=CXX=cl`, `VCPKG_TRIPLET=x64-windows-static-md-release` (OpenMS's own Windows triplet: the dependencies static, the C runtime dynamic), `-DMT_REQUIRE_OPENMP=ON` |
 | bundle | `bundle-verse.sh`: `bin/VerSE`, `lib/*.dylib` | `bundle-verse.sh`: `bin/VerSE.exe`, `bin/*.dll` |
 | package | `package-macos.sh`: `VerSE.app`, `.dmg` | `package-windows.sh`: the NSIS installer `*-setup.exe` |
 | test | `start-test.sh <dmg>`; `cargo test --test real_verse` with the bundled tool | `start-test.sh <setup.exe>`; the same |
@@ -279,7 +279,8 @@ with `lipo`, and an x86_64 libomp; that doubles the build and was left out. Inte
 libomp is built for it. `bundle-verse.sh` writes the newest minimum macOS of the bundled files into
 `build.json` (`minimumMacos`), and `package-macos.sh` refuses an app whose `minimumSystemVersion`
 (`src-tauri/tauri.macos.conf.json`) is older, so an older Mac says so at once instead of failing to load a
-library.
+library. `macos-floor.sh` checks each file of a new bundle and of the app: that it asks for no newer macOS, and that it
+imports no function which only the newer macOS of the build machine has.
 
 ### The closures (`bundle_closure.py`)
 
@@ -330,22 +331,26 @@ Windows OpenMS does not probe its install prefix at all (`File.cpp`: CMake's def
 
 ### Signing and notarization on macOS (`sign-macos.sh`)
 
-The job `macos` signs when the repository has the seven secrets `MACOS_CERTIFICATE_BASE64`,
-`MACOS_CERTIFICATE_PASSWORD`, `MACOS_KEYCHAIN_PASSWORD` (any password, for the job's own keychain),
-`MACOS_SIGNING_IDENTITY`, `MACOS_APPLE_ID`, `MACOS_TEAM_ID` and `MACOS_NOTARY_PASSWORD` (an app-specific password).
+The job `macos` signs when the repository has the six secrets `MACOS_CERTIFICATE_BASE64`,
+`MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGNING_IDENTITY`, `MACOS_APPLE_ID`, `MACOS_TEAM_ID` and
+`MACOS_NOTARY_PASSWORD` (an app-specific password).
 Without all of them a push or a manual run of `okohlbacher/VerSE-gui` fails; a pull request and a fork get packages with
 ad-hoc signatures. The steps:
 
 1. `package-macos.sh build` makes the app's program, before the certificate is in the keychain.
-2. `package-macos.sh bundle` with `MACOS_SIGN_IDENTITY`: `sign-macos.sh sign` signs every Mach-O file of
+2. `sign-macos.sh keychain` asks whether Apple can be reached, then makes a keychain for the job, with a random password:
+   the certificate, Apple's intermediate (`certs/DeveloperIDG2CA.cer`) and notarytool's credentials. No password is on a
+   command line, where other processes of the machine could read it. A trial signature has to lead to Apple's root.
+3. `package-macos.sh bundle` with `MACOS_SIGN_IDENTITY`: `sign-macos.sh sign` signs every Mach-O file of
    `resources/verse` in place (the .NET runtime's too), with the hardened runtime and a timestamp; Tauri then signs the
    app and the `.dmg`. The cache keeps the bundle with its ad-hoc signatures, so signing never rebuilds OpenMS.
-3. `sign-macos.sh notarize`: the `.dmg` is submitted, which gives the app and every program in it a ticket; the app in the
+4. `sign-macos.sh notarize`: the `.dmg` is submitted, which gives the app and every program in it a ticket; the app in the
    image is stapled, which makes a new image; that is signed, submitted and stapled. The log names each submission's id;
    a rejection prints Apple's list of issues. Apple decides within minutes, but on the first submission of a new app it
    can take hours: after 2 hours the job fails, and a re-run goes on from the cached bundle.
-4. The keychain is deleted. The start test and `real_verse`'s tests of the `.raw` file and the GPU run on the signed app.
-5. `sign-macos.sh verify`: Gatekeeper, the stapled tickets, and the signature of every Mach-O file. It writes
+5. `sign-macos.sh remove-keychain`, also after a failure: the keychain is deleted, and the account's search list is as it was
+   before; the step fails otherwise. The start test and `real_verse`'s tests of the `.raw` file and the GPU run on the signed app.
+6. `sign-macos.sh verify`: Gatekeeper, the stapled tickets, and the signature of every Mach-O file. It writes
    `<dmg>.notarized` into the artifact; the release job refuses a `.dmg` without it.
 
 `verse-cli-macos`, VerSE for the command line, holds the same signed files as the app. Apple has a ticket for each; a
@@ -452,7 +457,7 @@ example) the script supplies the sysroot's `libGLESv2.so.2`, alone in a folder o
 Jobs: `linux` (x64 and arm64, below), `macos` and `windows` (see "macOS and Windows": each builds OpenMS when its bundle is not
 cached, with vcpkg's binary cache and ccache; the vcpkg dependencies are built by a configure step of their own
 and saved before OpenMS is built, so a first run that runs out of time keeps them), `shim` (`cargo test` on
-macOS and Windows, minutes after a push) and `release`. Concurrency is per job and platform: a push waits for
+macOS and Windows, minutes after a push), `macos-runner` (which Mac, next section) and `release`. Concurrency is per job and platform: a push waits for
 the running build of its platform instead of cancelling it. GitHub keeps at most 10 GB of Actions caches per
 repository and evicts the least recently used beyond that; ccache's objects are saved under a key per run
 (`…-<run id>-<attempt>`) and vcpkg's binary and asset caches under the hash of their content, so each failed or
@@ -508,6 +513,72 @@ tags `main`'s head (after checking that the version is `main`'s and that `main`'
 release job on the tag. With `publish` checked it waits for the release job and then publishes the draft: a whole
 release in one run. Before that, the version is set on `main` with `node scripts/bump-version.mjs <version>` (through a
 pull request). The steps for a Claude session are in `CLAUDE.md`, "Releasing".
+
+### The Mac Studio (`tools/studio-runner/`)
+
+The macOS jobs (`macos` and the macOS part of `shim`) run on the owner's Mac Studio, a self-hosted runner with the label
+`studio-verse`, or on GitHub's `macos-15`. The job `macos-runner` (`choose.sh`) decides, and its summary says why:
+
+- the input `macos_runner` of a manual run (`studio` or `github`), else the repository variable `MACOS_RUNNER`, else the
+  Studio. `gh variable set MACOS_RUNNER --body github` sends all later runs to GitHub, `gh variable delete MACOS_RUNNER`
+  back.
+- The Studio takes only runs of okohlbacher/VerSE-gui that okohlbacher started, and re-started: pushes to `main`, manual
+  runs, and own pull requests from a branch of the repository. Everything else goes to GitHub's runners, also every run
+  of a fork of the repository, which needs no change for that.
+
+**The gate.** The repository is public, and a pull request can change the workflow. So the runner checks each job
+itself, before the job's first step (`job-started.sh`): the repository, the workflow file, the event and its branch, the
+owner as actor, triggering actor, sender and author of the pull request. It kills the worker of any other job, so that
+not even its `always()` steps run. In the repository's settings, Actions › General, approval for workflows of fork pull
+requests should be "Require approval for all external contributors"; such a job then does not reach the runner.
+
+**What stays on the machine.** `clean.sh` runs after each job and before the next: it stops processes the job left,
+detaches its disk images, deletes its keychain, the workspace and the temporary files. The jobs have a home, a temporary
+folder and a `PATH` of their own in the runner's folder, without Homebrew's programs. Of the home only the toolchains
+and downloads stay (Rust, crates, npm's packages, node), 25 GB at most. The bundled VerSE comes from GitHub's cache
+under the key of `macos-15` when it is there, so both Macs package the same files. (The cache is packed with zstd, the
+one program the runner takes from Homebrew.) The signing key is on the machine only during a job, in its keychain
+("Signing and notarization on macOS").
+
+**OpenMS on the Studio.** Without a bundle of the pin in the cache the Studio builds OpenMS as `macos-15` does, with 12
+jobs instead of 3 and with cache keys of its own (`…-studio-…`), which GitHub's Macs never take; only the downloads,
+which are checked by their SHA-512 (vcpkg's assets, the .NET runtime), are shared. Nothing is installed for it:
+`macos-tools.sh` puts pinned tools, libomp and the .NET SDK into the jobs' home (autoconf to ccache from conda-forge,
+`toolchain/macos-tools.lock`; 1 GB). libomp is conda-forge's, which runs on macOS 11 or later: Homebrew's libraries are
+built for the macOS of the machine they are installed on, so CMake is kept out of its folder
+(`CMAKE_IGNORE_PREFIX_PATH`), and the job fails when the build takes something from there all the same. The compiler and
+the SDK are those of the Studio's Command Line Tools, newer than on `macos-15`, with 15.0 as the deployment target;
+`macos-floor.sh` has to pass before the bundle is saved. For a bundle from `macos-15`, start the workflow with
+`macos_runner` = `github` after moving the pin. To take a newer version of a tool, change its URL and checksum in the
+lock or the script.
+
+**Installing.** `install.sh` on the Studio, in the account that is logged in at its desktop; its head says how the
+registration token gets there. `--dry-run` shows what it would do. Run it again after a change of the scripts: they are
+copied, so that no branch can change the gate. `--uninstall` removes it. The account's login keychain has to hold Apple's
+intermediate certificate (`certs/DeveloperIDG2CA.cer`), because codesign does not take it from a job's keychain; the
+script checks that. `test.sh` tests all of the folder's scripts
+without a runner (on Linux, as in the workflow `ui`, the choice and the gate only).
+
+**Pausing it.** The jobs run at nice 10 with up to 12 compiler processes, and disturb time measurements on the Studio
+all the same: `install.sh --stop` before, `install.sh --start` after. (It refuses while a job runs.) Meanwhile, and when
+the Studio is down or nobody is logged in after a restart, jobs wait for it, up to a day: cancel the run and start it
+with `macos_runner` = `github`, or set `MACOS_RUNNER`. One job runs at a time. After two weeks without contact GitHub
+removes a runner: `install.sh --uninstall` then, and install it anew.
+
+**The desktop.** The start test opens the app's window twice for a few seconds, each time a copy of its own in the job's
+temporary folder; it does not touch a VerSE that is running or installed, and its data go to the jobs' home (but for
+what WebKit keeps of a page, which is always in the account's Library). The `.dmg` is made without the Finder.
+
+**What remains as a risk.** The jobs run in the account of the desktop. The gate, the own home and the clean-up keep
+strangers out and accidents small, but code that runs in an accepted job (an npm package, a crate, an action) could read
+that account's files or leave something behind, which it could not do on GitHub's machines, which are thrown away. The
+same holds the other way round: whatever else runs in that account, other repositories' runners too, can use the signing key
+while a job has its keychain open. So no runner there may take strangers' jobs.
+Against that stand the lock files and the third-party actions pinned to commits; an account of its own for the runner
+would be the next step. The app's own program is linked with the Studio's SDK, which is newer than that of `macos-15`:
+macOS can treat such an app differently (its look, for example), and its minimum macOS stays 15.0. A bundle built on the
+Studio holds the names of the build's folders (in messages of OpenMS and the libraries), as one of GitHub's does; those
+of the Studio name its account.
 
 ### GCC 13 (`toolchain/`, `scripts/gcc13.sh`)
 

@@ -33,6 +33,8 @@ asked to make a release, e.g. 0.2.0:
 2. **Wait** for `main`'s `desktop.yml` push run of the merge commit to pass (Actions; the release is made from its
    packages). It also signs the macOS packages and has Apple notarize them (`native/README.md`, "Signing and
    notarization on macOS"); when Apple takes longer than the job waits, re-run the job.
+   Its macOS jobs run on the owner's Mac Studio. When they stay queued, it is down or paused: `native/README.md`, "The Mac
+   Studio".
 3. **Tag and publish in one run:** run the workflow `tag-release.yml` ("Tag release") on ref `main` with the inputs
    `version: 0.2.0` and `publish: true` (with the GitHub tools: the Actions "run workflow" call). It checks the version
    and the passed run, tags `main`'s head `desktop-native-v0.2.0`, starts `desktop.yml` on the tag (its release job

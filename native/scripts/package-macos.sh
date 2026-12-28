@@ -19,7 +19,8 @@
 #
 # Checks: the bundle's minimum macOS (build.json, minimumMacos) is not newer than the app's
 # (minimumSystemVersion); the bundle inside the app is the same files, still relocatable and validly
-# signed (bundle_closure.py macho-verify).
+# signed (bundle_closure.py macho-verify); every program and library runs on that macOS, whichever Mac built it
+# (macos-floor.sh).
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
@@ -70,6 +71,7 @@ inside=$app/Contents/Resources/resources/verse
 [ -x "$inside/bin/VerSE" ] || die "$inside/bin/VerSE is missing"
 diff -r "$VERSE" "$inside" || die "the app's resources/verse is not the bundle"
 python3 -I "$ROOT/native/scripts/bundle_closure.py" macho-verify "$inside"
+"$ROOT/native/scripts/macos-floor.sh" "$app"
 [ -s "$app/Contents/Resources/resources/notices/THIRD-PARTY-NOTICES.txt" ] || die "the app has no third-party notices"
 codesign --verify --verbose=1 "$app"
 codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Signature|Format|CodeDirectory|Authority)' || true

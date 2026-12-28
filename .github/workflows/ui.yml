@@ -32,6 +32,8 @@ jobs:
           cache: npm
       # no path of a developer's machine or an internal server in the repository (scripts, docs, fixtures)
       - run: node scripts/check-paths.mjs
+      # which runs may use the owner's Mac Studio, and what its runner refuses
+      - run: tools/studio-runner/test.sh
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:ui

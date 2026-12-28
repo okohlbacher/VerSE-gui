@@ -35,7 +35,8 @@ die() { echo "error: $*" >&2; exit 1; }
 summary() { if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$*" >> "$GITHUB_STEP_SUMMARY"; fi; }
 # (canonical: on macOS mktemp's /var/folders/... goes through the link /var, and Tauri refuses an app
 # path with a link in it, StartingBinary, so its resource folder would not be found)
-work=$(cd "$(mktemp -d)" && pwd -P)
+# (a template, as macOS's mktemp takes no notice of TMPDIR without one)
+work=$(cd "$(mktemp -d "${TMPDIR:-/tmp}/start-test.XXXXXX")" && pwd -P)
 trap 'rm -rf "$work"' EXIT
 wide_root="$work/Größe ü"
 mkdir -p "$wide_root/install" "$wide_root/temp"

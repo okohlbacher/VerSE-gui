@@ -9,6 +9,8 @@
 # - macos signs with the Developer ID and has Apple notarize the packages, with the repository's secrets MACOS_*
 #   (native/scripts/sign-macos.sh); a fork's pull request has none and gets ad-hoc signatures.
 # - shim: the shim's tests (cargo test) on macOS and Windows, which need no OpenMS, for quick answers.
+# - macos-runner: where the macOS jobs run, the owner's Mac Studio (a self-hosted runner) or GitHub's macos-15
+#   (tools/studio-runner, native/README.md "The Mac Studio").
 # A tag desktop-native-v* makes a draft release with the packages of the tested main run of the tagged
 # commit (a tag run builds nothing: it releases the packages that main's run built and tested).
 #
@@ -31,6 +33,12 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      macos_runner:
+        description: "The macOS jobs: the Mac Studio (the owner's runs only) or GitHub's macos-15; default: the variable MACOS_RUNNER, else the Studio"
+        type: choice
+        options: [default, studio, github]
+        default: default
 
 permissions:
   contents: read
@@ -414,15 +422,43 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # The Studio takes only the owner's own runs of this repository, and checks that itself before a job's first step
+  # (tools/studio-runner/job-started.sh). A fork gets GitHub's macos-15.
+  macos-runner:
+    name: The macOS runner
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    outputs:
+      runs-on: ${{ steps.choose.outputs.runs-on }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: choose
+        env:
+          EVENT: ${{ github.event_name }}
+          WANT: ${{ inputs.macos_runner }}
+          VARIABLE: ${{ vars.MACOS_RUNNER }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+          TRIGGERING: ${{ github.triggering_actor }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: tools/studio-runner/choose.sh
+
   # The shim's tests on macOS and Windows (cargo test: the fake tool, no OpenMS), minutes after a push.
+  # (Here and in the job macos every action is named by its commit, not by a name that can move: they run on the Studio, a
+  # machine that stays, and macos gets the signing secrets.)
   shim:
     name: Shim tests (${{ matrix.os }})
+    needs: macos-runner
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
-    runs-on: ${{ matrix.os }}
+        os: [macos, windows-2025]
+    runs-on: ${{ matrix.os == 'macos' && fromJSON(needs.macos-runner.outputs.runs-on) || matrix.os }}
     timeout-minutes: 60
     concurrency:
       group: desktop-shim-${{ matrix.os }}-${{ github.ref }}
@@ -434,13 +470,17 @@ jobs:
       # (scripts and fixtures as they are in git, LF; .gitattributes says so too)
       - run: git config --global core.autocrlf false
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
+        with:
+          toolchain: stable
 
-      - uses: Swatinem/rust-cache@v2
+      # (not on the Studio: its crates stay in the runner's folder, and this action deletes what it does not know there)
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment == 'github-hosted'
         with:
           workspaces: src-tauri
           # (its own: the debug test build; the long jobs' cache holds their release build)
@@ -458,9 +498,10 @@ jobs:
   # OpenMP runtime is Homebrew's libomp, which is arm64 on these runners; a universal build would need a
   # second build on an Intel runner, merged with lipo (native/README.md).
   macos:
-    name: macOS (arm64, macos-15)
+    name: macOS (arm64)
+    needs: macos-runner
     if: ${{ !startsWith(github.ref, 'refs/tags/') }}
-    runs-on: macos-15
+    runs-on: ${{ fromJSON(needs.macos-runner.outputs.runs-on) }}
     timeout-minutes: 360
     concurrency:
       group: desktop-macos-${{ github.ref }}
@@ -468,12 +509,12 @@ jobs:
     env:
       # as OpenMS's CI (arm64-osx-dynamic-sysroot), release builds only
       TRIPLET: arm64-osx-dynamic-sysroot-vcrel
-      # the runner's macOS, as OpenMS's CI: Homebrew's libomp is built for it (tauri.macos.conf.json)
+      # GitHub's macos-15, as OpenMS's CI: Homebrew's libomp is built for it there (tauri.macos.conf.json, macos-floor.sh)
       MACOSX_DEPLOYMENT_TARGET: '15.0'
       HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: 1
       HOMEBREW_NO_AUTO_UPDATE: 1
     steps:
-      # The packages are signed and notarized when all seven secrets are there. Without them, a pull request (a fork's has
+      # The packages are signed and notarized when all six secrets are there. Without them, a pull request (a fork's has
       # none) and a run in a fork go on with ad-hoc signatures, and a push or a manual run here fails: macOS refuses to
       # open such packages as they are.
       - name: Signing
@@ -482,7 +523,6 @@ jobs:
         env:
           MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
           MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
           MACOS_APPLE_ID: ${{ secrets.MACOS_APPLE_ID }}
           MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
@@ -490,8 +530,8 @@ jobs:
           AD_HOC_ALLOWED: ${{ github.event_name == 'pull_request' || github.repository != 'okohlbacher/VerSE-gui' }}
         run: |
           missing=
-          for name in MACOS_CERTIFICATE_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_KEYCHAIN_PASSWORD \
-            MACOS_SIGNING_IDENTITY MACOS_APPLE_ID MACOS_TEAM_ID MACOS_NOTARY_PASSWORD; do
+          for name in MACOS_CERTIFICATE_BASE64 MACOS_CERTIFICATE_PASSWORD MACOS_SIGNING_IDENTITY \
+            MACOS_APPLE_ID MACOS_TEAM_ID MACOS_NOTARY_PASSWORD; do
             [ -n "${!name}" ] || missing="$missing $name"
           done
           if [ -z "$missing" ]; then
@@ -504,7 +544,7 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
@@ -519,27 +559,54 @@ jobs:
           [[ $repo =~ ^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$ ]] || { echo "native/OPENMS_REPO holds no owner/name" >&2; exit 1; }
           echo "repo=$repo" >> "$GITHUB_OUTPUT"
 
+      # What the Studio builds has cache keys of its own, so that it is never taken for a build of GitHub's macos-15, which
+      # both take first. (Its bundle's key also names the tools, which on macos-15 are Homebrew's.)
+      - name: The build machine
+        id: machine
+        env:
+          SOURCES: ${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          TOOLS: ${{ hashFiles('native/scripts/macos-tools.sh', 'native/toolchain/macos-tools.lock') }}
+        run: |
+          bundle=verse-bundle-v1-macos-15-$TRIPLET-$SOURCES
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            name=studio jobs=12 own_bundle=verse-bundle-v1-studio-$TRIPLET-$SOURCES-$TOOLS
+          else
+            name=macos-15 jobs=3 own_bundle=$bundle
+          fi
+          printf '%s\n' "name=$name" "jobs=$jobs" "bundle=$bundle" "own-bundle=$own_bundle" >> "$GITHUB_OUTPUT"
+
       - name: Restore the bundled VerSE
         id: bundle
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/resources/verse
-          key: verse-bundle-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/bundle_closure.py', 'native/licenses/**') }}
+          key: ${{ steps.machine.outputs.bundle }}
+          restore-keys: ${{ steps.machine.outputs.own-bundle }}
 
       # --- OpenMS (only without a bundle in the cache) ------------------------------------------------
       - name: Build tools for OpenMS
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: |
-          brew install autoconf autoconf-archive automake libtool pkg-config ninja bison flex libomp ccache
-          echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ]; then
+            # nothing is installed on the Studio: pinned tools in the runner's own home. CMake would also look into Homebrew's
+            # folder, whose libraries are built for the Studio's macOS
+            tools=$HOME/build-tools
+            native/scripts/macos-tools.sh "$tools"
+            echo "$tools/bin" >> "$GITHUB_PATH"
+            echo "OPENMS_CMAKE_ARGS=-DOpenMP_ROOT=$tools/libomp -DMT_REQUIRE_OPENMP=ON -DDOTNET_EXECUTABLE=$tools/dotnet/dotnet -DCMAKE_IGNORE_PREFIX_PATH=/opt/homebrew;/usr/local" >> "$GITHUB_ENV"
+          else
+            brew install autoconf autoconf-archive automake libtool pkg-config ninja bison flex libomp ccache
+            echo "$(brew --prefix bison)/bin" >> "$GITHUB_PATH"
+            echo "$(brew --prefix flex)/bin" >> "$GITHUB_PATH"
+            echo "OPENMS_CMAKE_ARGS=-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" >> "$GITHUB_ENV"
+          fi
           df -h "$GITHUB_WORKSPACE"
           sysctl -n hw.ncpu hw.memsize
           clang --version
 
       - name: Check out OpenMS at the pin
-        if: steps.bundle.outputs.cache-hit != 'true'
-        uses: actions/checkout@v7
+        if: steps.bundle.outputs.cache-matched-key == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ steps.pin.outputs.repo }}
           ref: ${{ steps.pin.outputs.commit }}
@@ -547,20 +614,20 @@ jobs:
           persist-credentials: false
 
       - name: vcpkg (the OpenMS submodule)
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: git -C openms submodule update --init --depth 1 vcpkg
 
       # (vcpkg's asset cache: as in the Linux job)
       - name: Restore vcpkg's asset cache
         id: assets
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-assets
           key: vcpkg-assets-v1-${{ runner.os }}
           restore-keys: vcpkg-assets-v1-${{ runner.os }}-
 
       - name: vcpkg's asset cache for the build
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: |
           mkdir -p vcpkg-assets
           assets=$PWD/vcpkg-assets
@@ -568,46 +635,49 @@ jobs:
           echo "X_VCPKG_ASSET_SOURCES=clear;x-azurl,file://$assets/,,readwrite" >> "$GITHUB_ENV"
 
       - name: Restore vcpkg's binary cache
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: vcpkg
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-bincache
-          key: vcpkg-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
+          key: vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}
           restore-keys: |
-            vcpkg-v1-macos-15-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
-            vcpkg-v1-macos-15-${{ env.TRIPLET }}-
+            vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-
+            vcpkg-v1-${{ steps.machine.outputs.name }}-${{ env.TRIPLET }}-
 
       - name: Restore ccache's objects
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: ccache
-        uses: actions/cache/restore@v6
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
-          key: ccache-v1-macos-15-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          key: ccache-v1-${{ steps.machine.outputs.name }}-${{ steps.pin.outputs.commit }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
-            ccache-v1-macos-15-${{ steps.pin.outputs.commit }}-
-            ccache-v1-macos-15-
+            ccache-v1-${{ steps.machine.outputs.name }}-${{ steps.pin.outputs.commit }}-
+            ccache-v1-${{ steps.machine.outputs.name }}-
 
       - name: The vcpkg dependencies (OpenMS's configure)
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         id: configure
         timeout-minutes: 300
         env:
-          JOBS: 3
-          VCPKG_MAX_CONCURRENCY: 3
+          JOBS: ${{ steps.machine.outputs.jobs }}
+          VCPKG_MAX_CONCURRENCY: ${{ steps.machine.outputs.jobs }}
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
           OPENMS_CONFIGURE_ONLY: 1
         run: |
-          OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" \
-            native/scripts/build-openms.sh openms openms/build
+          native/scripts/build-openms.sh openms openms/build
+          if [ "$RUNNER_ENVIRONMENT" = self-hosted ] && grep -m 3 -E '(/opt/homebrew|/usr/local)/(include|lib|opt)' openms/build/build.ninja; then
+            echo "::error::OpenMS's build takes the lines above from what is installed on the Studio (CMAKE_IGNORE_PREFIX_PATH)"
+            exit 1
+          fi
           df -h "$GITHUB_WORKSPACE"
 
       - name: Save vcpkg's binary cache
-        if: always() && steps.bundle.outputs.cache-hit != 'true' && hashFiles('vcpkg-bincache/**') != ''
-        uses: actions/cache/save@v6
+        if: always() && steps.bundle.outputs.cache-matched-key == '' && hashFiles('vcpkg-bincache/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-bincache
           key: ${{ steps.vcpkg.outputs.cache-primary-key }}-${{ hashFiles('vcpkg-bincache/**') }}
@@ -618,7 +688,7 @@ jobs:
       # 120 s, which failed the job after the dependencies were built and before OpenMS was.
       - name: What vcpkg's asset cache holds
         id: assets-now
-        if: always() && steps.bundle.outputs.cache-hit != 'true'
+        if: always() && steps.bundle.outputs.cache-matched-key == ''
         shell: bash
         run: |
           [ -d vcpkg-assets ] || exit 0
@@ -629,19 +699,19 @@ jobs:
           echo "$(printf '%s\n' "$names" | wc -l) files, $(du -sh vcpkg-assets | cut -f1)"
       - name: Save vcpkg's asset cache
         if: >-
-          always() && steps.bundle.outputs.cache-hit != 'true' && steps.assets-now.outputs.hash != '' &&
+          always() && steps.bundle.outputs.cache-matched-key == '' && steps.assets-now.outputs.hash != '' &&
           steps.assets.outputs.cache-matched-key != format('{0}-{1}', steps.assets.outputs.cache-primary-key, steps.assets-now.outputs.hash)
-        uses: actions/cache/save@v6
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: vcpkg-assets
           key: ${{ steps.assets.outputs.cache-primary-key }}-${{ steps.assets-now.outputs.hash }}
 
       - name: Build OpenMS (libOpenMS and VerSE)
-        if: steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
+        if: steps.bundle.outputs.cache-matched-key == '' && steps.configure.outcome == 'success'
         id: openms
         env:
-          JOBS: 3
-          VCPKG_MAX_CONCURRENCY: 3
+          JOBS: ${{ steps.machine.outputs.jobs }}
+          VCPKG_MAX_CONCURRENCY: ${{ steps.machine.outputs.jobs }}
           VCPKG_BINARY_CACHE: ${{ github.workspace }}/vcpkg-bincache
           VCPKG_INSTALL_OPTIONS: --clean-after-build
           VCPKG_TRIPLET: ${{ env.TRIPLET }}
@@ -653,58 +723,60 @@ jobs:
           CCACHE_COMPRESS: 'true'
         run: |
           ccache --zero-stats
-          OPENMS_CMAKE_ARGS="-DOpenMP_ROOT=$(brew --prefix libomp) -DMT_REQUIRE_OPENMP=ON" \
-            native/scripts/build-openms.sh openms openms/build
+          native/scripts/build-openms.sh openms openms/build
           ccache --show-stats
           df -h "$GITHUB_WORKSPACE"
 
       - name: Save ccache's objects
-        if: always() && steps.bundle.outputs.cache-hit != 'true' && steps.configure.outcome == 'success'
-        uses: actions/cache/save@v6
+        if: always() && steps.bundle.outputs.cache-matched-key == '' && steps.configure.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .ccache
           key: ${{ steps.ccache.outputs.cache-primary-key }}
 
       # bundle-verse.sh downloads Microsoft's .NET runtime (pinned and checked by SHA-512) into VERSE_DOTNET_CACHE
       - name: Restore the .NET runtime download
-        if: steps.bundle.outputs.cache-hit != 'true'
-        uses: actions/cache@v6
+        if: steps.bundle.outputs.cache-matched-key == ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dotnet-download
           key: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('native/scripts/bundle-verse.sh') }}
           restore-keys: dotnet-runtime-v1-${{ runner.os }}-${{ runner.arch }}-
 
       - name: Bundle VerSE
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         env:
           VERSE_DOTNET_CACHE: ${{ github.workspace }}/dotnet-download
-        run: native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
+        run: |
+          native/scripts/bundle-verse.sh openms/build src-tauri/resources/verse
+          native/scripts/macos-floor.sh src-tauri/resources/verse
 
       - name: Save the bundled VerSE
-        if: steps.bundle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6
+        if: steps.bundle.outputs.cache-matched-key == ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: src-tauri/resources/verse
-          key: ${{ steps.bundle.outputs.cache-primary-key }}
+          key: ${{ steps.machine.outputs.own-bundle }}
 
       # the build machine's OpenMS (its share/OpenMS, models and tool registry are compiled into the bundle
       # as paths) goes, so that the tests below see the bundle as a user's machine does
       - name: Remove the OpenMS build
-        if: steps.bundle.outputs.cache-hit != 'true'
+        if: steps.bundle.outputs.cache-matched-key == ''
         run: rm -rf openms vcpkg-bincache .ccache
 
       # --- the app ----------------------------------------------------------------------------------------
-      - uses: actions/setup-node@v7
+      # (what the Studio keeps from job to job, npm's and cargo's downloads, needs no cache at GitHub)
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-          cache: npm
+          cache: ${{ runner.environment == 'github-hosted' && 'npm' || '' }}
 
-      # (by commit, not by a name that can move: this job gets the signing secrets)
       - uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master, 2026-12-10
         with:
           toolchain: stable
 
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: runner.environment == 'github-hosted'
         with:
           workspaces: src-tauri
           shared-key: desktop-package
@@ -712,7 +784,10 @@ jobs:
       - run: npm ci
 
       - name: The bundled VerSE
+        env:
+          FROM: ${{ steps.bundle.outputs.cache-matched-key || steps.machine.outputs.own-bundle }}
         run: |
+          echo "Bundled VerSE: \`$FROM\`" | tee -a "$GITHUB_STEP_SUMMARY"
           cat src-tauri/resources/verse/build.json
           # (the GPU search of this platform, written by bundle-verse.sh)
           gpu=$(node -p 'require("./src-tauri/resources/verse/build.json").gpu || "none"')
@@ -733,7 +808,9 @@ jobs:
           echo "$sum  $raw" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
           echo "VERSE_RAW_FILE=$raw" >> "$GITHUB_ENV"
 
+      # (time limits from here on: a program that hangs would hold the Studio's one runner for six hours)
       - name: The shim with the bundled VerSE (real_verse)
+        timeout-minutes: 60
         working-directory: src-tauri
         env:
           VERSE_BIN: ${{ github.workspace }}/src-tauri/resources/verse/bin/VerSE
@@ -744,46 +821,28 @@ jobs:
       # package that means harm (it could leave something behind on this machine): against that, the lock files and the
       # commits above fix what runs here.
       - name: The app's program
+        timeout-minutes: 60
         run: native/scripts/package-macos.sh build
 
-      # into a keychain of its own, deleted below
+      # into a keychain of its own, with notarytool's credentials, deleted below
       - name: Import the Developer ID certificate
         id: certificate
         if: steps.sign.outputs.sign == 'true'
-        shell: bash
+        timeout-minutes: 30
         env:
           MACOS_CERTIFICATE_BASE64: ${{ secrets.MACOS_CERTIFICATE_BASE64 }}
           MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
-          MACOS_KEYCHAIN_PASSWORD: ${{ secrets.MACOS_KEYCHAIN_PASSWORD }}
-          MACOS_SIGNING_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_SIGN_IDENTITY: ${{ secrets.MACOS_SIGNING_IDENTITY }}
+          MACOS_APPLE_ID: ${{ secrets.MACOS_APPLE_ID }}
+          MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
+          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
         run: |
-          keychain=$RUNNER_TEMP/signing.keychain-db
-          security create-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$keychain"
-          security set-keychain-settings -lut 21600 "$keychain"
-          security unlock-keychain -p "$MACOS_KEYCHAIN_PASSWORD" "$keychain"
-          printf '%s' "$MACOS_CERTIFICATE_BASE64" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
-          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$MACOS_CERTIFICATE_PASSWORD" \
-            -t cert -f pkcs12 -T /usr/bin/codesign
-          rm "$RUNNER_TEMP/certificate.p12"
-          # codesign may use the key without asking, and finds the keychain in the search list
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$MACOS_KEYCHAIN_PASSWORD" "$keychain" >/dev/null
-          security list-keychains -d user | xargs security list-keychains -d user -s "$keychain"
-          # Apple notarizes only what a "Developer ID Application" certificate signs (not "Apple Development" or
-          # "Apple Distribution")
-          identity=$(security find-identity -v -p codesigning "$keychain" \
-            | sed -n 's/.*"\(Developer ID Application: .*\)"$/\1/p' | head -n 1)
-          if [ -z "$identity" ]; then
-            echo "::error::MACOS_CERTIFICATE_BASE64 holds no valid 'Developer ID Application' identity"
-            exit 1
-          fi
-          if [ "$identity" != "$MACOS_SIGNING_IDENTITY" ]; then
-            echo "::error::MACOS_SIGNING_IDENTITY is not the identity of the certificate ($identity)"
-            exit 1
-          fi
-          echo "identity=$identity" >> "$GITHUB_OUTPUT"
+          native/scripts/sign-macos.sh keychain "$RUNNER_TEMP/signing.keychain-db"
+          echo "identity=$MACOS_SIGN_IDENTITY" >> "$GITHUB_OUTPUT"
 
       # (signs src-tauri/resources/verse in place; the bundle in the cache was saved before, with its ad-hoc signatures)
       - name: Packages (.app, .dmg)
+        timeout-minutes: 60
         env:
           MACOS_SIGN_IDENTITY: ${{ steps.certificate.outputs.identity }}
         run: native/scripts/package-macos.sh bundle
@@ -792,24 +851,22 @@ jobs:
         if: steps.sign.outputs.sign == 'true'
         env:
           MACOS_SIGN_IDENTITY: ${{ steps.certificate.outputs.identity }}
-          MACOS_APPLE_ID: ${{ secrets.MACOS_APPLE_ID }}
-          MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
-          MACOS_NOTARY_PASSWORD: ${{ secrets.MACOS_NOTARY_PASSWORD }}
+          MACOS_KEYCHAIN: ${{ runner.temp }}/signing.keychain-db
         run: native/scripts/sign-macos.sh notarize src-tauri/target/release/bundle/dmg/*.dmg
 
       - name: Delete the signing keychain
-        if: always() && steps.sign.outputs.sign == 'true'
-        run: |
-          rm -f "$RUNNER_TEMP/certificate.p12"
-          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+        if: always() && steps.sign.outputs.sign == 'true' && steps.certificate.outcome != 'skipped'
+        run: native/scripts/sign-macos.sh remove-keychain "$RUNNER_TEMP/signing.keychain-db"
 
       - name: Start test of the .dmg
+        timeout-minutes: 30
         run: native/scripts/start-test.sh src-tauri/target/release/bundle/dmg/*.dmg src-tauri/resources/example
 
       # the hardened runtime restricts .NET's compiler and which libraries load: the .raw file and the GPU search once
       # more, with the VerSE of the signed app
       - name: The signed VerSE (real_verse, .raw file and GPU)
         if: steps.sign.outputs.sign == 'true'
+        timeout-minutes: 30
         working-directory: src-tauri
         env:
           VERSE_BIN: ${{ github.workspace }}/src-tauri/target/release/bundle/macos/VerSE.app/Contents/Resources/resources/verse/bin/VerSE
@@ -819,6 +876,7 @@ jobs:
       # writes <dmg>.notarized, which the release job asks for
       - name: The .dmg is signed and notarized
         if: steps.sign.outputs.sign == 'true'
+        timeout-minutes: 60
         env:
           MACOS_TEAM_ID: ${{ secrets.MACOS_TEAM_ID }}
         run: native/scripts/sign-macos.sh verify src-tauri/target/release/bundle/dmg/*.dmg
@@ -842,14 +900,14 @@ jobs:
       # VerSE for the command line: the bundle of the app (a .tar.gz, as an artifact does not keep the executable bits)
       - name: VerSE for the command line
         run: tar -C src-tauri/resources -czf verse-cli.tar.gz verse
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verse-cli-macos
           path: verse-cli.tar.gz
           if-no-files-found: error
           retention-days: 14
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: verse-desktop-macos
           path: |
