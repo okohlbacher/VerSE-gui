@@ -300,7 +300,9 @@ dylibbundler. `macho-verify` checks a bundle again, also the copy inside `VerSE.
 
 **Windows.** OpenMS links its vcpkg dependencies statically, so VerSE's closure is OpenMS's own DLLs
 (`OpenMS.dll`, `OpenMS_CLI.dll`, `OpenSwathAlgo.dll`), `mimalloc.dll` with `mimalloc-redirect.dll` (they replace
-the allocator of the C runtime in the whole process; `bundle-verse.sh` checks that) and the Visual C++ runtime:
+the allocator of the C runtime in the whole process; `bundle-verse.sh` checks that; under the x86-64 emulation of
+Windows on ARM this is [reported to crash](https://github.com/microsoft/mimalloc/issues/1558) and
+`MIMALLOC_DISABLE_REDIRECT=1` in the environment switches it off) and the Visual C++ runtime:
 `msvcp140*.dll`, `vcruntime140*.dll` and `vcomp140.dll`, MSVC's OpenMP runtime, the one OpenMP runtime. The script reads the
 import and delay-import tables of each PE file itself, takes the DLLs from the build's `bin`, vcpkg's `bin` and,
 for the runtime, from the redistributable folders of the Visual Studio that built it (`VCToolsRedistDir`:
