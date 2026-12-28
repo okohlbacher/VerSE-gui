@@ -17,8 +17,8 @@ const PATTERNS = [
   [/\/(nfs|beegfs|lustre|gpfs)\//g, 'a network file system'],
   // (the tests' paths: /home/user, /home/ana, /home/me; GitHub's runners: /home/runner)
   [/\/home\/(?!user\/|runner\/|ana\/|me\/)[A-Za-z][A-Za-z0-9._-]*\//g, 'a home folder'],
-  // (the tests' paths: /Users/u, C:\Users\u, C:\Users\Ana)
-  [/\/Users\/(?!u\/)[A-Za-z][A-Za-z0-9._-]*\//g, 'a home folder'],
+  // (the tests' paths: /Users/u, C:\Users\u, C:\Users\Ana; GitHub's runners: /Users/runner)
+  [/\/Users\/(?!u\/|runner\/)[A-Za-z][A-Za-z0-9._-]*\//g, 'a home folder'],
   [/[A-Z]:\\Users\\(?!u\\|Ana\\)[A-Za-z][A-Za-z0-9._-]*\\/g, 'a home folder'],
   [/\/tmp\/claude-[0-9]+\//g, "a session's temporary folder"],
 ]
