@@ -72,6 +72,20 @@ if [ "${OPENMS_CONFIGURE_ONLY:-}" = 1 ]; then
   exit 0
 fi
 
+# GitHub's file server now and then refuses a request of GitHub's own runners, and the build of the Thermo bridge downloads
+# Thermo's packages without a second try: they are fetched here with its own script, which leaves out those that are there.
+bridge=$BUILD/_deps/openmsthermobridge-src/cmake/DownloadThermoPackages.cmake
+if [ -f "$bridge" ]; then
+  options=()
+  for name in VENDOR_DIR THERMO_COMMIT THERMO_VERSION; do
+    options+=("-DOPENMS_THERMO_BRIDGE_$name=$(sed -n "s/^OPENMS_THERMO_BRIDGE_$name:[A-Z]*=//p" "$BUILD/CMakeCache.txt" | tr -d '\r')")
+  done
+  for seconds in 10 20 40 80 160 0; do # (after the last one the build tries once more, and tells the error)
+    cmake -DOPENMS_THERMO_BRIDGE_ENABLE_VENDOR_DOWNLOAD=ON "${options[@]}" -P "$bridge" && break
+    sleep "$seconds"
+  done
+fi
+
 # FileInfo, ParquetDiff and FuzzyDiff are what the TOPP_VerSE tests run to inspect and compare outputs;
 # without them those tests report "Not Run". PeptDeepLibraryPredictor_test is part of the PeptDeep set, the
 # QPX tests check the QPX Parquet output the app reads.
