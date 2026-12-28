@@ -44,6 +44,12 @@ if key(need) > key(have):
 print(f"minimum macOS: bundle {need}, app {have}")
 PY
 
+# Programs and libraries name the folder they were built in. Built on GitHub's Mac that is /Users/runner/..., on one of
+# our own it has the name of the account, which does not belong into a public package: it becomes GitHub's, cut or
+# repeated to the same length, so that nothing moves in the files.
+account=$(id -un)
+neutral=$(python3 -I -c 'import sys; n = len(sys.argv[1]); print(("runner" * n)[:n])' "$account")
+
 cd "$ROOT"
 if [ "$what" != bundle ]; then
   node scripts/third-party-notices.mjs
@@ -54,6 +60,15 @@ fi
 rm -rf "$BUNDLE_DIR/macos" "$BUNDLE_DIR/dmg"
 set -- --bundles app,dmg
 if [ -n "${MACOS_SIGN_IDENTITY:-}" ]; then
+  # (before the signatures; the ad-hoc ones of a bundle that is not signed here stay valid, with the name in it)
+  python3 -I - "$VERSE" src-tauri/target/release/verse-desktop "/Users/$account/" "/Users/$neutral/" <<'PY'
+import pathlib, sys
+old, new = (x.encode() for x in sys.argv[3:])
+assert len(old) == len(new)
+for f in [pathlib.Path(sys.argv[2]), *pathlib.Path(sys.argv[1]).rglob("*")]:
+    if f.is_file() and not f.is_symlink() and old != new and old in (data := f.read_bytes()):
+        f.write_bytes(data.replace(old, new))
+PY
   native/scripts/sign-macos.sh sign "$VERSE"
   # (Tauri takes a variable that is set but empty for an identity)
   export APPLE_SIGNING_IDENTITY=$MACOS_SIGN_IDENTITY
@@ -73,6 +88,9 @@ diff -r "$VERSE" "$inside" || die "the app's resources/verse is not the bundle"
 python3 -I "$ROOT/native/scripts/bundle_closure.py" macho-verify "$inside"
 "$ROOT/native/scripts/macos-floor.sh" "$app"
 [ -s "$app/Contents/Resources/resources/notices/THIRD-PARTY-NOTICES.txt" ] || die "the app has no third-party notices"
+if [ -n "${MACOS_SIGN_IDENTITY:-}" ] && [ "$account" != "$neutral" ] && grep -rlF "/Users/$account/" "$app"; then
+  die "these files of the app name the account of this Mac"
+fi
 codesign --verify --verbose=1 "$app"
 codesign --display --verbose=2 "$app" 2>&1 | grep -E '^(Identifier|Signature|Format|CodeDirectory|Authority)' || true
 
