@@ -91,8 +91,7 @@ describe('the example search of the pinned VerSE', async () => {
   const [search, filtering] = methods.paragraphs
 
   test('says what was searched, with what and against what', () => {
-    // (the fixture is a search of ProSE, and its provenance says so)
-    expect(search).toContain(`Two LC-MS/MS runs (mzML files; LTQ Orbitrap XL, as recorded in the files) were searched with ProSE (OpenMS ${read.toolVersion}) [1]`)
+    expect(search).toContain(`Two LC-MS/MS runs (mzML files; LTQ Orbitrap XL, as recorded in the files) were searched with VerSE (OpenMS ${read.toolVersion}) [1]`)
     expect(search).toContain('against the protein database Ecoli_K12_proteome.fasta.')
     expect(search).toContain('The 116 common contaminant sequences of cRAP (thegpm.org/crap) were appended, giving 4,252 target sequences.')
   })
@@ -114,7 +113,7 @@ describe('the example search of the pinned VerSE', async () => {
 
   test('says how the PSMs were rescored and filtered, and what was not FDR-controlled', () => {
     expect(filtering).toContain(
-      "PSMs were rescored with Percolator [3] as implemented in OpenMS, on ProSE's PSM features and the fragment-intensity and retention-time predictions of AlphaPeptDeep [4] (MS2 model for QE instruments, NCE 41, chosen from the spectra).",
+      "PSMs were rescored with Percolator [3] as implemented in OpenMS, on VerSE's PSM features and the fragment-intensity and retention-time predictions of AlphaPeptDeep [4] (MS2 model for QE instruments, NCE 37, chosen from the spectra).",
     )
     // (the fixture's runs are too small for a model each, and the one of both is rejected: OpenMS #11227)
     expect(filtering).toContain('Percolator could rescore none of the runs on its own, so one model was trained on the PSMs of both runs together.')

@@ -11,29 +11,29 @@ where it comes from, and a verdict:
   `develop`, in the pin `native/OPENMS_COMMIT`) adds it;
 - **not needed**: the desktop app does not show it (the reason is given).
 
-Checked against VerSE of the pin (`native/OPENMS_COMMIT`; the fixtures are made with OpenMS develop `0331f7ef`, whose results the pinned commit reproduces) on the app's
-example (OpenMS' `Ecoli_MS2_small.mzML`, LTQ Orbitrap XL CID, as two inputs, with Percolator and PeptDeep), the web app's
+Checked against VerSE of the pin (`native/OPENMS_COMMIT`; the fixtures are made with VerSE 1.0.1) on the app's example
+(OpenMS' `Ecoli_MS2_small.mzML`, LTQ Orbitrap XL CID, as two inputs, with Percolator and PeptDeep), the web app's
 example (`DatabaseSuitability_in_spec.mzML`, simulated, one and two inputs), the TOPP test data (closed and open search,
 with and without Percolator and PeptDeep) and a search without decoys. The reader's result equals the web app's but for
 the size of the fragment index (`indexedPeptides`, `indexedFragments`: the native tool indexes the whole database once
 for both inputs, the web module only the peptides the precursor windows reach) and for what the pinned VerSE computes
 differently from the web app's older one (`src/lib/results/read.test.ts` checks these differences): its q-values are at
-or above the web app's (1/T for T target PSMs without a decoy PSM, OpenMS #10714), Percolator's scores, q-values and PEPs
-differ (its rescoring since #10740: the Newton solver, the runner-up hit of each spectrum, pi0; on the web app's example,
-with one decoy PSM per file, its scores are on another scale and its PEPs all but 0, while the q-values differ by at
-most 0.002 and the same PSMs and proteins pass), the recommended tolerances are whole ppm (#10715) and the delta-mass
-table counts the target PSMs only, with each peak's own unique peptides (#10715). Since #10740 the VerSE tool has
-defaults of its own (decoys generate with decoy_method keep_termini, the terminal rescoring features protein_nterm and
-met_clipped, stratum q-values, Acetyl (Protein N-term)): the fixtures compared with the web app (its example, the TOPP
-test data) are searched with the web app's settings (decoys auto, decoy_method reverse, no terminal features or stratum
-q-values, no calibration or recalibration, isotope errors from −1; `scripts/results-example.mjs`), the app's example with
-the tool's defaults. The app's example is searched at a PSM FDR of 2 % (no file of fewer than 100 target PSMs passes
-1 %, OpenMS #11328): 80 of the web app's 120 PSMs (at 1 %) are among its 117 target PSMs,
-equal but for Percolator's values, the features of each spectrum's candidates (hyperscore_zscore, ln_num_candidates,
-delta_score: other decoys) and PeptDeep's predictions (one rule for the charges of the predicted fragments, #11029, with
-which it selects NCE 41 instead of 37). Since #11229 `fragment:min_matched_ions` counts all scored ions and no longer the
-index's matches alone, so a spectrum has more candidates: the web app's example has four PSMs more in each replicate
-(two targets, two decoys), and its other PSMs differ in the candidates' features and the ion priors trained on them.
+or above the web app's (1/T for T target PSMs without a decoy PSM, OpenMS #10714), Percolator's scores, q-values and
+PEPs differ (its rescoring since #10740: the Newton solver, the runner-up hit of each spectrum; on the web app's
+example, with one decoy PSM per file, its scores are on another scale and its PEPs below 0.01 but for one PSM per file,
+while the q-values differ by less than 0.003 and the same PSMs and proteins pass), the recommended tolerances are whole
+ppm (#10715) and the delta-mass table counts the target PSMs only, with each peak's own unique peptides (#10715). Since
+#10740 the VerSE tool has defaults of its own (decoys generate with decoy_method keep_termini, the terminal rescoring
+features protein_nterm and met_clipped, stratum q-values, Acetyl (Protein N-term)): the fixtures compared with the web
+app (its example, the TOPP test data) are searched with the web app's settings (decoys auto, decoy_method reverse, no
+terminal features or stratum q-values, no calibration or recalibration, isotope errors from −1;
+`scripts/results-example.mjs`), the app's example with the tool's defaults. The app's example is searched at a PSM FDR
+of 2 % (no file of fewer than 100 target PSMs passes 1 %, OpenMS #11328): 80 of the web app's 120 PSMs (at 1 %) are
+among its 117 target PSMs, equal but for Percolator's values, the features of each spectrum's candidates
+(hyperscore_zscore, ln_num_candidates, delta_score: other decoys) and PeptDeep's predictions (one rule for the charges
+of the predicted fragments, #11029). Since #11229 `fragment:min_matched_ions` counts all scored ions and no longer the
+index's matches alone, so a spectrum has more candidates: the web app's example has three PSMs more in each replicate
+(two targets, one decoy), and its other PSMs differ in the candidates' features and the ion priors trained on them.
 
 **The app reads only QPX** (the user's decision, 2026-10-21): the QPX psm, mz, pg, run and provenance views VerSE writes
 with `-out_qpx` and its `-qpx_extended` (#10676), with optional columns. QPX readers ignore columns and keys they do

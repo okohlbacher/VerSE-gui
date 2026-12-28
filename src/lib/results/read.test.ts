@@ -366,10 +366,10 @@ describe('readSearch', () => {
     const { summary, tables, spectra } = await readSearch(files)
 
     // the web app's example with PeptDeep: 1,790 target PSMs at 1 % (895 of each replicate) and one decoy of each. The
-    // pinned VerSE reports 4 PSMs more of each replicate, 2 targets and 2 decoys: spectra whose candidates match too few
+    // pinned VerSE reports 3 PSMs more of each replicate, 2 targets and a decoy: spectra whose candidates match too few
     // ions of the index, which it scores since OpenMS #11229 (Tolerances.candidates); and the web app's decoy is a target
-    // (below)
-    expect(tables.psms.count).toBe(1800)
+    // (below), which VerSE does not count as a decoy as well since OpenMS #11339
+    expect(tables.psms.count).toBe(1798)
     const targets = Array.from(tables.psms.qValue).filter((q, i) => q <= 0.01 && tables.psms.decoy[i] === 0)
     expect(targets.length).toBe(1796)
     expect(tables.files).toEqual(['/data/DatabaseSuitability_1.mzML', '/data/DatabaseSuitability_2.mzML'])
@@ -381,7 +381,7 @@ describe('readSearch', () => {
       // the target ALPPIAR, where the web app has its decoy AIPPLAR: I for L, so the same mass and score
       other: ['0 spectrum=502', '1 spectrum=502'],
     })
-    expectSummary(summary, w.summary, undefined, { targetPSMs: 898, decoyPSMs: 2 })
+    expectSummary(summary, w.summary, undefined, { targetPSMs: 898, decoyPSMs: 1 })
     expect(summary.files.map((f) => f.path)).toEqual(tables.files)
     // only relative names: the folder's files, and its database with the contaminants
     expect(asked.filter((n) => n.startsWith('/'))).toEqual([])
@@ -469,9 +469,9 @@ describe('readSearch', () => {
   test('Percolator\'s scores of the web app\'s example differ from the web app\'s (one decoy per file); its q-values hardly', async () => {
     // A known difference, not of the reader: with a single decoy PSM per file Percolator's model and PEP estimate are
     // degenerate, and the pinned VerSE's Percolator (develop since #10740: the Newton solver, the runner-up hit of each
-    // spectrum among its training rows, pi0; upstream's 3.09 since #10931, its PEPs fitted on the score) learns
+    // spectrum among its training rows; upstream's 3.09 since #10931, its PEPs fitted on the score) learns
     // another one than the web app's older ProSE: its scores are on another scale (even in another order), its PEPs
-    // all but 0 (at most 7e-14; the two decoys of each file score like targets; the web app's up to 0.45). The
+    // below 0.01 but for one PSM of each file (the decoy of each file scores like the targets; the web app's up to 0.45). The
     // q-values, from target-decoy competition, hardly differ: the same PSMs pass 1 %, and so do the proteins. The
     // reader passes on VerSE's QPX scores.
     const w = web('suitability')
@@ -485,8 +485,9 @@ describe('readSearch', () => {
     rows.forEach((i, k) => {
       if (passes(wp.qValue[k], wp.decoy[k])) expect(passes(p.qValue[i], p.decoy[i]), `PSM ${k} of the web app passes`).toBe(true)
     })
-    expect(Array.from(p.decoy).filter((d) => d === 1).length).toBe(4)
-    expect(Array.from(p.pep).every((x) => x >= 0 && x < 1e-9)).toBe(true)
+    expect(Array.from(p.decoy).filter((d) => d === 1).length).toBe(2)
+    expect(Array.from(p.pep).every((x) => x >= 0 && x <= 1)).toBe(true)
+    expect(Array.from(p.pep).filter((x) => x > 0.01).length).toBe(2)
     expect(Math.max(...(w.tables.psms.pep as number[]))).toBeGreaterThan(0.4)
     const r = tables.proteins
     const wr = w.tables.proteins
@@ -626,9 +627,8 @@ describe('peaks and predictions belong to their PSM', () => {
       const [from, to] = [predicted.psmOffsets[row], predicted.psmOffsets[row + 1]]
       const [wf, wt] = [wp.psmOffsets[k], wp.psmOffsets[k + 1]]
       expect(to - from, `row ${i} has a prediction`).toBeGreaterThan(0)
-      // since OpenMS #11029 PeptDeep has one rule for the charges of the fragments it predicts: a few ions come or go, and
-      // the collision energy chosen from the spectra is NCE 41 (the web app: 37), so the intensities are others. (With
-      // the web app's: the next test.)
+      // since OpenMS #11029 PeptDeep has one rule for the charges of the fragments it predicts: a few ions come or go. (The
+      // intensities: the next test.)
       const ions = new Map(Array.from({ length: to - from }, (_, j) => [predicted.ion[from + j], from + j]))
       for (let j = wf; j < wt; j++) {
         const own = ions.get(wp.ion[j])
@@ -640,7 +640,7 @@ describe('peaks and predictions belong to their PSM', () => {
       }
       all += wt - wf
     }
-    expect([common, all]).toEqual([1083, 1098])
+    expect([common, all]).toEqual([1098, 1098])
   })
 
   test('the predictions of each PSM are the web app\'s predictMS2 of its peptide', async () => {
@@ -819,9 +819,9 @@ describe('peaks and predictions belong to their PSM', () => {
       rmSync(join(dir, 'qpx', 'runs', '2__DatabaseSuitability_2.psm.parquet'))
       cpSync(join(dir, 'qpx', 'quantms.pg.parquet'), join(dir, 'qpx', 'runs', '1__DatabaseSuitability_1.psm.parquet'))
       const { spectra, tables } = await readSearch(folder(dir).files)
-      expect(tables.psms.count).toBe(1800)
+      expect(tables.psms.count).toBe(1798)
       await expect(spectra.load(1000)).rejects.toThrow('qpx/runs/2__DatabaseSuitability_2.psm.parquet does not exist')
-      await expect(spectra.load(0)).rejects.toThrow(/qpx\/runs\/1__DatabaseSuitability_1.psm.parquet: \d+ rows, but qpx\/quantms.psm.parquet has 900 of this input/)
+      await expect(spectra.load(0)).rejects.toThrow(/qpx\/runs\/1__DatabaseSuitability_1.psm.parquet: \d+ rows, but qpx\/quantms.psm.parquet has 899 of this input/)
       await expect(spectra.load(5000)).rejects.toThrow('There is no PSM row 5000.')
       // without its mz view (its spectra could not be read again) a PSM has its prediction, no peaks
       cpSync(join(fixtures, 'suitability', 'qpx', 'runs', '1__DatabaseSuitability_1.psm.parquet'), join(dir, 'qpx', 'runs', '1__DatabaseSuitability_1.psm.parquet'))
@@ -1003,10 +1003,10 @@ describe('missing and broken files', () => {
       await changeRows(dir, 'qpx/quantms.run.parquet', (rows) => {
         Object.assign(rows[1], { search_status: 'INPUT_FILE_EMPTY', psm_rows: 0n, identified_spectra_count: 0n, decoy_psm_count: 0n })
       })
-      await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => rows.slice(0, 900))
+      await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => rows.slice(0, 899))
       rmSync(join(dir, 'qpx', 'runs', `${example[1]}.psm.parquet`))
       const { tables, summary, warnings } = await readSearch(folder(dir).files)
-      expect(tables.psms.count).toBe(900)
+      expect(tables.psms.count).toBe(899)
       expect(Array.from(tables.psms.file).every((f) => f === 0)).toBe(true)
       expect(summary.files.map((f) => f.status)).toEqual(['EXECUTION_OK', 'INPUT_FILE_EMPTY'])
       expect(warnings).toEqual([])
@@ -1032,9 +1032,9 @@ describe('missing and broken files', () => {
       await changeRows(dir, 'qpx/quantms.run.parquet', (rows) => {
         rows[1].psm_rows = 0n
       })
-      await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => rows.slice(0, 900))
+      await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => rows.slice(0, 899))
       const { tables, warnings } = await readSearch(folder(dir).files)
-      expect(tables.psms.count).toBe(900)
+      expect(tables.psms.count).toBe(899)
       expect(warnings).toEqual([
         'DatabaseSuitability_2.mzML: the search reports 898 target PSMs for it, but its results are not in the search folder, so its PSMs are not shown.',
       ])
@@ -1044,7 +1044,7 @@ describe('missing and broken files', () => {
   test('rows that the run view does not account for fail the read', async () => {
     await withCopy('suitability', async (dir) => {
       await changeRows(dir, 'qpx/quantms.psm.parquet', (rows) => rows.slice(0, 1000))
-      await expect(readSearch(folder(dir).files)).rejects.toThrow('qpx/quantms.psm.parquet: 1000 rows, but qpx/quantms.run.parquet gives its inputs 1800.')
+      await expect(readSearch(folder(dir).files)).rejects.toThrow('qpx/quantms.psm.parquet: 1000 rows, but qpx/quantms.run.parquet gives its inputs 1798.')
     })
   })
 

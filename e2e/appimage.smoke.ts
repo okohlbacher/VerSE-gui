@@ -104,7 +104,7 @@ describe('the AppImage', () => {
     expect(result.version).not.toBe('')
   })
 
-  it('searches the example with PeptDeep: 110 PSMs, the PeptDeep mirror, VerSE with its own libraries', async () => {
+  it('searches the example with PeptDeep: 117 PSMs, the PeptDeep mirror, VerSE with its own libraries', async () => {
     expect(appRoot).toMatch(/appimage_extracted_/)
     // VerSE's mapped files, read while it runs
     const verseMaps = new Set<string>()

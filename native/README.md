@@ -195,7 +195,10 @@ its new training (#10931; `rescoring:classic_training` brings back the former on
 Percolator cannot model on their own are rescored with a model of the others or of all files (#11227; many small files get
 one PSM FDR, `FDR:PSM_scope auto`, #11252), the m/z can be corrected by a curve (`calibration:recalibrate curve`, #10883;
 the default stays `offset`), and a search of several files post-processes one while it searches the next (#11279); `modifications.json`
-follows that commit's Unimod. Between it and `9a411ee438` nothing changed that the app sees. The per-input QPX files are in
+follows that commit's Unimod. Between it and VerSE 1.0.0 nothing changed that the app sees. Since VerSE 1.0.1 (develop
+`27484a5507`, 27 Dec) all q-values are (decoys + 1) / targets (#11328), peptides that differ only in I, L or J count as one
+in `delta_score` (#11339), `low_memory` is `auto`, `true` or `false`, and decoys no longer take part in PeptDeep's
+calibration. The per-input QPX files are in
 `qpx/runs/`; the reader also reads the layout of app 0.1.x (per-input files next to `quantms.*`). CI checks the commit out
 of `OPENMS_REPO` (OpenMS/OpenMS without the file); it never builds from local state. Build it with
 
@@ -432,7 +435,7 @@ native/scripts/smoke-appimage.sh src-tauri/target/release/bundle/appimage/VerSE_
 ```
 
 The AppImage runs with `--appimage-extract-and-run` under `xvfb-run` and is driven through WebDriver
-(`e2e/appimage.smoke.ts`): the example with PeptDeep gives 110 PSMs and the PeptDeep mirror. tauri-driver and
+(`e2e/appimage.smoke.ts`): the example with PeptDeep gives 117 PSMs and the PeptDeep mirror. tauri-driver and
 WebKitWebDriver are not in the AppImage; they run from the toolchain (here `in-env.sh`, in CI the runner's
 packages) and drive the AppImage's own webview over WebKit's automation protocol, which release builds allow when
 `TAURI_WEBVIEW_AUTOMATION=true` (tauri-driver sets it). The application tauri-driver starts is
