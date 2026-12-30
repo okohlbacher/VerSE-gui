@@ -1,6 +1,6 @@
 [package]
 name = "verse-desktop"
-version = "0.8.2"
+version = "1.0.3"
 description = "VerSE: VERy fast peptide Search Engine (the desktop app)"
 edition = "2021"
 license = "BSD-3-Clause"
