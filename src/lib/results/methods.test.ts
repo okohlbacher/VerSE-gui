@@ -54,7 +54,7 @@ const summary = (over: Partial<Omit<VerSEMultiSummary, 'files'>> & { files?: unk
     ...over,
   }) as unknown as VerSEMultiSummary
 
-test('the fragments are corrected by a curve only with a ppm tolerance and the peaks as measured, otherwise by a line', () => {
+test('the fragments are corrected by a curve only with a ppm tolerance, otherwise by a line', () => {
   const fitted = (tolerance: number, unit: string, query?: string) => {
     const parameters = {
       'calibration:enabled': true,
@@ -66,13 +66,14 @@ test('the fragments are corrected by a curve only with a ppm tolerance and the p
     const settings = { database: 'db.fasta', contaminants: false, fixedMods: [], parameters, rescore: true, peptdeep: false }
     return /fragments by a (curve|line) in/.exec(methodsSection(base({ summary: summary(), settings })).paragraphs.join(' '))?.[1]
   }
-  expect(fitted(20, 'ppm')).toBe('curve') // fragment:query_spectrum 'auto', the default
-  expect(fitted(20, 'ppm', 'raw')).toBe('curve')
-  expect(fitted(20, 'ppm', 'processed')).toBe('line')
-  expect(fitted(100, 'ppm', 'auto')).toBe('curve')
-  expect(fitted(300, 'ppm', 'auto')).toBe('line')
+  expect(defaultsOf(VERSE_PARAMETERS)['fragment:query_spectrum']).toBe('processed')
+  expect(fitted(20, 'ppm')).toBe('curve') // fragment:query_spectrum 'processed', the default
+  expect(fitted(20, 'ppm', 'auto')).toBe('curve')
   expect(fitted(300, 'ppm', 'raw')).toBe('curve')
+  expect(fitted(0.02, 'Da')).toBe('line')
   expect(fitted(0.02, 'Da', 'raw')).toBe('line')
+  // (recorded only by an app whose VerSE had another default and fitted a line)
+  expect(fitted(20, 'ppm', 'processed')).toBe('line')
 })
 
 describe('the example search of the pinned VerSE', async () => {

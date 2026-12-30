@@ -231,11 +231,10 @@ export function methodsSection(input: MethodsInput): MethodsSection {
     // calibration:precursor_sigma_factor is set, and never beyond the tolerances set; with too few confident matches
     // it keeps them. The m/z values are corrected only with calibration:recalibrate.)
     const recalibrate = String(p['calibration:recalibrate'] ?? 'none')
-    // VerSE fits the curve only with a ppm fragment tolerance and the peaks as measured (fragment:query_spectrum 'raw',
-    // which 'auto' is up to 100 ppm), otherwise a line
-    const ppm = String(p['fragment:mass_tolerance_unit'] ?? 'Da') === 'ppm'
-    const query = String(p['fragment:query_spectrum'] ?? 'auto')
-    const curve = ppm && (query === 'raw' || (query === 'auto' && numberOf(p['fragment:mass_tolerance'], 0) <= 100))
+    // VerSE fits the curve only with a ppm fragment tolerance, otherwise a line. Before 1.0.3 it also fitted a line with
+    // fragment:query_spectrum 'processed'. That value is the default since then, and a search is recorded with the values
+    // that differ from the defaults: where it is recorded, an earlier VerSE searched.
+    const curve = String(p['fragment:mass_tolerance_unit'] ?? 'Da') === 'ppm' && settings.parameters['fragment:query_spectrum'] !== 'processed'
     const corrected =
       recalibrate === 'offset'
         ? ' and the m/z values were corrected for the median error measured'

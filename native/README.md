@@ -199,7 +199,8 @@ the default stays `offset`), and a search of several files post-processes one wh
 follows that commit's Unimod. Between it and VerSE 1.0.0 nothing changed that the app sees. Since VerSE 1.0.1 (develop
 `27484a5507`, 27 Dec) all q-values are (decoys + 1) / targets (#11328), peptides that differ only in I, L or J count as one
 in `delta_score` (#11339), `low_memory` is `auto`, `true` or `false`, and decoys no longer take part in PeptDeep's
-calibration. Between it and VerSE 1.0.2 nothing changed that the app sees. The per-input QPX files are in
+calibration. Between it and VerSE 1.0.2 nothing changed that the app sees. Since VerSE 1.0.3 `fragment:query_spectrum` is
+`processed` by default (before: `auto`), and `calibration:recalibrate curve` works with each of its values. The per-input QPX files are in
 `qpx/runs/`; the reader also reads the layout of app 0.1.x (per-input files next to `quantms.*`). CI checks the commit out
 of `OPENMS_REPO` (OpenMS/OpenMS without the file); it never builds from local state. Build it with
 
