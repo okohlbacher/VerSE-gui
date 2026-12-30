@@ -498,6 +498,9 @@ way). It is restored on every run, also when OpenMS is not built, because GitHub
 used for 7 days; after a week without any run it is gone like the others. Pull requests read `main`'s caches; their
 own saves stay with the pull request.
 
+The app and VerSE are released together, with the same version number: `scripts/bump-version.mjs` gets the version of the
+VerSE at `native/OPENMS_COMMIT`. A correction of the app alone also takes the next number, with a release of VerSE.
+
 A tag `desktop-native-v*` builds nothing (it releases the packages that were built and tested on `main`): its
 release job looks up the successful `main` run of the tagged commit,
 downloads that run's packages, the ones its tests, smoke test and start tests passed on, and makes a draft release

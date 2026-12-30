@@ -15,6 +15,9 @@ update check is off, `native/README.md`).
 
 ## Install
 
+The app has the version number of the VerSE it contains: app 1.0.3 contains VerSE 1.0.3. (Before, it had its own
+numbers, up to 0.8.2.)
+
 **macOS** 15 or later, Apple silicon (arm64; Intel Macs are not supported): the `.dmg`. Drag VerSE to
 Applications and open it. The app is signed with a Developer ID and notarized by Apple.
 
