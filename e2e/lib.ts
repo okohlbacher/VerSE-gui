@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 /** The example's run and FASTA, as the app bundles them (src-tauri/resources/example). */
 /**
  * The PSMs VerSE finds in the example (two copies of one run) at its settings (2 % PSM FDR): a property of the engine at
- * native/OPENMS_COMMIT (VerSE 1.0.3), to update with the pin. Percolator can model neither copy on its own, so VerSE
+ * native/OPENMS_COMMIT (VerSE 1.0.4), to update with the pin. Percolator can model neither copy on its own, so VerSE
  * rescores them together since OpenMS #11227: 58 and 59 PSMs, each with its file's q-value of 1/58 and 1/59.
  */
 export const EXAMPLE_PSMS = '117'

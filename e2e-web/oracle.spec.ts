@@ -263,7 +263,7 @@ test.describe('example', () => {
 })
 
 /** The PSMs whose ions the tests recompute, of the example unless `fixture` says another: plain and 3+ from the
- * example (whose PSMs at the current pin, VerSE 1.0.3, reach charge 4), a variable
+ * example (whose PSMs at the current pin, VerSE 1.0.4, reach charge 4), a variable
  * modification from `mods` (Oxidation (M), 3+: opened at the PSM FDR it was searched with, FDR:PSM 1, since its
  * PSMs have q = 1/3) and the fixed one from `no-decoys` (Carbamidomethyl (C), twice: the example's run without decoys
  * or FDR, whose PSMs are not validated, which the ions do not need). All are searched with a fragment tolerance in
