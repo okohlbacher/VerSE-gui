@@ -101,7 +101,7 @@ jobs:
         with:
           path: src-tauri/resources/verse
           # (the lock of GCC 13: the compiler that builds OpenMS, and the runtime libraries the bundle carries)
-          key: verse-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/cuda-toolkit.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
+          key: verse-bundle-v1-${{ matrix.runner }}-${{ env.TRIPLET }}-${{ steps.pin.outputs.commit }}-${{ hashFiles('native/scripts/build-openms.sh', 'native/scripts/bundle-verse.sh', 'native/scripts/cuda-toolkit.sh', 'native/scripts/static-libs.sh', 'native/licenses/**', 'native/toolchain/jammy-gcc13.lock') }}
 
       - name: System packages
         run: |
@@ -221,6 +221,14 @@ jobs:
           rm -rf "$RUNNER_TEMP/cuda-archives"
           # (nvcc otherwise takes the system's GCC, not the one that builds OpenMS)
           echo "OPENMS_CMAKE_ARGS=$options -DCMAKE_CUDA_HOST_COMPILER=$(command -v g++-13)" >> "$GITHUB_ENV"
+
+      # VerSE allocates through jemalloc and OpenMS unpacks with libdeflate, both linked statically (native/scripts/static-libs.sh).
+      # (after the CUDA toolkit: the options that step has set are kept)
+      - name: Static jemalloc and libdeflate
+        if: steps.bundle.outputs.cache-hit != 'true'
+        run: |
+          options=$(CC=gcc-13 CXX=g++-13 native/scripts/static-libs.sh "$RUNNER_TEMP/static")
+          echo "OPENMS_CMAKE_ARGS=${OPENMS_CMAKE_ARGS:-} $options" >> "$GITHUB_ENV"
 
       # configure builds the vcpkg dependencies, which are saved before the long OpenMS build: a first run that
       # runs out of time keeps them (as on macOS and Windows)

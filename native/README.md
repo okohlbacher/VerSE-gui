@@ -123,6 +123,10 @@ the dependencies. `JOBS` (default 100) sets the parallelism. Notes on the config
   commit has it). `WITH_GUI=OFF`, `ENABLE_DOCS=OFF` and `PYOPENMS=OFF` leave out what the app does not use.
 - `WITH_MIMALLOC=ON` (Windows only, ignored elsewhere): VerSE allocates through mimalloc, as in the published
   benchmarks. The C runtime's allocator is slow when many threads use it.
+- Linux packages: `desktop.yml` first builds static jemalloc 5.3.0 and libdeflate 1.27 (`scripts/static-libs.sh
+  <prefix>`, which prints the CMake options to add in `OPENMS_CMAKE_ARGS`): VerSE allocates through jemalloc, and
+  OpenMS unpacks mzML arrays with libdeflate. Without them VerSE builds and runs as well, but searches many files
+  more slowly.
 - `ENABLE_UPDATE_CHECK=OFF`: an OpenMS tool otherwise contacts `openms-update.cs.uni-tuebingen.de` once a day
   (and waits up to 5 s for it when offline), and the app makes no network contact. The app also runs every
   VerSE with `OPENMS_DISABLE_UPDATE_CHECK=ON` (`src-tauri/src/tool.rs`), for a tool from `VERSE_BIN` or the PATH.
